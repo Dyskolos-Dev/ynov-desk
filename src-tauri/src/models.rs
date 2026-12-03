@@ -1,0 +1,463 @@
+//! Types partagés entre le backend et le frontend (contrat IPC).
+//!
+//! Règles :
+//! - tous les types sont sérialisés en camelCase ;
+//! - `Option<T>` devient `T | null` côté TypeScript ;
+//! - les dates `DateTime<Utc>` sont des chaînes ISO 8601 (RFC 3339) en UTC ;
+//! - toute modification ici doit être reportée à l'identique dans `src/lib/api/types.ts`.
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+
+// ---------------------------------------------------------------------------
+// Authentification
+// ---------------------------------------------------------------------------
+
+/// Service distant auquel l'utilisateur peut se connecter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AuthService {
+    Moodle,
+    Extranet,
+}
+
+/// Session ouverte sur un service. Les jetons et cookies ne transitent jamais vers le
+/// frontend : ils restent dans le coffre de secrets (voir `secrets.rs`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Session {
+    pub service: AuthService,
+    /// URL de base du site sur lequel la session est ouverte.
+    pub site_url: String,
+    pub user_id: Option<String>,
+    pub username: Option<String>,
+    pub full_name: Option<String>,
+    pub avatar_url: Option<String>,
+    pub authenticated_at: DateTime<Utc>,
+    pub expires_at: Option<DateTime<Utc>>,
+}
+
+/// État de connexion global : `null` = non connecté au service.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthState {
+    pub moodle: Option<Session>,
+    pub extranet: Option<Session>,
+}
+
+/// Identifiants saisis par l'utilisateur pour une connexion par formulaire.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Credentials {
+    pub username: String,
+    pub password: String,
+}
+
+// ---------------------------------------------------------------------------
+// Moodle
+// ---------------------------------------------------------------------------
+
+/// Cours Moodle auquel l'utilisateur est inscrit.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Course {
+    pub id: i64,
+    pub short_name: String,
+    pub full_name: String,
+    /// Résumé HTML fourni par Moodle (à assainir avant affichage).
+    pub summary: Option<String>,
+    pub category_name: Option<String>,
+    pub image_url: Option<String>,
+    /// Lien vers le cours dans Moodle.
+    pub view_url: String,
+    /// Progression en pourcentage (0 à 100), si le suivi d'achèvement est actif.
+    pub progress: Option<f64>,
+    pub start_date: Option<DateTime<Utc>>,
+    pub end_date: Option<DateTime<Utc>>,
+    pub last_access: Option<DateTime<Utc>>,
+    pub is_favourite: bool,
+    pub hidden: bool,
+}
+
+/// Section (thème, semaine…) d'un cours.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CourseSection {
+    pub id: i64,
+    /// Position de la section dans le cours (0 = section générale).
+    pub number: u32,
+    pub name: String,
+    /// Résumé HTML de la section.
+    pub summary: Option<String>,
+    pub visible: bool,
+    pub modules: Vec<CourseModule>,
+}
+
+/// Activité ou ressource d'une section (fichier, devoir, lien, dossier…).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CourseModule {
+    pub id: i64,
+    pub name: String,
+    /// Type de module Moodle (`resource`, `folder`, `url`, `assign`, `page`, `forum`, `quiz`…).
+    pub mod_name: String,
+    pub url: Option<String>,
+    /// Description HTML du module.
+    pub description: Option<String>,
+    pub visible: bool,
+    /// État d'achèvement, si le suivi est actif pour ce module.
+    pub completed: Option<bool>,
+    pub files: Vec<MoodleFile>,
+}
+
+/// Fichier attaché à un module Moodle.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MoodleFile {
+    pub file_name: String,
+    /// Chemin du fichier dans le module (`/` ou `/sous-dossier/`).
+    pub file_path: String,
+    /// Taille en octets.
+    pub file_size: u64,
+    pub file_url: String,
+    pub mime_type: Option<String>,
+    pub time_modified: Option<DateTime<Utc>>,
+    /// Chemin local absolu si le fichier a déjà été téléchargé.
+    pub local_path: Option<String>,
+}
+
+/// Statut de remise d'un devoir, tel que renvoyé par Moodle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SubmissionStatus {
+    /// Rien n'a encore été remis.
+    New,
+    /// Brouillon enregistré, non envoyé.
+    Draft,
+    Submitted,
+    /// Remise rouverte par l'enseignant.
+    Reopened,
+    #[serde(other)]
+    Unknown,
+}
+
+/// Devoir Moodle (`mod_assign`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Assignment {
+    pub id: i64,
+    pub course_id: i64,
+    pub course_name: Option<String>,
+    pub name: String,
+    /// Consignes HTML.
+    pub description: Option<String>,
+    pub due_date: Option<DateTime<Utc>>,
+    pub cutoff_date: Option<DateTime<Utc>>,
+    pub submission_status: SubmissionStatus,
+    pub graded: bool,
+    /// Note affichable (ex. `15,5 / 20`), si notée.
+    pub grade: Option<String>,
+    pub url: Option<String>,
+}
+
+/// Notification Moodle (messages, devoirs notés, annonces…).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MoodleNotification {
+    pub id: i64,
+    pub subject: String,
+    /// Contenu texte court.
+    pub message: Option<String>,
+    pub url: Option<String>,
+    /// Composant Moodle émetteur (ex. `mod_assign`).
+    pub component: Option<String>,
+    pub read: bool,
+    pub created_at: DateTime<Utc>,
+}
+
+// ---------------------------------------------------------------------------
+// Notes, absences, profil (Moodle + extranet)
+// ---------------------------------------------------------------------------
+
+/// Provenance d'une note.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GradeSource {
+    Moodle,
+    Extranet,
+}
+
+/// Note d'une évaluation, issue de Moodle ou de l'extranet.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Grade {
+    /// Identifiant unique, stable pour une même source.
+    pub id: String,
+    pub source: GradeSource,
+    pub course_id: Option<i64>,
+    pub course_name: String,
+    pub item_name: String,
+    /// Période (semestre, bloc…), si connue.
+    pub period: Option<String>,
+    /// Valeur numérique, si la note est numérique.
+    pub value: Option<f64>,
+    /// Texte affiché tel quel (ex. `A`, `Absent`, `14,50`).
+    pub display_value: Option<String>,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+    pub percentage: Option<f64>,
+    pub coefficient: Option<f64>,
+    pub feedback: Option<String>,
+    pub graded_at: Option<DateTime<Utc>>,
+}
+
+/// Absence ou retard.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AbsenceKind {
+    Absence,
+    Late,
+}
+
+/// Absence ou retard relevé sur l'extranet.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Absence {
+    pub id: String,
+    pub kind: AbsenceKind,
+    pub course_name: Option<String>,
+    pub starts_at: DateTime<Utc>,
+    pub ends_at: Option<DateTime<Utc>>,
+    pub duration_minutes: Option<u32>,
+    pub justified: bool,
+    pub reason: Option<String>,
+}
+
+/// Profil étudiant de l'extranet.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExtranetProfile {
+    pub id: Option<String>,
+    pub first_name: String,
+    pub last_name: String,
+    pub email: Option<String>,
+    /// Formation suivie (ex. « Bachelor Informatique »).
+    pub program: Option<String>,
+    pub campus: Option<String>,
+    /// Année ou promotion (ex. « B3 », « 2026-2027 »).
+    pub academic_year: Option<String>,
+    pub photo_url: Option<String>,
+}
+
+// ---------------------------------------------------------------------------
+// Calendrier
+// ---------------------------------------------------------------------------
+
+/// Origine d'un événement de calendrier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum EventSource {
+    Moodle,
+    Extranet,
+    Ical,
+}
+
+/// Événement affiché dans le calendrier unifié.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CalendarEvent {
+    /// Identifiant unique, stable pour une même source.
+    pub id: String,
+    pub source: EventSource,
+    /// Abonnement iCal d'origine quand `source` vaut `ical`.
+    pub subscription_id: Option<String>,
+    pub title: String,
+    pub description: Option<String>,
+    pub location: Option<String>,
+    pub start: DateTime<Utc>,
+    pub end: Option<DateTime<Utc>>,
+    pub all_day: bool,
+    /// Couleur CSS (ex. `#6366f1`).
+    pub color: Option<String>,
+    pub url: Option<String>,
+    pub course_id: Option<i64>,
+}
+
+/// Abonnement à un calendrier iCal externe (Hyperplanning, Google Agenda…).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IcalSubscription {
+    pub id: String,
+    pub name: String,
+    pub url: String,
+    /// Couleur CSS (ex. `#6366f1`).
+    pub color: String,
+    pub enabled: bool,
+    pub last_sync_at: Option<DateTime<Utc>>,
+    pub last_error: Option<String>,
+}
+
+// ---------------------------------------------------------------------------
+// Réglages, synchronisation, mises à jour
+// ---------------------------------------------------------------------------
+
+/// Thème de l'interface.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Theme {
+    /// Suit le thème de Windows.
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+/// Réglages de l'application, persistés en base (voir `settings.rs`).
+///
+/// Les champs absents à la désérialisation prennent leur valeur par défaut, ce qui
+/// permet d'ajouter des réglages sans casser les données existantes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    pub theme: Theme,
+    /// Lancer l'application à l'ouverture de session Windows (réduite dans la zone de notification).
+    pub launch_at_startup: bool,
+    /// Fermer la fenêtre la réduit dans la zone de notification au lieu de quitter.
+    pub close_to_tray: bool,
+    /// URL de base de Moodle, sans `/` final.
+    pub moodle_base_url: String,
+    /// URL de base de l'extranet, sans `/` final.
+    pub extranet_base_url: String,
+    pub notifications_enabled: bool,
+    /// Intervalle de synchronisation en arrière-plan, en minutes (5 à 1440).
+    pub sync_interval_minutes: u32,
+    /// Dossier de téléchargement des fichiers de cours ; `null` = dossier par défaut.
+    pub download_dir: Option<String>,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            theme: Theme::System,
+            launch_at_startup: false,
+            close_to_tray: true,
+            moodle_base_url: "https://moodle.learn.ynov.com".to_owned(),
+            extranet_base_url: "https://extranet.ynov.com".to_owned(),
+            notifications_enabled: true,
+            sync_interval_minutes: 30,
+            download_dir: None,
+        }
+    }
+}
+
+/// État d'une synchronisation.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SyncState {
+    #[default]
+    Idle,
+    Running,
+    Success,
+    Error,
+}
+
+/// Avancement ou résultat d'une synchronisation (fichiers de cours, calendriers…).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncStatus {
+    pub state: SyncState,
+    pub started_at: Option<DateTime<Utc>>,
+    pub finished_at: Option<DateTime<Utc>>,
+    pub items_total: u32,
+    pub items_done: u32,
+    /// Message d'information ou d'erreur.
+    pub message: Option<String>,
+}
+
+/// Résultat d'une recherche de mise à jour.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateInfo {
+    pub available: bool,
+    pub current_version: String,
+    /// Version disponible, si `available`.
+    pub version: Option<String>,
+    /// Notes de version (Markdown).
+    pub notes: Option<String>,
+    /// Date de publication (ISO 8601), si fournie par le serveur.
+    pub date: Option<String>,
+}
+
+/// Progression du téléchargement d'une mise à jour, émise avec l'événement
+/// [`crate::updater::UPDATE_PROGRESS_EVENT`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateProgress {
+    /// Octets téléchargés.
+    pub downloaded: u64,
+    /// Taille totale en octets, si connue.
+    pub total: Option<u64>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use chrono::TimeZone;
+
+    #[test]
+    fn enums_use_camel_case() {
+        assert_eq!(serde_json::to_value(EventSource::Ical).unwrap(), "ical");
+        assert_eq!(serde_json::to_value(AbsenceKind::Late).unwrap(), "late");
+        assert_eq!(serde_json::to_value(SyncState::Running).unwrap(), "running");
+        assert_eq!(serde_json::to_value(Theme::System).unwrap(), "system");
+        assert_eq!(
+            serde_json::to_value(SubmissionStatus::Reopened).unwrap(),
+            "reopened"
+        );
+        let unknown: SubmissionStatus = serde_json::from_value("marked".into()).unwrap();
+        assert_eq!(unknown, SubmissionStatus::Unknown);
+    }
+
+    #[test]
+    fn structs_use_camel_case_and_iso_dates() {
+        let event = CalendarEvent {
+            id: "e1".into(),
+            source: EventSource::Ical,
+            subscription_id: Some("s1".into()),
+            title: "Cours".into(),
+            description: None,
+            location: None,
+            start: Utc.with_ymd_and_hms(2026, 9, 1, 8, 30, 0).unwrap(),
+            end: None,
+            all_day: false,
+            color: None,
+            url: None,
+            course_id: None,
+        };
+        let json = serde_json::to_value(&event).unwrap();
+        assert_eq!(json["subscriptionId"], "s1");
+        assert_eq!(json["allDay"], false);
+        assert_eq!(json["start"], "2026-09-01T08:30:00Z");
+        assert!(json["courseId"].is_null());
+    }
+
+    #[test]
+    fn settings_fill_missing_fields_with_defaults() {
+        let settings: Settings = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
+        assert_eq!(settings.theme, Theme::Dark);
+        assert_eq!(
+            settings.moodle_base_url,
+            Settings::default().moodle_base_url
+        );
+        assert!(settings.close_to_tray);
+    }
+
+    #[test]
+    fn auth_state_defaults_to_disconnected() {
+        let json = serde_json::to_value(AuthState::default()).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({ "moodle": null, "extranet": null })
+        );
+    }
+}

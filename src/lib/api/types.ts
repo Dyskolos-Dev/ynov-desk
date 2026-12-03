@@ -1,0 +1,274 @@
+/**
+ * Types du contrat IPC : miroir exact de `src-tauri/src/models.rs` et `src-tauri/src/error.rs`.
+ *
+ * Règles de correspondance :
+ * - les champs Rust snake_case deviennent camelCase ;
+ * - `Option<T>` devient `T | null` ;
+ * - `DateTime<Utc>` devient `IsoDateTime` (chaîne ISO 8601 en UTC, ex. `2026-09-01T08:30:00Z`) ;
+ * - les entiers et flottants deviennent `number`.
+ *
+ * Toute modification de models.rs doit être reportée ici à l'identique.
+ */
+
+/** Date et heure ISO 8601 (RFC 3339) en UTC. */
+export type IsoDateTime = string;
+
+// ---------------------------------------------------------------------------
+// Erreurs (error.rs)
+// ---------------------------------------------------------------------------
+
+export type AppErrorKind =
+	| 'notImplemented'
+	| 'notAuthenticated'
+	| 'invalidInput'
+	| 'network'
+	| 'parse'
+	| 'database'
+	| 'secrets'
+	| 'io'
+	| 'updater'
+	| 'internal';
+
+/** Erreur renvoyée par une commande : `kind` est stable, `message` est affichable tel quel. */
+export interface AppError {
+	kind: AppErrorKind;
+	message: string;
+}
+
+// ---------------------------------------------------------------------------
+// Authentification
+// ---------------------------------------------------------------------------
+
+export type AuthService = 'moodle' | 'extranet';
+
+export interface Session {
+	service: AuthService;
+	/** URL de base du site sur lequel la session est ouverte. */
+	siteUrl: string;
+	userId: string | null;
+	username: string | null;
+	fullName: string | null;
+	avatarUrl: string | null;
+	authenticatedAt: IsoDateTime;
+	expiresAt: IsoDateTime | null;
+}
+
+/** État de connexion global : `null` = non connecté au service. */
+export interface AuthState {
+	moodle: Session | null;
+	extranet: Session | null;
+}
+
+export interface Credentials {
+	username: string;
+	password: string;
+}
+
+// ---------------------------------------------------------------------------
+// Moodle
+// ---------------------------------------------------------------------------
+
+export interface Course {
+	id: number;
+	shortName: string;
+	fullName: string;
+	/** Résumé HTML fourni par Moodle (à assainir avant affichage). */
+	summary: string | null;
+	categoryName: string | null;
+	imageUrl: string | null;
+	viewUrl: string;
+	/** Progression en pourcentage (0 à 100). */
+	progress: number | null;
+	startDate: IsoDateTime | null;
+	endDate: IsoDateTime | null;
+	lastAccess: IsoDateTime | null;
+	isFavourite: boolean;
+	hidden: boolean;
+}
+
+export interface CourseSection {
+	id: number;
+	/** Position de la section dans le cours (0 = section générale). */
+	number: number;
+	name: string;
+	summary: string | null;
+	visible: boolean;
+	modules: CourseModule[];
+}
+
+export interface CourseModule {
+	id: number;
+	name: string;
+	/** Type de module Moodle (`resource`, `folder`, `url`, `assign`, `page`, `forum`, `quiz`…). */
+	modName: string;
+	url: string | null;
+	description: string | null;
+	visible: boolean;
+	completed: boolean | null;
+	files: MoodleFile[];
+}
+
+export interface MoodleFile {
+	fileName: string;
+	filePath: string;
+	/** Taille en octets. */
+	fileSize: number;
+	fileUrl: string;
+	mimeType: string | null;
+	timeModified: IsoDateTime | null;
+	/** Chemin local absolu si le fichier a déjà été téléchargé. */
+	localPath: string | null;
+}
+
+export type SubmissionStatus = 'new' | 'draft' | 'submitted' | 'reopened' | 'unknown';
+
+export interface Assignment {
+	id: number;
+	courseId: number;
+	courseName: string | null;
+	name: string;
+	description: string | null;
+	dueDate: IsoDateTime | null;
+	cutoffDate: IsoDateTime | null;
+	submissionStatus: SubmissionStatus;
+	graded: boolean;
+	grade: string | null;
+	url: string | null;
+}
+
+export interface MoodleNotification {
+	id: number;
+	subject: string;
+	message: string | null;
+	url: string | null;
+	component: string | null;
+	read: boolean;
+	createdAt: IsoDateTime;
+}
+
+// ---------------------------------------------------------------------------
+// Notes, absences, profil
+// ---------------------------------------------------------------------------
+
+export type GradeSource = 'moodle' | 'extranet';
+
+export interface Grade {
+	id: string;
+	source: GradeSource;
+	courseId: number | null;
+	courseName: string;
+	itemName: string;
+	period: string | null;
+	value: number | null;
+	displayValue: string | null;
+	min: number | null;
+	max: number | null;
+	percentage: number | null;
+	coefficient: number | null;
+	feedback: string | null;
+	gradedAt: IsoDateTime | null;
+}
+
+export type AbsenceKind = 'absence' | 'late';
+
+export interface Absence {
+	id: string;
+	kind: AbsenceKind;
+	courseName: string | null;
+	startsAt: IsoDateTime;
+	endsAt: IsoDateTime | null;
+	durationMinutes: number | null;
+	justified: boolean;
+	reason: string | null;
+}
+
+export interface ExtranetProfile {
+	id: string | null;
+	firstName: string;
+	lastName: string;
+	email: string | null;
+	program: string | null;
+	campus: string | null;
+	academicYear: string | null;
+	photoUrl: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Calendrier
+// ---------------------------------------------------------------------------
+
+export type EventSource = 'moodle' | 'extranet' | 'ical';
+
+export interface CalendarEvent {
+	id: string;
+	source: EventSource;
+	/** Abonnement iCal d'origine quand `source` vaut `ical`. */
+	subscriptionId: string | null;
+	title: string;
+	description: string | null;
+	location: string | null;
+	start: IsoDateTime;
+	end: IsoDateTime | null;
+	allDay: boolean;
+	color: string | null;
+	url: string | null;
+	courseId: number | null;
+}
+
+export interface IcalSubscription {
+	id: string;
+	name: string;
+	url: string;
+	color: string;
+	enabled: boolean;
+	lastSyncAt: IsoDateTime | null;
+	lastError: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Réglages, synchronisation, mises à jour
+// ---------------------------------------------------------------------------
+
+export type Theme = 'system' | 'light' | 'dark';
+
+export interface Settings {
+	theme: Theme;
+	launchAtStartup: boolean;
+	closeToTray: boolean;
+	/** URL de base de Moodle, sans `/` final. */
+	moodleBaseUrl: string;
+	/** URL de base de l'extranet, sans `/` final. */
+	extranetBaseUrl: string;
+	notificationsEnabled: boolean;
+	/** Intervalle de synchronisation en minutes (5 à 1440). */
+	syncIntervalMinutes: number;
+	/** Dossier de téléchargement ; `null` = dossier par défaut. */
+	downloadDir: string | null;
+}
+
+export type SyncState = 'idle' | 'running' | 'success' | 'error';
+
+export interface SyncStatus {
+	state: SyncState;
+	startedAt: IsoDateTime | null;
+	finishedAt: IsoDateTime | null;
+	itemsTotal: number;
+	itemsDone: number;
+	message: string | null;
+}
+
+export interface UpdateInfo {
+	available: boolean;
+	currentVersion: string;
+	version: string | null;
+	notes: string | null;
+	/** Date de publication (ISO 8601), si fournie. */
+	date: string | null;
+}
+
+export interface UpdateProgress {
+	/** Octets téléchargés. */
+	downloaded: number;
+	/** Taille totale en octets, si connue. */
+	total: number | null;
+}

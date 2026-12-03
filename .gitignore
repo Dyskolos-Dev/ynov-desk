@@ -1,0 +1,27 @@
+node_modules
+
+# Sorties
+/.svelte-kit
+/build
+
+# Rust / Tauri
+/src-tauri/target
+/src-tauri/gen/schemas
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environnement et secrets (clé de signature des mises à jour, etc.)
+.env
+.env.*
+!.env.example
+!.env.test
+*.key
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Hangar (orchestration locale)
+.hangar/

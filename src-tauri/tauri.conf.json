@@ -1,0 +1,74 @@
+{
+	"$schema": "https://schema.tauri.app/config/2",
+	"productName": "Ynov Desk",
+	"version": "0.1.0",
+	"identifier": "com.ynovdesk.app",
+	"build": {
+		"beforeDevCommand": "pnpm dev",
+		"devUrl": "http://localhost:1420",
+		"beforeBuildCommand": "pnpm build",
+		"frontendDist": "../build"
+	},
+	"app": {
+		"windows": [
+			{
+				"label": "main",
+				"title": "Ynov Desk",
+				"width": 1200,
+				"height": 780,
+				"minWidth": 900,
+				"minHeight": 600,
+				"center": true,
+				"visible": false
+			}
+		],
+		"security": {
+			"csp": {
+				"default-src": "'self' ipc: http://ipc.localhost",
+				"connect-src": "'self' ipc: http://ipc.localhost",
+				"script-src": "'self'",
+				"style-src": "'self' 'unsafe-inline'",
+				"img-src": "'self' data: blob: https:",
+				"font-src": "'self' data:"
+			}
+		}
+	},
+	"bundle": {
+		"active": true,
+		"targets": ["nsis"],
+		"createUpdaterArtifacts": true,
+		"publisher": "Ynov Desk",
+		"category": "Education",
+		"shortDescription": "Moodle, extranet YNOV et emploi du temps sur le bureau",
+		"longDescription": "Ynov Desk réunit Moodle, l'extranet YNOV et l'emploi du temps (Hyperplanning / iCal) dans une application de bureau Windows.",
+		"copyright": "© 2026 Ynov Desk contributors — licence MIT",
+		"icon": [
+			"icons/32x32.png",
+			"icons/128x128.png",
+			"icons/128x128@2x.png",
+			"icons/icon.icns",
+			"icons/icon.ico"
+		],
+		"windows": {
+			"webviewInstallMode": {
+				"type": "downloadBootstrapper"
+			},
+			"nsis": {
+				"installMode": "currentUser",
+				"languages": ["French"],
+				"displayLanguageSelector": false
+			}
+		}
+	},
+	"plugins": {
+		"updater": {
+			"endpoints": [
+				"https://github.com/Dyskolos-Dev/ynov-desk/releases/latest/download/latest.json"
+			],
+			"pubkey": "REPLACE_ME",
+			"windows": {
+				"installMode": "passive"
+			}
+		}
+	}
+}

@@ -1,0 +1,3 @@
+// Point d'entrée de l'alias `#lib` (voir `imports` dans package.json).
+// Importer de préférence les modules directement : `#lib/api/index.js`, `#lib/components/ui/index.js`…
+export * as api from './api/index.js';

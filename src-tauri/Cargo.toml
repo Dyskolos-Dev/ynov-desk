@@ -1,0 +1,85 @@
+[package]
+name = "ynov-desk"
+version = "0.1.0"
+description = "Ynov Desk : Moodle, extranet YNOV et emploi du temps réunis dans une application de bureau"
+authors = ["Ynov Desk contributors"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.92"
+publish = false
+
+[lib]
+# Le suffixe `_lib` évite un conflit de nom avec le binaire sous Windows.
+name = "ynov_desk_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# Tauri et ses plugins
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-autostart = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-log = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-process = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-window-state = "2"
+
+# Sérialisation, erreurs
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+
+# Async et réseau
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "io-util"] }
+futures-util = "0.3"
+# reqwest 0.13 : la fonctionnalité `rustls-tls` des versions précédentes s'appelle désormais
+# `rustls`. On utilise `rustls-no-provider` + le fournisseur cryptographique `ring` (comme
+# tauri-plugin-updater) pour n'avoir qu'un seul fournisseur : voir `http.rs`.
+reqwest = { version = "0.13", default-features = false, features = [
+  "rustls-no-provider",
+  "charset",
+  "http2",
+  "system-proxy",
+  "json",
+  "cookies",
+  "stream",
+  "gzip",
+  "form",
+  "query",
+] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+url = { version = "2", features = ["serde"] }
+
+# Dates et calendriers
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.10"
+icalendar = { version = "0.17", features = ["parser", "chrono-tz", "recurrence"] }
+
+# Données locales et secrets
+rusqlite = { version = "0.43", features = ["bundled", "chrono", "serde_json"] }
+keyring = { version = "3", default-features = false, features = ["windows-native"] }
+directories = "6"
+
+# Utilitaires
+base64 = "0.23"
+rand = "0.10"
+scraper = "0.29"
+tracing = { version = "0.1", features = ["log"] }
+log = "0.4"
+
+[lints.cargo]
+# Les dépendances sont déclarées d'avance pour les fonctionnalités (icalendar pour le calendrier,
+# scraper pour l'extranet, directories pour les téléchargements…), afin que leurs auteurs n'aient
+# pas à modifier ce fichier. Repasser à "warn" quand elles seront toutes utilisées.
+unused_dependencies = "allow"
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

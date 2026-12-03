@@ -1,0 +1,17 @@
+# Gestionnaires de paquets
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+bun.lock
+bun.lockb
+
+# Générés
+/build/
+/.svelte-kit/
+/src-tauri/target/
+/src-tauri/gen/
+/src-tauri/icons/
+
+# Divers
+/static/
+/.hangar/

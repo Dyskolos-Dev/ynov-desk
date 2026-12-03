@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
+		<title>Ynov Desk</title>
+		<script>
+			// Applique le thème enregistré avant le premier rendu pour éviter un flash clair/sombre.
+			(function () {
+				try {
+					var theme = localStorage.getItem('ynov-desk:theme') || 'system';
+					var dark =
+						theme === 'dark' ||
+						(theme === 'system' &&
+							window.matchMedia('(prefers-color-scheme: dark)').matches);
+					document.documentElement.classList.toggle('dark', dark);
+				} catch (e) {}
+			})();
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

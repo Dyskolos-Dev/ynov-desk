@@ -1,0 +1,200 @@
+//! Ynov Desk : point d'entrée du backend Tauri.
+//!
+//! Ce fichier assemble l'application : plugins, état partagé (base SQLite, réglages),
+//! icône de la zone de notification et enregistrement de **toutes** les commandes IPC.
+//! Les fonctionnalités vivent dans leur dossier (`auth/`, `moodle/`, `extranet/`,
+//! `calendar/`, `updater/`) et n'ont pas besoin de modifier ce fichier : leurs tables
+//! passent par `MIGRATIONS` et leur démarrage par `init` (voir chaque `mod.rs`).
+
+pub mod auth;
+pub mod calendar;
+pub mod db;
+pub mod error;
+pub mod extranet;
+pub mod http;
+pub mod models;
+pub mod moodle;
+pub mod secrets;
+pub mod settings;
+pub mod updater;
+
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Manager, Runtime, Window, WindowEvent};
+use tauri_plugin_window_state::StateFlags;
+
+use crate::db::Db;
+use crate::settings::SettingsState;
+
+/// Libellé de la fenêtre principale (voir `tauri.conf.json`).
+pub const MAIN_WINDOW: &str = "main";
+/// Argument passé par le démarrage automatique : l'application démarre réduite dans la
+/// zone de notification.
+pub const MINIMIZED_ARG: &str = "--minimized";
+
+const TRAY_ID: &str = "main";
+const MENU_OPEN: &str = "open";
+const MENU_QUIT: &str = "quit";
+
+/// Affiche, restaure et met au premier plan la fenêtre principale.
+pub fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let handle = app.handle().clone();
+
+    let db = Db::open(&handle.path().app_data_dir()?.join(db::DB_FILE_NAME))?;
+    for (namespace, migrations) in [
+        (auth::NAMESPACE, auth::MIGRATIONS),
+        (moodle::NAMESPACE, moodle::MIGRATIONS),
+        (extranet::NAMESPACE, extranet::MIGRATIONS),
+        (calendar::NAMESPACE, calendar::MIGRATIONS),
+    ] {
+        db.migrate(namespace, migrations)?;
+    }
+    let settings = SettingsState::load(&db)?;
+    app.manage(db);
+    app.manage(settings);
+
+    auth::init(&handle)?;
+    moodle::init(&handle)?;
+    extranet::init(&handle)?;
+    calendar::init(&handle)?;
+
+    build_tray(&handle)?;
+
+    // La fenêtre est créée masquée (`visible: false`) pour ne pas apparaître au démarrage
+    // automatique ; on l'affiche dans tous les autres cas.
+    if !std::env::args().any(|arg| arg == MINIMIZED_ARG) {
+        show_main_window(&handle);
+    }
+    log::info!("Ynov Desk {} démarré", handle.package_info().version);
+    Ok(())
+}
+
+fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    let open = MenuItem::with_id(app, MENU_OPEN, "Ouvrir", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, MENU_QUIT, "Quitter", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open, &quit])?;
+
+    let mut tray = TrayIconBuilder::with_id(TRAY_ID)
+        .tooltip("Ynov Desk")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            MENU_OPEN => show_main_window(app),
+            MENU_QUIT => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                show_main_window(tray.app_handle());
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.build(app)?;
+    Ok(())
+}
+
+fn on_window_event(window: &Window, event: &WindowEvent) {
+    if let WindowEvent::CloseRequested { api, .. } = event {
+        if window.label() != MAIN_WINDOW {
+            return;
+        }
+        let close_to_tray = window
+            .try_state::<SettingsState>()
+            .is_some_and(|settings| settings.get().close_to_tray);
+        if close_to_tray {
+            api.prevent_close();
+            let _ = window.hide();
+        }
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    http::install_crypto_provider();
+
+    let log_level = if cfg!(debug_assertions) {
+        log::LevelFilter::Debug
+    } else {
+        log::LevelFilter::Info
+    };
+
+    tauri::Builder::default()
+        // Doit rester le premier plugin : une seconde instance réveille la première puis se ferme.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main_window(app);
+        }))
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(log::LevelFilter::Info)
+                .level_for("ynov_desk_lib", log_level)
+                .build(),
+        )
+        .plugin(
+            // La visibilité n'est pas restaurée : c'est `setup` qui décide d'afficher la fenêtre.
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(StateFlags::all() & !StateFlags::VISIBLE)
+                .build(),
+        )
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .arg(MINIMIZED_ARG)
+                .build(),
+        )
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .setup(setup)
+        .on_window_event(on_window_event)
+        .invoke_handler(tauri::generate_handler![
+            // Authentification
+            auth::commands::moodle_login,
+            auth::commands::moodle_logout,
+            auth::commands::auth_status,
+            auth::commands::extranet_login,
+            auth::commands::extranet_logout,
+            // Moodle
+            moodle::commands::list_courses,
+            moodle::commands::get_course_contents,
+            moodle::commands::download_file,
+            moodle::commands::sync_course_files,
+            moodle::commands::list_assignments,
+            moodle::commands::list_notifications,
+            moodle::commands::list_grades,
+            // Extranet
+            extranet::commands::extranet_profile,
+            extranet::commands::extranet_grades,
+            extranet::commands::extranet_absences,
+            extranet::commands::extranet_schedule,
+            // Calendrier
+            calendar::commands::list_events,
+            calendar::commands::add_ical_subscription,
+            calendar::commands::remove_ical_subscription,
+            calendar::commands::list_ical_subscriptions,
+            calendar::commands::refresh_calendars,
+            // Mises à jour
+            updater::commands::check_update,
+            updater::commands::install_update,
+            // Réglages
+            settings::get_settings,
+            settings::save_settings,
+        ])
+        .run(tauri::generate_context!())
+        .expect("impossible de démarrer Ynov Desk");
+}

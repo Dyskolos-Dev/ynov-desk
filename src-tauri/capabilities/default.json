@@ -1,0 +1,26 @@
+{
+	"$schema": "../gen/schemas/desktop-schema.json",
+	"identifier": "default",
+	"description": "Permissions de la fenêtre principale de Ynov Desk.",
+	"windows": ["main"],
+	"permissions": [
+		"core:default",
+		"core:window:allow-set-theme",
+		"autostart:default",
+		"dialog:default",
+		"log:default",
+		"notification:default",
+		"opener:default",
+		{
+			"identifier": "opener:allow-open-path",
+			"allow": [
+				{ "path": "$HOME/**" },
+				{ "path": "$APPDATA/**" },
+				{ "path": "$APPLOCALDATA/**" }
+			]
+		},
+		"process:default",
+		"updater:default",
+		"window-state:default"
+	]
+}
