@@ -1,0 +1,46 @@
+[
+  {
+    "error": false,
+    "data": {
+      "wwwroot": "https://moodle.learn.ynov.com",
+      "httpswwwroot": "https://moodle.learn.ynov.com",
+      "sitename": "Moodle Ynov",
+      "guestlogin": 0,
+      "rememberusername": 0,
+      "authloginviaemail": 0,
+      "registerauth": "",
+      "forgottenpasswordurl": "",
+      "authinstructions": "",
+      "authnoneenabled": 0,
+      "enablewebservices": 1,
+      "enablemobilewebservice": 1,
+      "maintenanceenabled": 0,
+      "maintenancemessage": "",
+      "logourl": "https://moodle.learn.ynov.com/pluginfile.php/1/core_admin/logo/0x200/1733217600/logo-ynov.png",
+      "compactlogourl": "https://moodle.learn.ynov.com/pluginfile.php/1/core_admin/logocompact/300x300/1733217600/ynov.png",
+      "typeoflogin": 3,
+      "launchurl": "https://moodle.learn.ynov.com/admin/tool/mobile/launch.php",
+      "mobilecssurl": "",
+      "tool_mobile_disabledfeatures": "",
+      "identityproviders": [
+        {
+          "name": "SSO Ynov",
+          "iconurl": "",
+          "url": "https://moodle.learn.ynov.com/login/index.php?authCAS=CAS"
+        }
+      ],
+      "country": "FR",
+      "agedigitalconsentverification": false,
+      "autolang": 1,
+      "lang": "fr",
+      "langmenu": 1,
+      "langlist": "",
+      "locale": "fr_FR.UTF-8",
+      "tool_mobile_minimumversion": "",
+      "tool_mobile_iosappid": "633359593",
+      "tool_mobile_androidappid": "com.moodle.moodlemobile",
+      "tool_mobile_setuplink": "https://download.moodle.org/mobile",
+      "warnings": []
+    }
+  }
+]

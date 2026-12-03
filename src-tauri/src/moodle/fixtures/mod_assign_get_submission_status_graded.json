@@ -1,0 +1,51 @@
+{
+  "lastattempt": {
+    "submission": {
+      "id": 70002,
+      "userid": 4242,
+      "attemptnumber": 0,
+      "timecreated": 1793000000,
+      "timemodified": 1793500000,
+      "status": "submitted",
+      "groupid": 0,
+      "assignment": 503,
+      "latest": 1,
+      "plugins": []
+    },
+    "submissiongroupmemberswhoneedtosubmit": [],
+    "submissionsenabled": true,
+    "locked": false,
+    "graded": true,
+    "canedit": false,
+    "caneditowner": false,
+    "cansubmit": false,
+    "extensionduedate": null,
+    "blindmarking": false,
+    "gradingstatus": "graded",
+    "usergroups": []
+  },
+  "feedback": {
+    "grade": {
+      "id": 61001,
+      "assignment": 503,
+      "userid": 4242,
+      "attemptnumber": 0,
+      "timecreated": 1794500000,
+      "timemodified": 1794600000,
+      "grader": 17,
+      "grade": "15.50000"
+    },
+    "gradefordisplay": "15,50&nbsp;/&nbsp;20,00",
+    "gradeddate": 1794600000,
+    "plugins": [
+      {
+        "type": "comments",
+        "name": "Commentaires de feedback",
+        "editorfields": [
+          { "name": "comments", "description": "Commentaires de feedback", "text": "<p>Très bien.</p>", "format": 1 }
+        ]
+      }
+    ]
+  },
+  "warnings": []
+}

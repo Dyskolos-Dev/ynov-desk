@@ -1,0 +1,6 @@
+{
+  "exception": "invalid_parameter_exception",
+  "errorcode": "invalidparameter",
+  "message": "Valeur de paramètre incorrecte détectée",
+  "debuginfo": "courseid => Valeur de paramètre incorrecte détectée: Invalid external api parameter: the value is \"abc\", the server was expecting \"int\" type"
+}

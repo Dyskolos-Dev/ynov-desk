@@ -1,0 +1,29 @@
+{
+  "lastattempt": {
+    "teamsubmission": {
+      "id": 70010,
+      "userid": 0,
+      "attemptnumber": 0,
+      "timecreated": 1795000000,
+      "timemodified": 1795000000,
+      "status": "new",
+      "groupid": 310,
+      "assignment": 502,
+      "latest": 1,
+      "plugins": []
+    },
+    "submissiongroup": 310,
+    "submissiongroupmemberswhoneedtosubmit": [],
+    "submissionsenabled": true,
+    "locked": false,
+    "graded": false,
+    "canedit": true,
+    "caneditowner": true,
+    "cansubmit": true,
+    "extensionduedate": 1797500000,
+    "blindmarking": false,
+    "gradingstatus": "notgraded",
+    "usergroups": [310]
+  },
+  "warnings": []
+}

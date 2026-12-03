@@ -1,0 +1,26 @@
+{
+	"events": [
+		{
+			"id": 84512,
+			"title": "Développement web",
+			"start": "2026-09-07T09:00:00",
+			"end": "2026-09-07T12:00:00",
+			"location": "Salle 204",
+			"type": "Cours",
+			"teacher": "M. Martin"
+		},
+		{
+			"id": 84513,
+			"title": "Anglais",
+			"start": "2026-09-07T14:00:00+02:00",
+			"end": "2026-09-07T16:00:00+02:00",
+			"location": "Salle 101"
+		},
+		{
+			"id": 84514,
+			"title": "Journée portes ouvertes",
+			"start": "2026-09-09",
+			"allDay": true
+		}
+	]
+}

@@ -1,0 +1,228 @@
+[
+  {
+    "id": 30010,
+    "name": "Généralités",
+    "visible": 1,
+    "summary": "",
+    "summaryformat": 1,
+    "section": 0,
+    "hiddenbynumsections": 0,
+    "uservisible": true,
+    "modules": [
+      {
+        "id": 8900,
+        "url": "https://moodle.learn.ynov.com/mod/forum/view.php?id=8900",
+        "name": "Annonces",
+        "instance": 410,
+        "contextid": 46010,
+        "visible": 1,
+        "uservisible": true,
+        "visibleoncoursepage": 1,
+        "modicon": "https://moodle.learn.ynov.com/theme/image.php/boost/forum/1733217600/monologo",
+        "modname": "forum",
+        "modplural": "Forums",
+        "indent": 0,
+        "onclick": "",
+        "afterlink": null,
+        "customdata": "\"\"",
+        "noviewlink": false,
+        "completion": 0,
+        "downloadcontent": 1,
+        "dates": []
+      }
+    ]
+  },
+  {
+    "id": 30011,
+    "name": "Semaine 1 : HTTP &amp; REST",
+    "visible": 1,
+    "summary": "<p dir=\"ltr\">Rappels HTTP, verbes, codes de statut.</p>",
+    "summaryformat": 1,
+    "section": 1,
+    "hiddenbynumsections": 0,
+    "uservisible": true,
+    "modules": [
+      {
+        "id": 8901,
+        "url": "https://moodle.learn.ynov.com/mod/resource/view.php?id=8901",
+        "name": "Support de cours HTTP",
+        "instance": 2201,
+        "contextid": 46011,
+        "description": "<p>Les diapositives du premier cours.</p>",
+        "visible": 1,
+        "uservisible": true,
+        "visibleoncoursepage": 1,
+        "modicon": "https://moodle.learn.ynov.com/theme/image.php/boost/core/1733217600/f/pdf",
+        "modname": "resource",
+        "modplural": "Fichiers",
+        "indent": 0,
+        "onclick": "",
+        "afterlink": null,
+        "customdata": "{\"displayoptions\":\"a:1:{s:10:\\\"printintro\\\";i:1;}\"}",
+        "noviewlink": false,
+        "completion": 2,
+        "completiondata": {
+          "state": 1,
+          "timecompleted": 1790000000,
+          "overrideby": null,
+          "valueused": false,
+          "hascompletion": true,
+          "isautomatic": true,
+          "istrackeduser": true,
+          "uservisible": true,
+          "details": []
+        },
+        "downloadcontent": 1,
+        "dates": [],
+        "contents": [
+          {
+            "type": "file",
+            "filename": "cours-http.pdf",
+            "filepath": "/",
+            "filesize": 1048576,
+            "fileurl": "https://moodle.learn.ynov.com/webservice/pluginfile.php/46011/mod_resource/content/3/cours-http.pdf?forcedownload=1",
+            "timecreated": 1788290000,
+            "timemodified": 1788300000,
+            "sortorder": 1,
+            "mimetype": "application/pdf",
+            "isexternalfile": false,
+            "userid": 17,
+            "author": "Paul Martin",
+            "license": "allrightsreserved"
+          }
+        ],
+        "contentsinfo": {
+          "filescount": 1,
+          "filessize": 1048576,
+          "lastmodified": 1788300000,
+          "mimetypes": ["application/pdf"],
+          "repositorytype": ""
+        }
+      },
+      {
+        "id": 8902,
+        "url": "https://moodle.learn.ynov.com/mod/folder/view.php?id=8902",
+        "name": "Ressources du TP",
+        "instance": 330,
+        "contextid": 46012,
+        "visible": 1,
+        "uservisible": true,
+        "visibleoncoursepage": 1,
+        "modname": "folder",
+        "modplural": "Dossiers",
+        "indent": 0,
+        "completion": 0,
+        "downloadcontent": 1,
+        "dates": [],
+        "contents": [
+          {
+            "type": "file",
+            "filename": "enonce.md",
+            "filepath": "/",
+            "filesize": 2048,
+            "fileurl": "https://moodle.learn.ynov.com/webservice/pluginfile.php/46012/mod_folder/content/1/enonce.md?forcedownload=1",
+            "timecreated": 1788290000,
+            "timemodified": 1788300500,
+            "sortorder": 0,
+            "mimetype": "text/markdown",
+            "isexternalfile": false,
+            "userid": 17,
+            "author": "Paul Martin",
+            "license": "allrightsreserved"
+          },
+          {
+            "type": "file",
+            "filename": "corrige.zip",
+            "filepath": "/corrections/",
+            "filesize": 52000,
+            "fileurl": "https://moodle.learn.ynov.com/webservice/pluginfile.php/46012/mod_folder/content/1/corrections/corrige.zip?forcedownload=1",
+            "timecreated": 1789000000,
+            "timemodified": 1789000000,
+            "sortorder": 0,
+            "mimetype": "application/zip",
+            "isexternalfile": false,
+            "userid": 17,
+            "author": "Paul Martin",
+            "license": "allrightsreserved"
+          }
+        ]
+      },
+      {
+        "id": 8903,
+        "url": "https://moodle.learn.ynov.com/mod/url/view.php?id=8903",
+        "name": "RFC 9110 (HTTP Semantics)",
+        "instance": 120,
+        "contextid": 46013,
+        "visible": 1,
+        "uservisible": true,
+        "visibleoncoursepage": 1,
+        "modname": "url",
+        "modplural": "URL",
+        "indent": 0,
+        "completion": 0,
+        "contents": [
+          {
+            "type": "url",
+            "filename": "RFC 9110 (HTTP Semantics)",
+            "filepath": null,
+            "filesize": 0,
+            "fileurl": "https://www.rfc-editor.org/rfc/rfc9110",
+            "timecreated": null,
+            "timemodified": 1788300000,
+            "sortorder": null,
+            "userid": null,
+            "author": null,
+            "license": null
+          }
+        ]
+      },
+      {
+        "id": 9001,
+        "url": "https://moodle.learn.ynov.com/mod/assign/view.php?id=9001",
+        "name": "TP noté : API REST",
+        "instance": 501,
+        "contextid": 46014,
+        "visible": 1,
+        "uservisible": true,
+        "visibleoncoursepage": 1,
+        "modname": "assign",
+        "modplural": "Devoirs",
+        "indent": 0,
+        "completion": 2,
+        "completiondata": {
+          "state": 0,
+          "timecompleted": 0,
+          "overrideby": null,
+          "valueused": false
+        },
+        "dates": [
+          { "label": "À rendre :", "timestamp": 1796896800, "dataid": "duedate" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 30012,
+    "name": "",
+    "visible": 0,
+    "summary": "<p></p>",
+    "summaryformat": 1,
+    "section": 2,
+    "hiddenbynumsections": 0,
+    "uservisible": false,
+    "availabilityinfo": "Non disponible",
+    "modules": [
+      {
+        "id": 8950,
+        "url": "https://moodle.learn.ynov.com/mod/page/view.php?id=8950",
+        "name": "Correction du partiel",
+        "instance": 77,
+        "visible": 0,
+        "uservisible": false,
+        "modname": "page",
+        "modplural": "Pages",
+        "completion": 0
+      }
+    ]
+  }
+]

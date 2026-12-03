@@ -1,0 +1,100 @@
+{
+  "courses": [
+    {
+      "id": 1201,
+      "fullname": "Développement Web &amp; API",
+      "shortname": "B3-DEVWEB",
+      "timemodified": 1788000000,
+      "assignments": [
+        {
+          "id": 501,
+          "cmid": 9001,
+          "course": 1201,
+          "name": "TP noté : API REST",
+          "nosubmissions": 0,
+          "submissiondrafts": 0,
+          "sendnotifications": 0,
+          "sendlatenotifications": 0,
+          "sendstudentnotifications": 1,
+          "duedate": 1796896800,
+          "allowsubmissionsfromdate": 1795000000,
+          "grade": 20,
+          "timemodified": 1795000000,
+          "completionsubmit": 1,
+          "cutoffdate": 1796983200,
+          "gradingduedate": 0,
+          "teamsubmission": 0,
+          "requireallteammemberssubmit": 0,
+          "teamsubmissiongroupingid": 0,
+          "blindmarking": 0,
+          "hidegrader": 0,
+          "revealidentities": 0,
+          "attemptreopenmethod": "none",
+          "maxattempts": -1,
+          "markingworkflow": 0,
+          "markingallocation": 0,
+          "requiresubmissionstatement": 0,
+          "preventsubmissionnotingroup": 0,
+          "configs": [
+            { "plugin": "file", "subtype": "assignsubmission", "name": "enabled", "value": "1" }
+          ],
+          "intro": "<p dir=\"ltr\">Concevoir une API REST documentée (OpenAPI) et la tester.</p>",
+          "introformat": 1,
+          "introfiles": [],
+          "introattachments": [
+            {
+              "filename": "sujet-tp.pdf",
+              "filepath": "/",
+              "filesize": 120000,
+              "fileurl": "https://moodle.learn.ynov.com/webservice/pluginfile.php/46014/mod_assign/introattachment/0/sujet-tp.pdf",
+              "timemodified": 1795000000,
+              "mimetype": "application/pdf",
+              "isexternalfile": false
+            }
+          ],
+          "timelimit": 0,
+          "submissionattachments": 0
+        },
+        {
+          "id": 503,
+          "cmid": 9003,
+          "course": 1201,
+          "name": "Exercices HTTP",
+          "nosubmissions": 0,
+          "duedate": 1794000000,
+          "allowsubmissionsfromdate": 0,
+          "grade": 20,
+          "timemodified": 1790000000,
+          "cutoffdate": 0,
+          "teamsubmission": 0,
+          "intro": "<p>Série d'exercices sur les codes de statut.</p>",
+          "introformat": 1
+        }
+      ]
+    },
+    {
+      "id": 1202,
+      "fullname": "Réseaux et sécurité",
+      "shortname": "B3-RESEAU",
+      "timemodified": 1788000000,
+      "assignments": [
+        {
+          "id": 502,
+          "cmid": 9002,
+          "course": 1202,
+          "name": "Rapport réseau",
+          "nosubmissions": 0,
+          "duedate": 1797000000,
+          "allowsubmissionsfromdate": 0,
+          "grade": 20,
+          "timemodified": 1790000000,
+          "cutoffdate": 0,
+          "teamsubmission": 1,
+          "intro": "",
+          "introformat": 1
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

@@ -15,3 +15,6 @@ bun.lockb
 # Divers
 /static/
 /.hangar/
+
+# Réponses brutes utilisées par les tests Rust
+src-tauri/src/**/fixtures/

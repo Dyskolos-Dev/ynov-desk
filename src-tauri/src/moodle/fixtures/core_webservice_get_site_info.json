@@ -1,0 +1,33 @@
+{
+  "sitename": "Moodle Ynov",
+  "username": "jeanne.dupont@ynov.com",
+  "firstname": "Jeanne",
+  "lastname": "Dupont",
+  "fullname": "Jeanne Dupont",
+  "lang": "fr",
+  "userid": 4242,
+  "siteurl": "https://moodle.learn.ynov.com",
+  "userpictureurl": "https://moodle.learn.ynov.com/webservice/pluginfile.php/98765/user/icon/boost/f1?rev=1234",
+  "functions": [
+    { "name": "core_course_get_contents", "version": "2024042200" },
+    { "name": "core_enrol_get_users_courses", "version": "2024042200" }
+  ],
+  "downloadfiles": 1,
+  "uploadfiles": 1,
+  "release": "4.4.3+ (Build: 20240913)",
+  "version": "2024042203.07",
+  "mobilecssurl": "",
+  "advancedfeatures": [{ "name": "usecomments", "value": 1 }],
+  "usercanmanageownfiles": true,
+  "userquota": 104857600,
+  "usermaxuploadfilesize": 104857600,
+  "userhomepage": 1,
+  "userprivateaccesskey": "ef5a1c2b",
+  "siteid": 1,
+  "sitecalendartype": "gregorian",
+  "usercalendartype": "gregorian",
+  "userissiteadmin": false,
+  "theme": "boost",
+  "limitconcurrentlogins": 0,
+  "policyagreed": 1
+}
