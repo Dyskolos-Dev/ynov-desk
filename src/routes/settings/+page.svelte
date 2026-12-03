@@ -1,25 +1,27 @@
 <script lang="ts">
 	import type { LucideIcon } from '@lucide/svelte';
-	import Monitor from '@lucide/svelte/icons/monitor';
 	import Moon from '@lucide/svelte/icons/moon';
+	import LogOut from '@lucide/svelte/icons/log-out';
+	import Monitor from '@lucide/svelte/icons/monitor';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Sun from '@lucide/svelte/icons/sun';
-	import { getVersion } from '@tauri-apps/api/app';
-	import { onMount } from 'svelte';
 
-	import { checkUpdate, installUpdate, onUpdateProgress, toApiError } from '#lib/api/index.js';
-	import type { Theme, UpdateInfo, UpdateProgress } from '#lib/api/types.js';
+	import type { Theme } from '#lib/api/types.js';
+	import ServiceConnect from '#lib/components/auth/ServiceConnect.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import {
 		Badge,
 		Button,
 		Card,
+		ProgressBar,
 		Skeleton,
-		Spinner,
 		Switch,
 		TextField
 	} from '#lib/components/ui/index.js';
+	import { session } from '#lib/stores/session.svelte.js';
 	import { settings } from '#lib/stores/settings.svelte.js';
+	import { updates } from '#lib/stores/updates.svelte.js';
+	import { formatRelative, parseDate } from '#lib/utils/format.js';
 
 	const themes: { value: Theme; label: string; icon: LucideIcon }[] = [
 		{ value: 'system', label: 'Système', icon: Monitor },
@@ -70,67 +72,12 @@
 		}
 	}
 
-	// --- Mises à jour -----------------------------------------------------------
+	// --- Comptes ---------------------------------------------------------------
 
-	let version = $state<string | null>(null);
-	let checking = $state(false);
-	let installing = $state(false);
-	let updateInfo = $state<UpdateInfo | null>(null);
-	let updateError = $state<string | null>(null);
-	let progress = $state<UpdateProgress | null>(null);
-
-	const progressPercent = $derived(
-		progress?.total
-			? Math.min(100, Math.round((progress.downloaded / progress.total) * 100))
-			: null
-	);
-
-	onMount(() => {
-		getVersion()
-			.then((value) => (version = value))
-			.catch((error: unknown) => console.warn('Version indisponible', error));
-
-		let disposed = false;
-		let unlisten: (() => void) | null = null;
-		onUpdateProgress((value) => (progress = value))
-			.then((stop) => {
-				if (disposed) stop();
-				else unlisten = stop;
-			})
-			.catch((error: unknown) => console.warn('Suivi de progression indisponible', error));
-
-		return () => {
-			disposed = true;
-			unlisten?.();
-		};
-	});
-
-	async function check() {
-		checking = true;
-		updateError = null;
-		try {
-			updateInfo = await checkUpdate();
-		} catch (error) {
-			updateInfo = null;
-			updateError = toApiError('check_update', error).message;
-		} finally {
-			checking = false;
-		}
-	}
-
-	async function install() {
-		installing = true;
-		updateError = null;
-		progress = null;
-		try {
-			// En cas de succès, l'application se ferme pour installer puis redémarre.
-			await installUpdate();
-		} catch (error) {
-			updateError = toApiError('install_update', error).message;
-		} finally {
-			installing = false;
-		}
-	}
+	const accounts = $derived([
+		{ service: 'moodle' as const, name: 'Moodle', session: session.auth.moodle },
+		{ service: 'extranet' as const, name: 'Extranet YNOV', session: session.auth.extranet }
+	]);
 
 	function formatDate(iso: string): string {
 		const date = new Date(iso);
@@ -241,75 +188,6 @@
 				</div>
 			</form>
 		</Card>
-
-		<Card title="Mises à jour">
-			{#snippet actions()}
-				<Button
-					variant="secondary"
-					size="sm"
-					loading={checking}
-					disabled={installing}
-					onclick={check}
-				>
-					{#if !checking}<RefreshCw size={14} aria-hidden="true" />{/if}
-					Rechercher des mises à jour
-				</Button>
-			{/snippet}
-
-			<div class="space-y-4">
-				<p class="text-sm">
-					Version installée :
-					{#if version}
-						<span class="font-medium">{version}</span>
-					{:else}
-						<Skeleton class="inline-block h-4 w-12 align-middle" />
-					{/if}
-				</p>
-
-				{#if updateError}
-					<p class="text-[13px] text-danger" role="alert">{updateError}</p>
-				{:else if updateInfo?.available}
-					<div
-						class="space-y-3 rounded-control border border-border bg-surface-muted p-4"
-					>
-						<div class="flex flex-wrap items-center gap-2">
-							<Badge variant="primary">Nouvelle version</Badge>
-							<span class="text-sm font-medium">Ynov Desk {updateInfo.version}</span>
-							{#if updateInfo.date}
-								<span class="text-[13px] text-muted">
-									publiée le {formatDate(updateInfo.date)}
-								</span>
-							{/if}
-						</div>
-						{#if updateInfo.notes}
-							<p class="text-[13px] whitespace-pre-line text-muted" data-selectable>
-								{updateInfo.notes}
-							</p>
-						{/if}
-						{#if installing}
-							<div class="space-y-1.5">
-								<div class="flex items-center gap-2 text-[13px] text-muted">
-									<Spinner size="sm" />
-									{progressPercent === null
-										? 'Téléchargement de la mise à jour…'
-										: `Téléchargement : ${progressPercent} %`}
-								</div>
-								<div class="h-1.5 overflow-hidden rounded-full bg-border">
-									<div
-										class="h-full rounded-full bg-primary transition-[width]"
-										style:width="{progressPercent ?? 0}%"
-									></div>
-								</div>
-							</div>
-						{:else}
-							<Button onclick={install}>Installer et redémarrer</Button>
-						{/if}
-					</div>
-				{:else if updateInfo}
-					<Badge variant="success" dot>Ynov Desk est à jour</Badge>
-				{/if}
-			</div>
-		</Card>
 	</div>
 {:else if settings.error}
 	<Card>
@@ -328,3 +206,130 @@
 		{/each}
 	</div>
 {/if}
+
+<div class="mt-5 space-y-5">
+	<Card title="Comptes" description="Connexions à Moodle et à l'extranet YNOV.">
+		<ul class="divide-y divide-border">
+			{#each accounts as account (account.service)}
+				{@const since = parseDate(account.session?.authenticatedAt)}
+				<li class="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
+					<div class="min-w-0 flex-1">
+						<p class="text-sm font-medium">{account.name}</p>
+						{#if !session.ready}
+							<Skeleton class="mt-1 h-3 w-40" />
+						{:else if account.session}
+							<p class="truncate text-[13px] text-muted">
+								{account.session.fullName ?? account.session.username ?? 'Connecté'}
+								{#if since}· connecté {formatRelative(since)}{/if}
+							</p>
+						{:else}
+							<p class="text-[13px] text-muted">Non connecté</p>
+						{/if}
+					</div>
+					{#if session.ready}
+						{#if account.session}
+							<Button
+								variant="secondary"
+								size="sm"
+								loading={session.pending === account.service}
+								disabled={session.busy && session.pending !== account.service}
+								onclick={() => void session.logout(account.service)}
+							>
+								{#if session.pending !== account.service}<LogOut
+										size={14}
+										aria-hidden="true"
+									/>{/if}
+								Se déconnecter
+							</Button>
+						{:else}
+							<ServiceConnect service={account.service} size="sm" />
+						{/if}
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	</Card>
+
+	<Card title="Mises à jour">
+		{#snippet actions()}
+			<Button
+				variant="secondary"
+				size="sm"
+				loading={updates.checking}
+				disabled={updates.installing}
+				onclick={() => void updates.check()}
+			>
+				{#if !updates.checking}<RefreshCw size={14} aria-hidden="true" />{/if}
+				Rechercher des mises à jour
+			</Button>
+		{/snippet}
+
+		<div class="space-y-4">
+			<p class="text-sm">
+				Version installée :
+				{#if updates.currentVersion}
+					<span class="font-medium">{updates.currentVersion}</span>
+				{:else}
+					<Skeleton class="inline-block h-4 w-12 align-middle" />
+				{/if}
+			</p>
+
+			{#if updates.error}
+				<p class="text-[13px] text-danger" role="alert">{updates.error.message}</p>
+			{/if}
+
+			{#if updates.available && updates.info}
+				{@const info = updates.info}
+				<div class="space-y-3 rounded-control border border-border bg-surface-muted p-4">
+					<div class="flex flex-wrap items-center gap-2">
+						<Badge variant="primary">Nouvelle version</Badge>
+						<span class="text-sm font-medium">Ynov Desk {info.version}</span>
+						{#if info.date}
+							<span class="text-[13px] text-muted">
+								publiée le {formatDate(info.date)}
+							</span>
+						{/if}
+					</div>
+					{#if info.notes}
+						<p class="text-[13px] whitespace-pre-line text-muted" data-selectable>
+							{info.notes}
+						</p>
+					{/if}
+					{#if updates.downloaded}
+						<div class="flex flex-wrap items-center gap-3">
+							<p class="text-[13px] text-muted" role="status">
+								Mise à jour téléchargée : l'installation est en cours et
+								l'application va redémarrer.
+							</p>
+							<Button
+								size="sm"
+								variant="secondary"
+								onclick={() => void updates.restart()}
+							>
+								Redémarrer
+							</Button>
+						</div>
+					{:else if updates.installing}
+						<div class="space-y-1.5" role="status">
+							<p class="text-[13px] text-muted">
+								{updates.progressPercent === null
+									? 'Téléchargement de la mise à jour…'
+									: `Téléchargement : ${updates.progressPercent} %`}
+							</p>
+							<ProgressBar
+								value={updates.progressPercent}
+								label="Téléchargement de la mise à jour"
+							/>
+						</div>
+					{:else}
+						<Button onclick={() => void updates.install()}>
+							Installer et redémarrer
+						</Button>
+					{/if}
+				</div>
+			{:else if updates.info && !updates.error}
+				<Badge variant="success" dot>Ynov Desk est à jour</Badge>
+			{/if}
+		</div>
+	</Card>
+</div>

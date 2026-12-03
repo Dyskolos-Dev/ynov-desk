@@ -164,4 +164,22 @@
 		scrollbar-width: thin;
 		scrollbar-color: var(--border) transparent;
 	}
+
+	/* Boutons : curseur main comme dans une application native. */
+	button:not(:disabled),
+	[role='button']:not([aria-disabled='true']) {
+		cursor: pointer;
+	}
+}
+
+/* Mouvements réduits (réglage Windows « Afficher les animations ») : transitions quasi nulles. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
 }

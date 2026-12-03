@@ -1,54 +1,33 @@
 <script lang="ts">
-	import type { LucideIcon } from '@lucide/svelte';
-	import BookOpen from '@lucide/svelte/icons/book-open';
-	import CalendarDays from '@lucide/svelte/icons/calendar-days';
-	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
-	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
-	import House from '@lucide/svelte/icons/house';
-	import Settings from '@lucide/svelte/icons/settings';
-	import { getVersion } from '@tauri-apps/api/app';
-	import { onMount } from 'svelte';
+	import Search from '@lucide/svelte/icons/search';
 
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import type { AuthService } from '#lib/api/types.js';
+	import { Spinner } from '#lib/components/ui/index.js';
 	import { session } from '#lib/stores/session.svelte.js';
+	import { updates } from '#lib/stores/updates.svelte.js';
 
-	type Route = '/' | '/courses' | '/assignments' | '/calendar' | '/grades' | '/settings';
+	import { MAIN_NAV, SETTINGS_NAV, type NavItem, type NavRoute } from './nav.js';
 
-	interface NavItem {
-		route: Route;
-		label: string;
-		icon: LucideIcon;
+	interface Props {
+		/** Ouvre la recherche rapide (Ctrl+K). */
+		onsearch: () => void;
 	}
 
-	const mainItems: NavItem[] = [
-		{ route: '/', label: 'Accueil', icon: House },
-		{ route: '/courses', label: 'Cours', icon: BookOpen },
-		{ route: '/assignments', label: 'Devoirs', icon: ClipboardList },
-		{ route: '/calendar', label: 'Calendrier', icon: CalendarDays },
-		{ route: '/grades', label: 'Notes & absences', icon: GraduationCap }
-	];
-	const settingsItem: NavItem = { route: '/settings', label: 'Paramètres', icon: Settings };
+	let { onsearch }: Props = $props();
 
-	let version = $state<string | null>(null);
-
-	onMount(() => {
-		getVersion()
-			.then((value) => (version = value))
-			.catch((error: unknown) => console.warn('Version indisponible', error));
-	});
-
-	function isActive(route: Route): boolean {
+	function isActive(route: NavRoute): boolean {
 		const path = page.url.pathname;
 		const href = resolve(route);
 		if (route === '/') return path === href;
 		return path === href || path.startsWith(`${href}/`);
 	}
 
-	const services = $derived([
-		{ name: 'Moodle', connected: session.moodleConnected },
-		{ name: 'Extranet', connected: session.extranetConnected }
-	]);
+	const services: { service: AuthService; name: string }[] = [
+		{ service: 'moodle', name: 'Moodle' },
+		{ service: 'extranet', name: 'Extranet' }
+	];
 </script>
 
 {#snippet navLink(item: NavItem)}
@@ -56,6 +35,7 @@
 	<a
 		href={resolve(item.route)}
 		aria-current={active ? 'page' : undefined}
+		aria-keyshortcuts="Control+{item.key === ',' ? 'Comma' : item.key}"
 		class={[
 			'flex items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors',
 			active
@@ -74,7 +54,7 @@
 {/snippet}
 
 <aside class="flex w-60 shrink-0 flex-col border-r border-border bg-sidebar">
-	<div class="flex items-center gap-2.5 px-5 pt-5 pb-6">
+	<div class="flex items-center gap-2.5 px-5 pt-5 pb-4">
 		<div
 			class="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-card"
 			aria-hidden="true"
@@ -84,33 +64,68 @@
 		<span class="font-display text-[15px] font-semibold tracking-tight">Ynov Desk</span>
 	</div>
 
+	<div class="px-3 pb-4">
+		<button
+			type="button"
+			onclick={onsearch}
+			aria-keyshortcuts="Control+K"
+			class="flex h-9 w-full items-center gap-2.5 rounded-control border border-border bg-surface px-3 text-[13px] text-muted shadow-card transition-colors hover:text-foreground"
+		>
+			<Search size={15} aria-hidden="true" />
+			<span class="flex-1 text-left">Rechercher…</span>
+			<kbd
+				class="rounded border border-border bg-surface-muted px-1.5 font-sans text-[11px] font-medium"
+			>
+				Ctrl K
+			</kbd>
+		</button>
+	</div>
+
 	<nav class="flex flex-1 flex-col gap-1 px-3" aria-label="Navigation principale">
-		{#each mainItems as item (item.route)}
+		{#each MAIN_NAV as item (item.route)}
 			{@render navLink(item)}
 		{/each}
 		<div class="mt-auto pb-1">
-			{@render navLink(settingsItem)}
+			{@render navLink(SETTINGS_NAV)}
 		</div>
 	</nav>
 
-	<footer class="space-y-2 border-t border-border px-5 py-4 text-xs text-muted">
-		{#each services as service (service.name)}
-			<div class="flex items-center justify-between">
-				<span>{service.name}</span>
-				<span class="flex items-center gap-1.5">
-					<span
-						class={[
-							'size-1.5 rounded-full',
-							service.connected ? 'bg-success' : 'bg-border'
-						]}
-						aria-hidden="true"
-					></span>
-					{service.connected ? 'Connecté' : 'Non connecté'}
-				</span>
+	<footer
+		class="space-y-1 border-t border-border px-3 py-3 text-xs"
+		aria-label="État des comptes"
+	>
+		{#each services as item (item.service)}
+			{@const connected = session.isConnected(item.service)}
+			{@const pending = session.pending === item.service}
+			<div class="flex h-8 items-center justify-between gap-2 px-2">
+				<span class="font-medium text-muted">{item.name}</span>
+				{#if !session.ready || pending}
+					<Spinner size="sm" class="text-muted" label="Connexion en cours" />
+				{:else if connected}
+					<a
+						href={resolve('/settings')}
+						class="flex items-center gap-1.5 rounded-full bg-success-soft px-2 py-0.5 font-medium text-success-soft-foreground"
+						title="Gérer le compte {item.name}"
+					>
+						<span class="size-1.5 rounded-full bg-success" aria-hidden="true"></span>
+						Connecté
+					</a>
+				{:else}
+					<button
+						type="button"
+						disabled={session.busy}
+						onclick={() => void session.login(item.service)}
+						class="flex items-center gap-1.5 rounded-full bg-surface-muted px-2 py-0.5 font-medium text-muted transition-colors hover:bg-primary-soft hover:text-primary-soft-foreground disabled:opacity-60"
+						title="Se connecter à {item.name}"
+					>
+						<span class="size-1.5 rounded-full bg-muted" aria-hidden="true"></span>
+						Se connecter
+					</button>
+				{/if}
 			</div>
 		{/each}
-		{#if version}
-			<p class="pt-1">Version {version}</p>
+		{#if updates.currentVersion}
+			<p class="px-2 pt-1 text-muted">Version {updates.currentVersion}</p>
 		{/if}
 	</footer>
 </aside>
