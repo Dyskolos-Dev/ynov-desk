@@ -65,7 +65,7 @@
 			"endpoints": [
 				"https://github.com/Dyskolos-Dev/ynov-desk/releases/latest/download/latest.json"
 			],
-			"pubkey": "REPLACE_ME",
+			"pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY0MUQyQkQ2MUM1MDM0MjMKUldRak5GQWMxaXNkOU1CNWxVT0IrczdnblZwZjgraU1aNWFhT3p3ZU1IbmJxV2Z5YkQvVFVPaHgK",
 			"windows": {
 				"installMode": "passive"
 			}

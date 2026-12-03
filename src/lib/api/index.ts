@@ -26,6 +26,7 @@ import type {
 	MoodleNotification,
 	Session,
 	Settings,
+	SyncProgress,
 	SyncStatus,
 	UpdateInfo,
 	UpdateProgress
@@ -252,8 +253,26 @@ export const EVENTS = {
 	/** Charge utile : `Settings`. */
 	settingsChanged: 'settings-changed',
 	/** Charge utile : `UpdateProgress`. */
-	updateProgress: 'update-progress'
+	updateProgress: 'update-progress',
+	/** Charge utile : `UpdateInfo` (émis au démarrage puis toutes les 6 h si une version est disponible). */
+	updateAvailable: 'update-available',
+	/** Charge utile : `AuthState` (après connexion, déconnexion ou expiration d'une session). */
+	authChanged: 'auth-changed',
+	/** Charge utile : `SyncProgress` (téléchargement / synchronisation des fichiers d'un cours). */
+	syncProgress: 'sync-progress'
 } as const;
+
+export function onUpdateAvailable(handler: (info: UpdateInfo) => void): Promise<UnlistenFn> {
+	return listen<UpdateInfo>(EVENTS.updateAvailable, (event) => handler(event.payload));
+}
+
+export function onAuthChanged(handler: (state: AuthState) => void): Promise<UnlistenFn> {
+	return listen<AuthState>(EVENTS.authChanged, (event) => handler(event.payload));
+}
+
+export function onSyncProgress(handler: (progress: SyncProgress) => void): Promise<UnlistenFn> {
+	return listen<SyncProgress>(EVENTS.syncProgress, (event) => handler(event.payload));
+}
 
 export function onSettingsChanged(handler: (settings: Settings) => void): Promise<UnlistenFn> {
 	return listen<Settings>(EVENTS.settingsChanged, (event) => handler(event.payload));

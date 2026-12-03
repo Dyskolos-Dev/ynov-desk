@@ -257,6 +257,14 @@ export interface SyncStatus {
 	message: string | null;
 }
 
+/** Charge utile de l'événement `sync-progress` (miroir de `models::SyncProgress`). */
+export interface SyncProgress {
+	courseId: number;
+	status: SyncStatus;
+	/** Fichier en cours de téléchargement, s'il y en a un. */
+	currentFile: string | null;
+}
+
 export interface UpdateInfo {
 	available: boolean;
 	currentVersion: string;

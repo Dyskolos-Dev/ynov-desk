@@ -374,6 +374,17 @@ pub struct SyncStatus {
     pub message: Option<String>,
 }
 
+/// Charge utile de l'événement `sync-progress` : avancement de la synchronisation
+/// des fichiers d'un cours.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncProgress {
+    pub course_id: i64,
+    pub status: SyncStatus,
+    /// Fichier en cours de téléchargement, s'il y en a un.
+    pub current_file: Option<String>,
+}
+
 /// Résultat d'une recherche de mise à jour.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -65,6 +65,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     moodle::init(&handle)?;
     extranet::init(&handle)?;
     calendar::init(&handle)?;
+    updater::init(&handle)?;
 
     build_tray(&handle)?;
 
