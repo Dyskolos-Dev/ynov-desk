@@ -21,7 +21,7 @@ pub fn install_crypto_provider() {
 }
 
 /// Préconfigure un client : User-Agent, délais, décompression gzip.
-/// Ajoutez `.cookie_store(true)` pour une session à cookies (extranet, SSO).
+/// Ajoutez `.cookie_store(true)` pour une session à cookies (SSO).
 pub fn client_builder() -> reqwest::ClientBuilder {
     install_crypto_provider();
     reqwest::Client::builder()

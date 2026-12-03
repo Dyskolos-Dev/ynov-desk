@@ -57,6 +57,7 @@ impl SettingsState {
 pub fn normalize(mut settings: Settings) -> AppResult<Settings> {
     settings.moodle_base_url = normalize_base_url(&settings.moodle_base_url, "Moodle")?;
     settings.extranet_base_url = normalize_base_url(&settings.extranet_base_url, "l'extranet")?;
+    settings.hyperplanning_url = normalize_page_url(settings.hyperplanning_url.as_deref())?;
 
     if !SYNC_INTERVAL_RANGE.contains(&settings.sync_interval_minutes) {
         return Err(AppError::InvalidInput(format!(
@@ -109,6 +110,25 @@ fn normalize_base_url(raw: &str, label: &str) -> AppResult<String> {
         return Err(invalid());
     }
     Ok(url.as_str().trim_end_matches('/').to_owned())
+}
+
+/// Adresse de la page Hyperplanning : vide → `None`, sinon une adresse `http(s)://` avec un
+/// hôte. Les paramètres (`?identifiant=…`) sont gardés : Hyperplanning en a souvent besoin.
+fn normalize_page_url(raw: Option<&str>) -> AppResult<Option<String>> {
+    let raw = match raw.map(str::trim) {
+        None | Some("") => return Ok(None),
+        Some(raw) => raw,
+    };
+    let invalid = || {
+        AppError::InvalidInput(
+            "L'adresse de la page Hyperplanning n'est pas valide : copiez-la depuis la barre d'adresse de votre navigateur (elle commence par https://).".into(),
+        )
+    };
+    let url = Url::parse(raw).map_err(|_| invalid())?;
+    if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none_or(str::is_empty) {
+        return Err(invalid());
+    }
+    Ok(Some(url.into()))
 }
 
 fn apply_autostart(app: &AppHandle, enabled: bool) -> AppResult<()> {
@@ -211,6 +231,45 @@ mod tests {
         })
         .unwrap();
         assert_eq!(local.moodle_base_url, "http://localhost:8080");
+    }
+
+    #[test]
+    fn hyperplanning_url_is_optional_and_must_be_a_web_address() {
+        let normalize_hp = |url: Option<&str>| {
+            normalize(Settings {
+                hyperplanning_url: url.map(str::to_owned),
+                ..Settings::default()
+            })
+            .map(|settings| settings.hyperplanning_url)
+        };
+        assert_eq!(normalize_hp(None).unwrap(), None);
+        assert_eq!(normalize_hp(Some("   ")).unwrap(), None);
+        assert_eq!(
+            normalize_hp(Some(
+                "  https://ynov.index-education.net/hp/etudiant?identifiant=ABC  "
+            ))
+            .unwrap()
+            .as_deref(),
+            Some("https://ynov.index-education.net/hp/etudiant?identifiant=ABC")
+        );
+        assert_eq!(
+            normalize_hp(Some("http://hp.exemple.fr"))
+                .unwrap()
+                .as_deref(),
+            Some("http://hp.exemple.fr/")
+        );
+        for url in [
+            "hp.exemple.fr",
+            "ftp://hp.exemple.fr",
+            "javascript:alert(1)",
+            "file:///C:/notes.html",
+        ] {
+            assert_eq!(
+                normalize_hp(Some(url)).unwrap_err().kind(),
+                "invalidInput",
+                "URL acceptée à tort : {url:?}"
+            );
+        }
     }
 
     #[test]

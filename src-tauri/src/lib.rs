@@ -2,7 +2,7 @@
 //!
 //! Ce fichier assemble l'application : plugins, état partagé (base SQLite, réglages),
 //! icône de la zone de notification et enregistrement de **toutes** les commandes IPC.
-//! Les fonctionnalités vivent dans leur dossier (`auth/`, `moodle/`, `extranet/`,
+//! Les fonctionnalités vivent dans leur dossier (`auth/`, `moodle/`, `portal/`,
 //! `calendar/`, `updater/`) et n'ont pas besoin de modifier ce fichier : leurs tables
 //! passent par `MIGRATIONS` et leur démarrage par `init` (voir chaque `mod.rs`).
 
@@ -10,10 +10,10 @@ pub mod auth;
 pub mod calendar;
 pub mod db;
 pub mod error;
-pub mod extranet;
 pub mod http;
 pub mod models;
 pub mod moodle;
+pub mod portal;
 pub mod secrets;
 pub mod settings;
 pub mod updater;
@@ -36,13 +36,18 @@ const TRAY_ID: &str = "main";
 const MENU_OPEN: &str = "open";
 const MENU_QUIT: &str = "quit";
 
-/// Affiche, restaure et met au premier plan la fenêtre principale.
+/// Affiche, restaure et met au premier plan la fenêtre principale, avec les sites intégrés
+/// qu'elle montrait.
+///
+/// `get_window` et non `get_webview_window` : dès qu'un site intégré est affiché, la fenêtre
+/// a plusieurs webviews et `get_webview_window` renvoie `None`.
 pub fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
-    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+    if let Some(window) = app.get_window(MAIN_WINDOW) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
     }
+    portal::resume(app);
 }
 
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
@@ -52,7 +57,6 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     for (namespace, migrations) in [
         (auth::NAMESPACE, auth::MIGRATIONS),
         (moodle::NAMESPACE, moodle::MIGRATIONS),
-        (extranet::NAMESPACE, extranet::MIGRATIONS),
         (calendar::NAMESPACE, calendar::MIGRATIONS),
     ] {
         db.migrate(namespace, migrations)?;
@@ -63,7 +67,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     auth::init(&handle)?;
     moodle::init(&handle)?;
-    extranet::init(&handle)?;
+    portal::init(&handle)?;
     calendar::init(&handle)?;
     updater::init(&handle)?;
 
@@ -120,6 +124,7 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
         if close_to_tray {
             api.prevent_close();
             let _ = window.hide();
+            portal::suspend(window.app_handle());
         }
     }
 }
@@ -168,8 +173,6 @@ pub fn run() {
             auth::commands::moodle_login,
             auth::commands::moodle_logout,
             auth::commands::auth_status,
-            auth::commands::extranet_login,
-            auth::commands::extranet_logout,
             // Moodle
             moodle::commands::list_courses,
             moodle::commands::get_course_contents,
@@ -178,11 +181,13 @@ pub fn run() {
             moodle::commands::list_assignments,
             moodle::commands::list_notifications,
             moodle::commands::list_grades,
-            // Extranet
-            extranet::commands::extranet_profile,
-            extranet::commands::extranet_grades,
-            extranet::commands::extranet_absences,
-            extranet::commands::extranet_schedule,
+            // Sites intégrés (extranet, Hyperplanning)
+            portal::commands::portal_show,
+            portal::commands::portal_set_bounds,
+            portal::commands::portal_hide,
+            portal::commands::portal_reload,
+            portal::commands::portal_navigate_home,
+            portal::commands::portal_open_external,
             // Calendrier
             calendar::commands::list_events,
             calendar::commands::add_ical_subscription,

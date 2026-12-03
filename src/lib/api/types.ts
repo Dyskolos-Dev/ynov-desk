@@ -56,12 +56,11 @@ export interface Session {
 /** État de connexion global : `null` = non connecté au service. */
 export interface AuthState {
 	moodle: Session | null;
+	/**
+	 * Toujours `null` : l'extranet s'affiche dans l'application (site intégré) et l'on s'y
+	 * connecte sur le site lui-même.
+	 */
 	extranet: Session | null;
-}
-
-export interface Credentials {
-	username: string;
-	password: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -147,10 +146,10 @@ export interface MoodleNotification {
 }
 
 // ---------------------------------------------------------------------------
-// Notes, absences, profil
+// Notes Moodle (les notes officielles se consultent sur Hyperplanning, site intégré)
 // ---------------------------------------------------------------------------
 
-export type GradeSource = 'moodle' | 'extranet';
+export type GradeSource = 'moodle';
 
 export interface Grade {
 	id: string;
@@ -169,35 +168,11 @@ export interface Grade {
 	gradedAt: IsoDateTime | null;
 }
 
-export type AbsenceKind = 'absence' | 'late';
-
-export interface Absence {
-	id: string;
-	kind: AbsenceKind;
-	courseName: string | null;
-	startsAt: IsoDateTime;
-	endsAt: IsoDateTime | null;
-	durationMinutes: number | null;
-	justified: boolean;
-	reason: string | null;
-}
-
-export interface ExtranetProfile {
-	id: string | null;
-	firstName: string;
-	lastName: string;
-	email: string | null;
-	program: string | null;
-	campus: string | null;
-	academicYear: string | null;
-	photoUrl: string | null;
-}
-
 // ---------------------------------------------------------------------------
 // Calendrier
 // ---------------------------------------------------------------------------
 
-export type EventSource = 'moodle' | 'extranet' | 'ical';
+export type EventSource = 'moodle' | 'ical';
 
 export interface CalendarEvent {
 	id: string;
@@ -226,6 +201,32 @@ export interface IcalSubscription {
 }
 
 // ---------------------------------------------------------------------------
+// Sites intégrés (extranet, Hyperplanning)
+// ---------------------------------------------------------------------------
+
+/** Site affiché dans la fenêtre principale (miroir de `models::PortalKind`). */
+export type PortalKind = 'extranet' | 'hyperplanning';
+
+/**
+ * Zone occupée par un site intégré, en pixels logiques (CSS) depuis le coin haut gauche de la
+ * zone cliente de la fenêtre principale.
+ */
+export interface PortalBounds {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+/** Charge utile de l'événement `portal-page-load`. */
+export interface PortalPageLoad {
+	kind: PortalKind;
+	url: string;
+	/** `true` au début du chargement, `false` à la fin. */
+	loading: boolean;
+}
+
+// ---------------------------------------------------------------------------
 // Réglages, synchronisation, mises à jour
 // ---------------------------------------------------------------------------
 
@@ -237,8 +238,10 @@ export interface Settings {
 	closeToTray: boolean;
 	/** URL de base de Moodle, sans `/` final. */
 	moodleBaseUrl: string;
-	/** URL de base de l'extranet, sans `/` final. */
+	/** URL de base de l'extranet, sans `/` final (page d'accueil du site intégré). */
 	extranetBaseUrl: string;
+	/** Adresse de la page Hyperplanning des notes ; `null` tant qu'elle n'est pas renseignée. */
+	hyperplanningUrl: string | null;
 	notificationsEnabled: boolean;
 	/** Intervalle de synchronisation en minutes (5 à 1440). */
 	syncIntervalMinutes: number;

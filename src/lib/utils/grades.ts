@@ -27,12 +27,6 @@ export function averageOn20(grades: Grade[]): number | null {
 	return weights > 0 ? sum / weights : null;
 }
 
-/** Moyenne simple d'une liste de moyennes (les `null` sont ignorés). */
-export function meanOf(values: (number | null)[]): number | null {
-	const numbers = values.filter((value): value is number => value !== null);
-	return numbers.length ? numbers.reduce((a, b) => a + b, 0) / numbers.length : null;
-}
-
 /** Note telle que la plateforme l'affiche, sinon « 14,5 / 20 ». */
 export function displayGrade(grade: Grade): string {
 	if (grade.displayValue) return grade.displayValue;

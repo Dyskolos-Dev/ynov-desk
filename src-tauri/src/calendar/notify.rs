@@ -1,9 +1,9 @@
 //! Rappels : une notification Windows quelques minutes avant un cours.
 //!
-//! Sont concernés les événements horaires qui ont un lieu ou qui sont des cours de l'extranet.
-//! Le délai est fixe pour l'instant ([`LEAD_MINUTES`]) ; les rappels suivent le réglage
-//! `notificationsEnabled`. Les sources lues sont locales (cache iCal et emploi du temps de
-//! l'extranet en cache) : la vérification, chaque minute, ne fait aucune requête réseau.
+//! Sont concernés les événements horaires qui ont un lieu (les cours d'un emploi du temps
+//! iCal). Le délai est fixe pour l'instant ([`LEAD_MINUTES`]) ; les rappels suivent le réglage
+//! `notificationsEnabled`. La source lue est locale (cache iCal) : la vérification, chaque
+//! minute, ne fait aucune requête réseau.
 
 use std::collections::HashMap;
 use std::time::Duration as StdDuration;
@@ -14,7 +14,7 @@ use tauri_plugin_notification::NotificationExt;
 
 use super::service;
 use crate::db::Db;
-use crate::models::{CalendarEvent, EventSource};
+use crate::models::CalendarEvent;
 use crate::settings::SettingsState;
 
 /// Délai entre la notification et le début de l'événement.
@@ -22,17 +22,13 @@ pub const LEAD_MINUTES: i64 = 15;
 /// Fréquence de vérification.
 const TICK: StdDuration = StdDuration::from_secs(60);
 
-/// `true` si l'événement mérite un rappel : horaire, avec un lieu ou issu de l'emploi du
-/// temps de l'extranet (un cours).
+/// `true` si l'événement mérite un rappel : horaire et avec un lieu (un cours).
 pub fn should_notify(event: &CalendarEvent) -> bool {
-    if event.all_day {
-        return false;
-    }
-    let has_location = event
-        .location
-        .as_deref()
-        .is_some_and(|location| !location.trim().is_empty());
-    has_location || event.source == EventSource::Extranet
+    !event.all_day
+        && event
+            .location
+            .as_deref()
+            .is_some_and(|location| !location.trim().is_empty())
 }
 
 /// Événements à annoncer maintenant : début dans `(now, now + LEAD_MINUTES]`, pas encore
@@ -93,8 +89,7 @@ async fn tick(app: &AppHandle, notified: &mut HashMap<String, DateTime<Utc>>) {
             Err(err) => log::warn!("rappels : calendriers iCal illisibles : {err}"),
         }
     }
-    events.extend(crate::extranet::cached_schedule(app, now, horizon));
-    let events = service::merge_events(events, Vec::new(), Vec::new());
+    let events = service::merge_events(events, Vec::new());
 
     for event in due_reminders(events, now, notified) {
         let result = app
@@ -112,6 +107,7 @@ async fn tick(app: &AppHandle, notified: &mut HashMap<String, DateTime<Utc>>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::EventSource;
 
     fn event(
         id: &str,
@@ -145,7 +141,7 @@ mod tests {
         all_day.all_day = true;
         let events = vec![
             event("salle", in10, Some("Salle 204"), EventSource::Ical),
-            event("cours", in10, None, EventSource::Extranet),
+            event("cours", in10, Some("Amphi B"), EventSource::Ical),
             event("devoir", in10, None, EventSource::Moodle),
             event("sans-lieu", in10, Some("  "), EventSource::Ical),
             event(

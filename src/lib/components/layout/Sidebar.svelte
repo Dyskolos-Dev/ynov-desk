@@ -3,7 +3,6 @@
 
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { AuthService } from '#lib/api/types.js';
 	import { Spinner } from '#lib/components/ui/index.js';
 	import { session } from '#lib/stores/session.svelte.js';
 	import { updates } from '#lib/stores/updates.svelte.js';
@@ -24,10 +23,8 @@
 		return path === href || path.startsWith(`${href}/`);
 	}
 
-	const services: { service: AuthService; name: string }[] = [
-		{ service: 'moodle', name: 'Moodle' },
-		{ service: 'extranet', name: 'Extranet' }
-	];
+	// L'extranet et Hyperplanning n'y figurent pas : on s'y connecte sur le site, dans sa page.
+	const services: { service: 'moodle'; name: string }[] = [{ service: 'moodle', name: 'Moodle' }];
 </script>
 
 {#snippet navLink(item: NavItem)}

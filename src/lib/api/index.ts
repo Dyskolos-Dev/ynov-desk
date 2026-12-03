@@ -9,7 +9,6 @@ import { invoke, type InvokeArgs } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 
 import type {
-	Absence,
 	AppError,
 	AppErrorKind,
 	Assignment,
@@ -17,13 +16,14 @@ import type {
 	CalendarEvent,
 	Course,
 	CourseSection,
-	Credentials,
-	ExtranetProfile,
 	Grade,
 	IcalSubscription,
 	IsoDateTime,
 	MoodleFile,
 	MoodleNotification,
+	PortalBounds,
+	PortalKind,
+	PortalPageLoad,
 	Session,
 	Settings,
 	SyncProgress,
@@ -116,18 +116,9 @@ export function moodleLogout(): Promise<void> {
 	return call('moodle_logout');
 }
 
-/** État de connexion aux deux services. */
+/** État de connexion (`extranet` vaut toujours `null`). */
 export function authStatus(): Promise<AuthState> {
 	return call('auth_status');
-}
-
-/** Connexion à l'extranet : par formulaire avec `credentials`, sinon par fenêtre de connexion. */
-export function extranetLogin(credentials: Credentials | null = null): Promise<Session> {
-	return call('extranet_login', { credentials });
-}
-
-export function extranetLogout(): Promise<void> {
-	return call('extranet_logout');
 }
 
 // ---------------------------------------------------------------------------
@@ -165,26 +156,36 @@ export function listGrades(courseId: number | null = null): Promise<Grade[]> {
 }
 
 // ---------------------------------------------------------------------------
-// Extranet (src-tauri/src/extranet)
+// Sites intégrés : extranet, Hyperplanning (src-tauri/src/portal)
 // ---------------------------------------------------------------------------
 
-export function extranetProfile(): Promise<ExtranetProfile> {
-	return call('extranet_profile');
+/** Affiche le site dans `bounds` (pixels logiques), en le créant au premier appel. */
+export function portalShow(kind: PortalKind, bounds: PortalBounds): Promise<void> {
+	return call('portal_show', { kind, bounds });
 }
 
-export function extranetGrades(): Promise<Grade[]> {
-	return call('extranet_grades');
+/** Déplace ou redimensionne le site affiché. */
+export function portalSetBounds(kind: PortalKind, bounds: PortalBounds): Promise<void> {
+	return call('portal_set_bounds', { kind, bounds });
 }
 
-export function extranetAbsences(): Promise<Absence[]> {
-	return call('extranet_absences');
+/** Masque le site sans le fermer : sa page et sa session sont gardées. */
+export function portalHide(kind: PortalKind): Promise<void> {
+	return call('portal_hide', { kind });
 }
 
-export function extranetSchedule(
-	from: Date | IsoDateTime,
-	to: Date | IsoDateTime
-): Promise<CalendarEvent[]> {
-	return call('extranet_schedule', { from: toIso(from), to: toIso(to) });
+export function portalReload(kind: PortalKind): Promise<void> {
+	return call('portal_reload', { kind });
+}
+
+/** Revient à la page d'accueil du site (adresse des réglages). */
+export function portalNavigateHome(kind: PortalKind): Promise<void> {
+	return call('portal_navigate_home', { kind });
+}
+
+/** Ouvre la page affichée dans le navigateur par défaut. */
+export function portalOpenExternal(kind: PortalKind): Promise<void> {
+	return call('portal_open_external', { kind });
 }
 
 // ---------------------------------------------------------------------------
@@ -259,7 +260,9 @@ export const EVENTS = {
 	/** Charge utile : `AuthState` (après connexion, déconnexion ou expiration d'une session). */
 	authChanged: 'auth-changed',
 	/** Charge utile : `SyncProgress` (téléchargement / synchronisation des fichiers d'un cours). */
-	syncProgress: 'sync-progress'
+	syncProgress: 'sync-progress',
+	/** Charge utile : `PortalPageLoad` (début et fin du chargement d'une page d'un site intégré). */
+	portalPageLoad: 'portal-page-load'
 } as const;
 
 export function onUpdateAvailable(handler: (info: UpdateInfo) => void): Promise<UnlistenFn> {
@@ -280,4 +283,8 @@ export function onSettingsChanged(handler: (settings: Settings) => void): Promis
 
 export function onUpdateProgress(handler: (progress: UpdateProgress) => void): Promise<UnlistenFn> {
 	return listen<UpdateProgress>(EVENTS.updateProgress, (event) => handler(event.payload));
+}
+
+export function onPortalPageLoad(handler: (load: PortalPageLoad) => void): Promise<UnlistenFn> {
+	return listen<PortalPageLoad>(EVENTS.portalPageLoad, (event) => handler(event.payload));
 }

@@ -4,7 +4,7 @@ use tauri::AppHandle;
 
 use super::{emit_auth_changed, sso, store};
 use crate::error::AppResult;
-use crate::models::{AuthState, Credentials, Session};
+use crate::models::{AuthState, Session};
 
 /// Connexion à Moodle par SSO : ouvre la fenêtre « Connexion Moodle » et attend que
 /// l'utilisateur se connecte (CAS, Microsoft…). Renvoie la session ouverte.
@@ -25,21 +25,8 @@ pub async fn moodle_logout(app: AppHandle) -> AppResult<()> {
     cleared.and(forgotten)
 }
 
-/// État de connexion aux deux services (lu localement : fonctionne hors ligne).
+/// État de connexion (lu localement : fonctionne hors ligne). `extranet` vaut toujours `null`.
 #[tauri::command]
 pub async fn auth_status(app: AppHandle) -> AppResult<AuthState> {
     Ok(super::state(&app))
-}
-
-/// Connexion à l'extranet : par formulaire si `credentials` est fourni, sinon par une
-/// fenêtre de connexion.
-#[tauri::command]
-pub async fn extranet_login(credentials: Option<Credentials>) -> AppResult<Session> {
-    crate::extranet::login(credentials).await
-}
-
-/// Déconnexion de l'extranet : oublie la session enregistrée.
-#[tauri::command]
-pub async fn extranet_logout() -> AppResult<()> {
-    crate::extranet::logout().await
 }

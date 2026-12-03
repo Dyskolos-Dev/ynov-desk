@@ -1,4 +1,4 @@
-//! Calendrier unifié : événements Moodle, extranet et abonnements iCal (Hyperplanning…).
+//! Calendrier unifié : échéances Moodle et abonnements iCal (Hyperplanning…).
 //!
 //! Les modifications de cette fonctionnalité restent dans ce dossier. Les commandes
 //! sont déjà déclarées dans `lib.rs` et leurs signatures côté TypeScript sont dans
@@ -122,19 +122,11 @@ pub async fn list_events(
 ) -> AppResult<Vec<CalendarEvent>> {
     service::validate_window(from, to)?;
     let ical = service::ical_events(&app.state::<Db>(), from, to)?;
-    let extranet = match crate::extranet::calendar_schedule(app, from, to).await {
-        Ok(events) => events,
-        Err(AppError::NotAuthenticated(_)) => Vec::new(),
-        Err(err) => {
-            log::warn!("calendrier : emploi du temps de l'extranet indisponible : {err}");
-            Vec::new()
-        }
-    };
     let moodle = moodle_events(app, from, to).await;
-    Ok(service::merge_events(ical, extranet, moodle))
+    Ok(service::merge_events(ical, moodle))
 }
 
-/// Synchronise les abonnements iCal et l'emploi du temps de l'extranet (si connecté).
+/// Synchronise les abonnements iCal.
 pub async fn refresh_all(app: &AppHandle) -> AppResult<SyncStatus> {
     let state = app.state::<CalendarState>();
     let _guard = state.refresh_lock.lock().await;
@@ -149,20 +141,9 @@ pub async fn refresh_all(app: &AppHandle) -> AppResult<SyncStatus> {
     };
 
     let report = service::refresh_subscriptions(&app.state::<Db>()).await?;
-    let mut total = report.total;
-    let mut done = report.succeeded;
-    let mut errors = report.errors;
-    match crate::extranet::refresh_schedule(app).await {
-        Ok(()) => {
-            total += 1;
-            done += 1;
-        }
-        Err(AppError::NotAuthenticated(_)) => {}
-        Err(err) => {
-            total += 1;
-            errors.push(format!("Extranet : {err}"));
-        }
-    }
+    let total = report.total;
+    let done = report.succeeded;
+    let errors = report.errors;
 
     let status = SyncStatus {
         state: if errors.is_empty() {

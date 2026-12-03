@@ -3,9 +3,12 @@
 	import type { Snippet } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
 
+	import { portal } from '#lib/stores/portal.svelte.js';
+
 	/**
 	 * Fenêtre modale basée sur `<dialog>` : piège du focus, Échap et retour du focus
-	 * à l'élément d'origine sont gérés par le navigateur.
+	 * à l'élément d'origine sont gérés par le navigateur. Les sites intégrés (extranet,
+	 * Hyperplanning), qui passeraient par-dessus, sont masqués tant qu'elle est ouverte.
 	 */
 	interface Props {
 		open: boolean;
@@ -37,6 +40,10 @@
 		if (!dialog) return;
 		if (open && !dialog.open) dialog.showModal();
 		else if (!open && dialog.open) dialog.close();
+	});
+
+	$effect(() => {
+		if (open) return portal.cover();
 	});
 
 	function onclick(event: MouseEvent) {

@@ -33,11 +33,13 @@
 
 	let moodleUrl = $state('');
 	let extranetUrl = $state('');
+	let hyperplanningUrl = $state('');
 	let urlsSaved = $state(false);
 	// Dernières valeurs enregistrées recopiées dans les champs (pour ne pas écraser une saisie
 	// en cours quand un autre réglage est enregistré).
 	let syncedMoodleUrl: string | null = null;
 	let syncedExtranetUrl: string | null = null;
+	let syncedHyperplanningUrl: string | null | undefined = undefined;
 
 	$effect(() => {
 		const current = settings.current;
@@ -50,12 +52,17 @@
 			syncedExtranetUrl = current.extranetBaseUrl;
 			extranetUrl = current.extranetBaseUrl;
 		}
+		if (current.hyperplanningUrl !== syncedHyperplanningUrl) {
+			syncedHyperplanningUrl = current.hyperplanningUrl;
+			hyperplanningUrl = current.hyperplanningUrl ?? '';
+		}
 	});
 
 	const urlsDirty = $derived(
 		settings.current !== null &&
 			(moodleUrl.trim() !== settings.current.moodleBaseUrl ||
-				extranetUrl.trim() !== settings.current.extranetBaseUrl)
+				extranetUrl.trim() !== settings.current.extranetBaseUrl ||
+				hyperplanningUrl.trim() !== (settings.current.hyperplanningUrl ?? ''))
 	);
 
 	async function saveUrls(event: SubmitEvent) {
@@ -63,20 +70,22 @@
 		urlsSaved = false;
 		urlsSaved = await settings.update({
 			moodleBaseUrl: moodleUrl,
-			extranetBaseUrl: extranetUrl
+			extranetBaseUrl: extranetUrl,
+			hyperplanningUrl: hyperplanningUrl.trim() || null
 		});
 		if (urlsSaved) {
 			// Les valeurs normalisées par le backend (sans « / » final) remplacent la saisie.
 			moodleUrl = settings.current?.moodleBaseUrl ?? moodleUrl;
 			extranetUrl = settings.current?.extranetBaseUrl ?? extranetUrl;
+			hyperplanningUrl = settings.current?.hyperplanningUrl ?? '';
 		}
 	}
 
 	// --- Comptes ---------------------------------------------------------------
 
+	// L'extranet et Hyperplanning n'y figurent pas : on s'y connecte sur le site, dans sa page.
 	const accounts = $derived([
-		{ service: 'moodle' as const, name: 'Moodle', session: session.auth.moodle },
-		{ service: 'extranet' as const, name: 'Extranet YNOV', session: session.auth.extranet }
+		{ service: 'moodle' as const, name: 'Moodle', session: session.auth.moodle }
 	]);
 
 	function formatDate(iso: string): string {
@@ -154,7 +163,7 @@
 
 		<Card
 			title="Adresses des services"
-			description="À modifier seulement si votre établissement utilise d'autres adresses."
+			description="Moodle et l'extranet : à modifier seulement si votre établissement utilise d'autres adresses."
 		>
 			<form class="space-y-4" onsubmit={saveUrls}>
 				<TextField
@@ -174,6 +183,17 @@
 					autocomplete="off"
 					bind:value={extranetUrl}
 					placeholder="https://extranet.ynov.com"
+					hint="Page affichée dans la rubrique Extranet."
+				/>
+				<TextField
+					label="Hyperplanning (notes)"
+					type="url"
+					inputmode="url"
+					spellcheck={false}
+					autocomplete="off"
+					bind:value={hyperplanningUrl}
+					placeholder="https://…index-education.net/hp/etudiant"
+					hint="L'adresse de la page Hyperplanning où vous consultez vos notes."
 				/>
 				{#if settings.error && urlsDirty}
 					<p class="text-[13px] text-danger" role="alert">{settings.error.message}</p>
@@ -208,7 +228,10 @@
 {/if}
 
 <div class="mt-5 space-y-5">
-	<Card title="Comptes" description="Connexions à Moodle et à l'extranet YNOV.">
+	<Card
+		title="Comptes"
+		description="Connexion à Moodle. L'extranet et Hyperplanning se connectent directement sur leur page, dans Ynov Desk, et restent connectés d'un lancement à l'autre."
+	>
 		<ul class="divide-y divide-border">
 			{#each accounts as account (account.service)}
 				{@const since = parseDate(account.session?.authenticatedAt)}

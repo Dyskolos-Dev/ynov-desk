@@ -1,6 +1,9 @@
-//! Authentification : connexion SSO à Moodle et connexion à l'extranet YNOV.
+//! Authentification : connexion SSO à Moodle.
 //!
-//! Les jetons et cookies vont dans le coffre de secrets (`crate::secrets`), jamais au frontend.
+//! L'extranet et Hyperplanning s'affichent dans l'application (`crate::portal`) et l'on s'y
+//! connecte sur le site lui-même : `AuthState::extranet` reste toujours `null`.
+//!
+//! Les jetons vont dans le coffre de secrets (`crate::secrets`), jamais au frontend.
 //!
 //! Les modifications de cette fonctionnalité restent dans ce dossier. Les commandes
 //! sont déjà déclarées dans `lib.rs` et leurs signatures côté TypeScript sont dans
@@ -19,7 +22,6 @@ pub mod token;
 
 use tauri::{AppHandle, Emitter, Manager};
 
-use crate::db::Db;
 use crate::error::{AppError, AppResult};
 use crate::models::{AuthState, Session};
 use crate::settings::SettingsState;
@@ -42,8 +44,6 @@ pub const AUTH_CHANGED_EVENT: &str = "auth-changed";
 /// enregistrer un état (`app.manage(...)`), lancer une tâche de fond, etc.
 pub fn init(app: &tauri::AppHandle) -> crate::error::AppResult<()> {
     app.manage(store::AuthStore::default());
-    // L'extranet émet `auth-changed` avec l'état complet calculé ici.
-    crate::extranet::register_auth_state(state);
     Ok(())
 }
 
@@ -75,22 +75,12 @@ pub fn moodle_session(app: &AppHandle) -> Option<Session> {
     }
 }
 
-/// Session extranet ouverte (gérée par `crate::extranet`), `None` si non connecté.
-fn extranet_session(app: &AppHandle) -> Option<Session> {
-    match crate::extranet::current_session(&app.state::<Db>()) {
-        Ok(session) => session,
-        Err(err) => {
-            log::warn!("lecture de la session extranet impossible : {err}");
-            None
-        }
-    }
-}
-
-/// État de connexion aux deux services (lu localement : fonctionne hors ligne).
+/// État de connexion (lu localement : fonctionne hors ligne). L'extranet n'a pas de session
+/// gérée par Ynov Desk : il se connecte dans son site intégré.
 pub fn state(app: &AppHandle) -> AuthState {
     AuthState {
         moodle: moodle_session(app),
-        extranet: extranet_session(app),
+        extranet: None,
     }
 }
 
