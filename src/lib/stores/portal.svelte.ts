@@ -9,6 +9,8 @@
  *   tant qu'il reste une couverture. Les notifications, elles, se rangent hors de la zone des
  *   sites (au-dessus de la barre latérale) quand un site est à l'écran (`mounted`).
  */
+import { untrack } from 'svelte';
+
 import { onPortalPageLoad, portalHide } from '#lib/api/index.js';
 import type { PortalKind } from '#lib/api/types.js';
 import { subscribe } from '#lib/utils/events.js';
@@ -39,12 +41,14 @@ class PortalStore {
 	 * l'appel de la fonction renvoyée (qui peut être appelée plusieurs fois sans effet).
 	 */
 	cover(): () => void {
-		this.#covers += 1;
+		// `untrack` : appelé depuis des `$effect`, qui ne doivent pas dépendre du compteur
+		// qu'ils modifient (sinon boucle « effect_update_depth_exceeded »).
+		untrack(() => (this.#covers += 1));
 		let released = false;
 		return () => {
 			if (released) return;
 			released = true;
-			this.#covers -= 1;
+			untrack(() => (this.#covers -= 1));
 		};
 	}
 
