@@ -3,8 +3,9 @@
 Application de bureau Windows qui réunit au même endroit les outils d'un étudiant YNOV :
 
 - **Moodle** : cours, fichiers (avec synchronisation locale), devoirs, notifications et notes ;
-- **Extranet YNOV** : profil, notes, absences et emploi du temps ;
-- **Calendrier** : emploi du temps, échéances Moodle et abonnements iCal (Hyperplanning, etc.) dans une seule vue.
+- **Extranet YNOV** : le site affiché tel quel dans la fenêtre de l'application ;
+- **Notes (Hyperplanning)** : la page Hyperplanning où l'étudiant consulte ses notes, affichée elle aussi dans la fenêtre ;
+- **Calendrier** : échéances Moodle et abonnements iCal (emploi du temps Hyperplanning, etc.) dans une seule vue.
 
 L'application reste dans la zone de notification, peut se lancer au démarrage de Windows et se met à jour toute seule.
 
@@ -12,7 +13,21 @@ L'application reste dans la zone de notification, peut se lancer au démarrage d
 
 ## État du projet
 
-Version 0.1.0 : l'ossature est en place (fenêtre, navigation, réglages, mises à jour, base locale, coffre de secrets) et toutes les commandes du contrat IPC existent. Les fonctionnalités Moodle, extranet et calendrier renvoient encore l'erreur `notImplemented`.
+Version 0.1.0 : l'ossature est en place (fenêtre, navigation, réglages, mises à jour, base locale, coffre de secrets) ainsi que Moodle, le calendrier iCal et les sites intégrés (extranet, Hyperplanning). Voir le [CHANGELOG](CHANGELOG.md).
+
+### Sites intégrés (extranet, Hyperplanning)
+
+L'extranet et la page Hyperplanning des notes ne sont pas lus par l'application : ils s'affichent tels quels dans la zone de contenu de la fenêtre principale (rubriques **Extranet** et **Notes (Hyperplanning)**), et l'on s'y connecte sur le site lui-même (compte Microsoft YNOV).
+
+- Chaque site est une webview enfant de la fenêtre principale (`Window::add_child`, fonctionnalité `unstable` de Tauri). Une iframe ne convient pas : Microsoft et ces sites refusent d'être encadrés.
+- La webview est créée au premier affichage puis seulement masquée : la page reste en place quand on change de rubrique. Elle est aussi masquée quand la fenêtre est réduite dans la zone de notification.
+- Les deux sites partagent un dossier de données WebView2 persistant (`%LOCALAPPDATA%\com.ynovdesk.app\extranet-webview`) : la connexion est gardée d'un lancement à l'autre.
+- Les liens qui demandent une nouvelle fenêtre s'ouvrent dans la même webview (même site, connexion Microsoft) ou dans le navigateur par défaut ; aucune autre fenêtre n'est créée.
+- La webview passe au-dessus du HTML : les fenêtres modales (dont la recherche Ctrl+K) masquent le site tant qu'elles sont ouvertes (`portal.cover()`), et les notifications se rangent au-dessus de la barre latérale.
+- Les pages des sites sont distantes : elles n'ont accès à aucune commande de l'application. Quand le focus est dans un site, le clavier va au site (les raccourcis Ctrl+K, Ctrl+1…6 reviennent après un clic dans Ynov Desk).
+- Une fois un site affiché, la fenêtre principale a plusieurs webviews : côté Rust, `app.get_webview_window("main")` renvoie alors `None`, utiliser `app.get_window("main")`.
+
+L'adresse de l'extranet et celle de la page Hyperplanning se règlent dans **Paramètres → Adresses des services** ; tant que l'adresse Hyperplanning est vide, la rubrique Notes propose de la coller.
 
 ## Stack
 
@@ -95,10 +110,11 @@ L'application lit `https://github.com/Dyskolos-Dev/ynov-desk/releases/latest/dow
 │   │   │   └── index.ts          Une fonction typée par commande Tauri + événements
 │   │   ├── components/
 │   │   │   ├── layout/           Barre latérale, en-tête de page
+│   │   │   ├── portal/           PortalView : site intégré (extranet, Hyperplanning) et sa barre d'outils
 │   │   │   └── ui/               Button, Card, Badge, Spinner, EmptyState, Skeleton, Switch, TextField
-│   │   ├── stores/               État partagé (runes) : session, réglages
+│   │   ├── stores/               État partagé (runes) : session, réglages, sites intégrés
 │   │   └── theme.ts              Thème système / clair / sombre
-│   └── routes/                   Accueil, cours, devoirs, calendrier, notes & absences, paramètres
+│   └── routes/                   Accueil, cours, devoirs, calendrier, notes, extranet, paramètres
 ├── src-tauri/                    Backend Rust
 │   ├── tauri.conf.json           Configuration Tauri (fenêtre, bundle NSIS, updater, CSP)
 │   ├── capabilities/default.json Permissions des plugins pour la fenêtre principale
@@ -110,9 +126,9 @@ L'application lit `https://github.com/Dyskolos-Dev/ynov-desk/releases/latest/dow
 │       ├── secrets.rs            Coffre de secrets (Gestionnaire d'identification Windows)
 │       ├── http.rs               Client HTTP commun (rustls)
 │       ├── settings.rs           Réglages + commandes get_settings / save_settings
-│       ├── auth/                 Connexion Moodle (SSO) et extranet
+│       ├── auth/                 Connexion Moodle (SSO)
 │       ├── moodle/               Cours, fichiers, devoirs, notifications, notes
-│       ├── extranet/             Profil, notes, absences, emploi du temps
+│       ├── portal/               Sites intégrés : webviews enfants de l'extranet et d'Hyperplanning
 │       ├── calendar/             Calendrier unifié et abonnements iCal
 │       └── updater/              Recherche et installation des mises à jour
 ├── static/                       Fichiers servis tels quels (favicon)
@@ -121,7 +137,7 @@ L'application lit `https://github.com/Dyskolos-Dev/ynov-desk/releases/latest/dow
 
 ### Ajouter du code à une fonctionnalité
 
-Chaque fonctionnalité (`auth`, `moodle`, `extranet`, `calendar`) vit dans son dossier `src-tauri/src/<fonctionnalité>/` :
+Chaque fonctionnalité (`auth`, `moodle`, `portal`, `calendar`) vit dans son dossier `src-tauri/src/<fonctionnalité>/` :
 
 - `commands.rs` : les commandes `#[tauri::command]`, déjà enregistrées dans `lib.rs` ;
 - `mod.rs` : `MIGRATIONS` (tables SQLite propres à la fonctionnalité, appliquées au démarrage) et `init` (appelée au démarrage pour enregistrer un état ou lancer une tâche de fond).

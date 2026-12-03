@@ -1,14 +1,12 @@
 import {
 	ApiError,
 	authStatus,
-	extranetLogin,
-	extranetLogout,
 	moodleLogin,
 	moodleLogout,
 	onAuthChanged,
 	toApiError
 } from '#lib/api/index.js';
-import type { AuthService, AuthState, Credentials } from '#lib/api/types.js';
+import type { AuthState } from '#lib/api/types.js';
 import { subscribe } from '#lib/utils/events.js';
 
 import { toast } from './toast.svelte.js';
@@ -16,25 +14,29 @@ import { toast } from './toast.svelte.js';
 /** Relecture de l'état de connexion au retour sur la fenêtre, au plus une fois par période. */
 const FOCUS_REFRESH_MS = 30_000;
 
-/** État de connexion à Moodle et à l'extranet, partagé par toute l'interface. */
+/**
+ * Service auquel on se connecte depuis Ynov Desk. L'extranet et Hyperplanning n'en font pas
+ * partie : ils s'affichent dans l'application et l'on s'y connecte sur le site lui-même.
+ */
+export type LoginService = 'moodle';
+
+/** État de connexion à Moodle, partagé par toute l'interface. */
 class SessionStore {
 	auth = $state<AuthState>({ moodle: null, extranet: null });
 	/** `true` une fois le premier `refresh` terminé (avec ou sans erreur). */
 	ready = $state(false);
 	busy = $state(false);
 	/** Service dont la connexion ou la déconnexion est en cours. */
-	pending = $state<AuthService | null>(null);
+	pending = $state<LoginService | null>(null);
 	error = $state<ApiError | null>(null);
 
 	moodleConnected = $derived(this.auth.moodle !== null);
-	extranetConnected = $derived(this.auth.extranet !== null);
-	anyConnected = $derived(this.moodleConnected || this.extranetConnected);
 
 	#lastRefresh = 0;
 	#refreshing: Promise<void> | null = null;
 
-	isConnected(service: AuthService): boolean {
-		return service === 'moodle' ? this.moodleConnected : this.extranetConnected;
+	isConnected(service: LoginService): boolean {
+		return service === 'moodle' && this.moodleConnected;
 	}
 
 	/** Relit l'état de connexion depuis le backend. */
@@ -78,51 +80,25 @@ class SessionStore {
 		};
 	}
 
-	/** Connexion par la fenêtre SSO (Moodle) ou de connexion (extranet). */
-	login(service: AuthService): Promise<boolean> {
-		return service === 'moodle' ? this.loginMoodle() : this.loginExtranet();
-	}
-
-	logout(service: AuthService): Promise<boolean> {
-		return service === 'moodle' ? this.logoutMoodle() : this.logoutExtranet();
-	}
-
-	loginMoodle(): Promise<boolean> {
-		return this.#run('moodle', 'moodle_login', async () => {
+	/** Connexion par la fenêtre SSO de Moodle. */
+	login(service: LoginService): Promise<boolean> {
+		return this.#run(service, 'moodle_login', async () => {
 			const moodle = await moodleLogin();
 			this.auth = { ...this.auth, moodle };
 			toast.success('Connecté à Moodle', { message: moodle.fullName ?? moodle.username });
 		});
 	}
 
-	logoutMoodle(): Promise<boolean> {
-		return this.#run('moodle', 'moodle_logout', async () => {
+	logout(service: LoginService): Promise<boolean> {
+		return this.#run(service, 'moodle_logout', async () => {
 			await moodleLogout();
 			this.auth = { ...this.auth, moodle: null };
 			toast.info('Déconnecté de Moodle');
 		});
 	}
 
-	loginExtranet(credentials: Credentials | null = null): Promise<boolean> {
-		return this.#run('extranet', 'extranet_login', async () => {
-			const extranet = await extranetLogin(credentials);
-			this.auth = { ...this.auth, extranet };
-			toast.success("Connecté à l'extranet", {
-				message: extranet.fullName ?? extranet.username
-			});
-		});
-	}
-
-	logoutExtranet(): Promise<boolean> {
-		return this.#run('extranet', 'extranet_logout', async () => {
-			await extranetLogout();
-			this.auth = { ...this.auth, extranet: null };
-			toast.info("Déconnecté de l'extranet");
-		});
-	}
-
 	async #run(
-		service: AuthService,
+		service: LoginService,
 		command: string,
 		action: () => Promise<void>
 	): Promise<boolean> {
@@ -134,10 +110,9 @@ class SessionStore {
 			return true;
 		} catch (error) {
 			this.error = toApiError(command, error);
-			const target = service === 'moodle' ? 'Moodle' : "l'extranet";
 			const title = command.endsWith('logout')
-				? `Déconnexion de ${target} impossible`
-				: `Connexion à ${target} impossible`;
+				? 'Déconnexion de Moodle impossible'
+				: 'Connexion à Moodle impossible';
 			toast.error(title, this.error, service);
 			return false;
 		} finally {

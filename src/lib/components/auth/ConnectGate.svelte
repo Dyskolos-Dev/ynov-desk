@@ -1,12 +1,10 @@
 <script lang="ts">
 	import BookOpen from '@lucide/svelte/icons/book-open';
-	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
 	import type { Snippet } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
 
-	import type { AuthService } from '#lib/api/types.js';
 	import { EmptyState } from '#lib/components/ui/index.js';
-	import { session } from '#lib/stores/session.svelte.js';
+	import { session, type LoginService } from '#lib/stores/session.svelte.js';
 
 	import ServiceConnect from './ServiceConnect.svelte';
 
@@ -15,7 +13,7 @@
 	 * Pendant la lecture initiale de l'état de connexion, affiche `loading`.
 	 */
 	interface Props {
-		service: AuthService;
+		service: LoginService;
 		/** Ce que la connexion permet de voir, ex. « Vos cours apparaîtront ici. » */
 		description: string;
 		children: Snippet;
@@ -33,9 +31,7 @@
 		class: className
 	}: Props = $props();
 
-	const title = $derived(
-		service === 'moodle' ? 'Connectez-vous à Moodle' : "Connectez-vous à l'extranet"
-	);
+	const title = 'Connectez-vous à Moodle';
 </script>
 
 {#if !session.ready}
@@ -43,12 +39,7 @@
 {:else if session.isConnected(service)}
 	{@render children()}
 {:else}
-	<EmptyState
-		icon={service === 'moodle' ? BookOpen : GraduationCap}
-		{title}
-		{description}
-		class={[compact && 'py-6', className]}
-	>
+	<EmptyState icon={BookOpen} {title} {description} class={[compact && 'py-6', className]}>
 		{#snippet action()}
 			<ServiceConnect {service} size={compact ? 'sm' : 'md'} />
 		{/snippet}

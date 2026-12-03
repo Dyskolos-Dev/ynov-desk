@@ -18,7 +18,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 # Tauri et ses plugins
-tauri = { version = "2", features = ["tray-icon"] }
+# `unstable` : webviews enfants (`Window::add_child`) des sites intégrés, voir `src/portal/`.
+tauri = { version = "2", features = ["tray-icon", "unstable"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-log = "2"
@@ -75,7 +76,7 @@ log = "0.4"
 
 [lints.cargo]
 # Les dépendances sont déclarées d'avance pour les fonctionnalités (icalendar pour le calendrier,
-# scraper pour l'extranet, directories pour les téléchargements…), afin que leurs auteurs n'aient
+# scraper pour le HTML de Moodle, directories pour les téléchargements…), afin que leurs auteurs n'aient
 # pas à modifier ce fichier. Repasser à "warn" quand elles seront toutes utilisées.
 unused_dependencies = "allow"
 

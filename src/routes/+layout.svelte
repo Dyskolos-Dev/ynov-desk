@@ -8,11 +8,12 @@
 	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import CommandPalette from '#lib/components/layout/CommandPalette.svelte';
-	import { ALL_NAV } from '#lib/components/layout/nav.js';
+	import { ALL_NAV, PORTAL_ROUTES } from '#lib/components/layout/nav.js';
 	import Sidebar from '#lib/components/layout/Sidebar.svelte';
 	import UpdateBanner from '#lib/components/layout/UpdateBanner.svelte';
 	import { Toaster } from '#lib/components/ui/index.js';
 	import { resetService } from '#lib/stores/data.svelte.js';
+	import { portal } from '#lib/stores/portal.svelte.js';
 	import { session } from '#lib/stores/session.svelte.js';
 	import { settings } from '#lib/stores/settings.svelte.js';
 	import { sync } from '#lib/stores/sync.svelte.js';
@@ -28,22 +29,30 @@
 	onMount(() => {
 		void settings.load();
 		void session.refresh();
-		const stops = [session.watch(), updates.start(), sync.start()];
+		const stops = [session.watch(), updates.start(), sync.start(), portal.start()];
 		return () => {
 			for (const stop of stops) stop();
 		};
 	});
 
-	// Après une déconnexion (ou une session expirée), les données du service sont oubliées.
-	let wasConnected = { moodle: false, extranet: false };
+	// Après une déconnexion (ou une session expirée), les données Moodle sont oubliées.
+	let wasConnected = false;
 	$effect(() => {
-		const now = { moodle: session.moodleConnected, extranet: session.extranetConnected };
-		if (wasConnected.moodle && !now.moodle) resetService('moodle');
-		if (wasConnected.extranet && !now.extranet) resetService('extranet');
+		const now = session.moodleConnected;
+		if (wasConnected && !now) resetService('moodle');
 		wasConnected = now;
 	});
 
-	/** Raccourcis globaux : Ctrl+K recherche, Ctrl+1…5 pages, Ctrl+, paramètres. */
+	/** Page d'un site intégré : toute la zone de contenu, sans défilement. */
+	const portalPage = $derived(
+		PORTAL_ROUTES.some((route) => page.url.pathname === resolve(route))
+	);
+
+	/**
+	 * Raccourcis globaux : Ctrl+K recherche, Ctrl+1…6 pages, Ctrl+, paramètres. Quand le focus
+	 * est dans un site intégré, le clavier va au site (webview séparée) : un clic dans Ynov Desk
+	 * (barre latérale, barre d'outils) les rend de nouveau disponibles.
+	 */
 	function onkeydown(event: KeyboardEvent) {
 		if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
 		const key = event.key.toLowerCase();
@@ -78,9 +87,21 @@
 	<Sidebar onsearch={() => (paletteOpen = true)} />
 	<div class="flex min-w-0 flex-1 flex-col">
 		<UpdateBanner />
-		<main id="contenu" tabindex="-1" class="min-w-0 flex-1 overflow-y-auto outline-none">
+		<main
+			id="contenu"
+			tabindex="-1"
+			class={[
+				'min-w-0 flex-1 outline-none',
+				portalPage ? 'overflow-hidden' : 'overflow-y-auto'
+			]}
+		>
 			{#key page.url.pathname}
-				<div class="mx-auto max-w-6xl px-8 py-8" in:fade={{ duration: motion(120) }}>
+				<div
+					class={portalPage
+						? 'flex h-full min-h-0 flex-col px-6 pt-5 pb-6'
+						: 'mx-auto max-w-6xl px-8 py-8'}
+					in:fade={{ duration: motion(120) }}
+				>
 					{@render children()}
 				</div>
 			{/key}

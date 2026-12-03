@@ -8,6 +8,7 @@
 	import { flip } from 'svelte/animate';
 	import { fly } from 'svelte/transition';
 
+	import { portal } from '#lib/stores/portal.svelte.js';
 	import { toast, type ToastVariant } from '#lib/stores/toast.svelte.js';
 	import { motion } from '#lib/utils/motion.js';
 
@@ -19,9 +20,16 @@
 	};
 </script>
 
-<!-- Deux régions : les erreurs sont annoncées immédiatement, le reste poliment. -->
+<!--
+	Deux régions : les erreurs sont annoncées immédiatement, le reste poliment.
+	Un site intégré (webview) passerait par-dessus : tant qu'il est à l'écran, les notifications
+	se rangent au-dessus de la barre latérale (w-60), hors de sa zone.
+-->
 <div
-	class="pointer-events-none fixed right-4 bottom-4 z-50 flex w-full max-w-sm flex-col gap-2"
+	class={[
+		'pointer-events-none fixed bottom-4 z-50 flex flex-col gap-2',
+		portal.mounted ? 'left-3 w-54' : 'right-4 w-full max-w-sm'
+	]}
 	aria-label="Notifications"
 >
 	{#each toast.items as item (item.id)}

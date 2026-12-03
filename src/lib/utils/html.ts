@@ -1,7 +1,7 @@
 /**
  * Convertit un fragment HTML (résumé de cours, description de devoir…) en texte brut.
  *
- * Le HTML vient de Moodle ou de l'extranet : il n'est jamais injecté dans la page.
+ * Le HTML vient de Moodle : il n'est jamais injecté dans la page.
  * `DOMParser` produit un document inerte (ni script exécuté, ni image chargée) dont on ne
  * garde que le texte.
  */

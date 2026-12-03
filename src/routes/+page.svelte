@@ -2,25 +2,16 @@
 	import Bell from '@lucide/svelte/icons/bell';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import CircleCheckBig from '@lucide/svelte/icons/circle-check-big';
-	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import { untrack } from 'svelte';
 
 	import { resolve } from '$app/paths';
 	import { listEvents, listIcalSubscriptions } from '#lib/api/index.js';
-	import type { Grade } from '#lib/api/types.js';
 	import ConnectGate from '#lib/components/auth/ConnectGate.svelte';
-	import ServiceConnect from '#lib/components/auth/ServiceConnect.svelte';
 	import Welcome from '#lib/components/auth/Welcome.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import { Badge, Card, EmptyState, ErrorState, Skeleton } from '#lib/components/ui/index.js';
-	import {
-		assignments,
-		extranetGradeList,
-		moodleGrades,
-		notifications,
-		profile
-	} from '#lib/stores/data.svelte.js';
+	import { assignments, notifications } from '#lib/stores/data.svelte.js';
 	import { session } from '#lib/stores/session.svelte.js';
 	import { upcomingAssignments } from '#lib/utils/assignments.js';
 	import { toDisplayEvents } from '#lib/utils/calendar.js';
@@ -29,11 +20,9 @@
 		formatDay,
 		formatDue,
 		formatRelative,
-		formatShortDate,
 		formatTime,
 		parseDate
 	} from '#lib/utils/format.js';
-	import { displayGrade, gradeOn20, gradeTone } from '#lib/utils/grades.js';
 	import { htmlToText } from '#lib/utils/html.js';
 	import { openExternal } from '#lib/utils/open.js';
 	import { Resource } from '#lib/utils/resource.svelte.js';
@@ -53,55 +42,20 @@
 	$effect(() => {
 		const ready = session.ready;
 		const moodle = session.moodleConnected;
-		const extranet = session.extranetConnected;
 		untrack(() => {
 			// Les sources du calendrier dépendent des connexions : rechargement à chaque changement.
 			if (ready) void todayEvents.load();
 			if (moodle) {
 				void assignments.ensure(60_000);
 				void notifications.ensure(60_000);
-				void moodleGrades.ensure();
-			}
-			if (extranet) {
-				void extranetGradeList.ensure();
-				void profile.ensure();
 			}
 		});
 	});
 
-	const firstName = $derived(
-		profile.data?.firstName ??
-			session.auth.moodle?.fullName?.split(' ')[0] ??
-			session.auth.extranet?.fullName?.split(' ')[0] ??
-			null
-	);
+	const firstName = $derived(session.auth.moodle?.fullName?.split(' ')[0] ?? null);
 
 	const upcoming = $derived(upcomingAssignments(assignments.data ?? []).slice(0, 5));
 	const unread = $derived((notifications.data ?? []).filter((item) => !item.read));
-
-	/** Dernières notes des deux plateformes, les plus récentes d'abord. */
-	const recentGrades = $derived.by(() => {
-		const all: Grade[] = [
-			...(session.moodleConnected ? (moodleGrades.data ?? []) : []),
-			...(session.extranetConnected ? (extranetGradeList.data ?? []) : [])
-		];
-		return all
-			.filter((grade) => grade.gradedAt !== null && displayGrade(grade) !== '—')
-			.sort((a, b) => (b.gradedAt ?? '').localeCompare(a.gradedAt ?? ''))
-			.slice(0, 6);
-	});
-	const gradeSources = $derived(
-		[
-			session.moodleConnected ? moodleGrades : null,
-			session.extranetConnected ? extranetGradeList : null
-		].filter((source) => source !== null)
-	);
-	const gradesLoading = $derived(gradeSources.some((source) => source.initialLoading));
-	const gradesError = $derived(
-		gradeSources.length > 0 && gradeSources.every((source) => source.error !== null)
-			? (gradeSources[0]?.error ?? null)
-			: null
-	);
 </script>
 
 {#snippet listSkeleton(rows: number)}
@@ -122,7 +76,7 @@
 	{@render listSkeleton(3)}
 {/snippet}
 
-{#if session.ready && !session.anyConnected}
+{#if session.ready && !session.moodleConnected}
 	<Welcome />
 {:else}
 	<PageHeader
@@ -130,23 +84,9 @@
 		description={formatDay(today)}
 	/>
 
-	{#if session.ready && (!session.moodleConnected || !session.extranetConnected)}
-		{@const missing = session.moodleConnected ? 'extranet' : 'moodle'}
-		<div
-			class="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-card border border-border bg-surface px-5 py-4 shadow-card"
-		>
-			<p class="text-sm">
-				{missing === 'moodle'
-					? 'Connectez Moodle pour voir vos cours, devoirs et notifications.'
-					: "Connectez l'extranet pour voir vos notes, absences et votre emploi du temps."}
-			</p>
-			<ServiceConnect service={missing} size="sm" />
-		</div>
-	{/if}
-
 	<div class="grid gap-5 lg:grid-cols-3">
-		<!-- Aujourd'hui -->
-		<Card title="Aujourd'hui" class="lg:col-span-2">
+		<!-- Aujourd'hui : colonne large, à côté des échéances et des notifications -->
+		<Card title="Aujourd'hui" class="lg:col-span-2 lg:row-span-2">
 			{#snippet actions()}
 				<a
 					href={resolve('/calendar')}
@@ -278,65 +218,6 @@
 					{@render listSkeleton(3)}
 				{/if}
 			</ConnectGate>
-		</Card>
-
-		<!-- Dernières notes -->
-		<Card title="Dernières notes" class="lg:col-span-2">
-			{#snippet actions()}
-				{#if session.anyConnected}
-					<a
-						href={resolve('/grades')}
-						class="text-[13px] font-medium text-primary hover:underline"
-					>
-						Toutes les notes
-					</a>
-				{/if}
-			{/snippet}
-			{#if !session.ready || gradesLoading}
-				{@render listSkeleton(3)}
-			{:else if gradesError}
-				<ErrorState
-					error={gradesError}
-					compact
-					onretry={() => {
-						for (const source of gradeSources) void source.load();
-					}}
-				/>
-			{:else if recentGrades.length === 0}
-				<EmptyState
-					icon={GraduationCap}
-					title="Pas encore de notes"
-					description="Vos dernières notes Moodle et extranet apparaîtront ici."
-					class="py-6"
-				/>
-			{:else}
-				<ul class="divide-y divide-border">
-					{#each recentGrades as grade, index (`${grade.source}:${grade.id}:${index}`)}
-						{@const on20 = gradeOn20(grade)}
-						{@const tone = gradeTone(on20)}
-						{@const date = parseDate(grade.gradedAt)}
-						<li class="flex items-center gap-4 py-2.5">
-							<div class="min-w-0 flex-1">
-								<p class="truncate text-sm font-medium">{grade.itemName}</p>
-								<p class="truncate text-[13px] text-muted">
-									{grade.courseName}
-									{#if date}· {formatShortDate(date)}{/if}
-								</p>
-							</div>
-							<Badge>{grade.source === 'moodle' ? 'Moodle' : 'Extranet'}</Badge>
-							<span
-								class={[
-									'w-24 text-right text-sm font-semibold tabular-nums',
-									tone === 'danger' && 'text-danger',
-									tone === 'success' && 'text-success-soft-foreground'
-								]}
-							>
-								{displayGrade(grade)}
-							</span>
-						</li>
-					{/each}
-				</ul>
-			{/if}
 		</Card>
 
 		<!-- Notifications non lues -->

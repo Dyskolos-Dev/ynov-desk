@@ -12,8 +12,6 @@ use crate::db::Db;
 use crate::error::{AppError, AppResult};
 use crate::models::{CalendarEvent, EventSource, IcalSubscription};
 
-/// Couleur des cours de l'extranet.
-pub const EXTRANET_COLOR: &str = "#0ea5e9";
 /// Couleur des échéances Moodle.
 pub const MOODLE_COLOR: &str = "#f97316";
 /// Couleurs proposées aux nouveaux abonnements quand aucune n'est choisie.
@@ -181,13 +179,9 @@ pub fn ical_events(
     Ok(events)
 }
 
-/// Fusionne les événements des trois sources : chaque événement est étiqueté avec sa source
+/// Fusionne les événements des sources : chaque événement Moodle est étiqueté avec sa source
 /// et une couleur par défaut, les doublons (même `id`) sont retirés, le tout est trié par début.
-pub fn merge_events(
-    ical: Vec<CalendarEvent>,
-    extranet: Vec<CalendarEvent>,
-    moodle: Vec<CalendarEvent>,
-) -> Vec<CalendarEvent> {
+pub fn merge_events(ical: Vec<CalendarEvent>, moodle: Vec<CalendarEvent>) -> Vec<CalendarEvent> {
     let tag = |events: Vec<CalendarEvent>, source: EventSource, color: &'static str| {
         events.into_iter().map(move |mut event| {
             event.source = source;
@@ -200,7 +194,6 @@ pub fn merge_events(
     let mut seen = HashSet::new();
     let mut merged: Vec<CalendarEvent> = ical
         .into_iter()
-        .chain(tag(extranet, EventSource::Extranet, EXTRANET_COLOR))
         .chain(tag(moodle, EventSource::Moodle, MOODLE_COLOR))
         .filter(|event| seen.insert(event.id.clone()))
         .collect();
@@ -392,10 +385,10 @@ mod tests {
         let merged = merge_events(
             vec![event("ical:s:b", "2026-09-07T10:00:00Z", Some("#111111"))],
             vec![
-                event("extranet:a", "2026-09-07T08:00:00Z", None),
-                event("extranet:a", "2026-09-07T08:00:00Z", None),
+                event("moodle:a", "2026-09-07T08:00:00Z", None),
+                event("moodle:a", "2026-09-07T08:00:00Z", None),
+                event("moodle:c", "2026-09-07T09:00:00Z", None),
             ],
-            vec![event("moodle:c", "2026-09-07T09:00:00Z", None)],
         );
         let summary: Vec<_> = merged
             .iter()
@@ -404,7 +397,7 @@ mod tests {
         assert_eq!(
             summary,
             vec![
-                ("extranet:a", EventSource::Extranet, EXTRANET_COLOR),
+                ("moodle:a", EventSource::Moodle, MOODLE_COLOR),
                 ("moodle:c", EventSource::Moodle, MOODLE_COLOR),
                 ("ical:s:b", EventSource::Ical, "#111111"),
             ]

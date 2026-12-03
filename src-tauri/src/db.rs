@@ -1,7 +1,7 @@
 //! Base SQLite locale (`ynov-desk.sqlite3` dans le dossier de données de l'application).
 //!
 //! - Les migrations sont versionnées **par espace de noms** dans la table `_migrations` :
-//!   le cœur utilise `core`, chaque fonctionnalité (`auth`, `moodle`, `extranet`,
+//!   le cœur utilise `core`, chaque fonctionnalité (`auth`, `moodle`,
 //!   `calendar`) déclare ses propres tables dans la constante `MIGRATIONS` de son
 //!   `mod.rs`, appliquée au démarrage par `lib.rs`. On n'édite jamais une migration déjà
 //!   publiée : on en ajoute une nouvelle à la fin de la liste.

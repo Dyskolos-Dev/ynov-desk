@@ -115,7 +115,7 @@
 	// Une connexion ou une déconnexion change les sources disponibles.
 	let lastAuth = '';
 	$effect(() => {
-		const auth = `${session.moodleConnected}/${session.extranetConnected}`;
+		const auth = String(session.moodleConnected);
 		if (lastAuth && auth !== lastAuth) reloadEvents();
 		lastAuth = auth;
 	});
@@ -160,7 +160,6 @@
 	const hidden = new SvelteSet<string>();
 
 	const legend = $derived([
-		{ key: 'extranet', label: SOURCE_LABELS.extranet, color: SOURCE_COLORS.extranet },
 		{ key: 'moodle', label: SOURCE_LABELS.moodle, color: SOURCE_COLORS.moodle },
 		...(subscriptions.data ?? []).map((sub) => ({
 			key: `ical:${sub.id}`,
@@ -310,12 +309,11 @@
 	{/each}
 </div>
 
-{#if session.ready && !session.anyConnected}
+{#if session.ready && !session.moodleConnected}
 	<p
 		class="mb-4 rounded-control border border-border bg-info-soft px-4 py-2.5 text-[13px] text-info-soft-foreground"
 	>
-		Connectez-vous à Moodle et à l'extranet pour ajouter vos échéances et votre emploi du temps.
-		Vos abonnements iCal s'affichent déjà.
+		Connectez-vous à Moodle pour ajouter vos échéances. Vos abonnements iCal s'affichent déjà.
 	</p>
 {/if}
 

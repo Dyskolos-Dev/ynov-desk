@@ -44,7 +44,10 @@
 					? WifiOff
 					: CircleAlert
 	);
-	const loginService = $derived(view.kind === 'notAuthenticated' ? service : undefined);
+	// Seul Moodle se connecte depuis Ynov Desk (l'extranet se connecte dans son site intégré).
+	const loginService = $derived(
+		view.kind === 'notAuthenticated' && service === 'moodle' ? service : undefined
+	);
 	const canRetry = $derived(view.retryable && onretry !== undefined);
 </script>
 

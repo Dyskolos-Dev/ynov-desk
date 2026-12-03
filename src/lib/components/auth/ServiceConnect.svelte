@@ -2,14 +2,13 @@
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import LogIn from '@lucide/svelte/icons/log-in';
 
-	import type { AuthService } from '#lib/api/types.js';
 	import { Button } from '#lib/components/ui/index.js';
-	import { session } from '#lib/stores/session.svelte.js';
+	import { session, type LoginService } from '#lib/stores/session.svelte.js';
 	import { SERVICE_NAMES } from '#lib/utils/errors.js';
 
 	/** Bouton « Se connecter à … » avec l'indication de la fenêtre SSO pendant la connexion. */
 	interface Props {
-		service: AuthService;
+		service: LoginService;
 		variant?: 'primary' | 'secondary';
 		size?: 'sm' | 'md';
 	}

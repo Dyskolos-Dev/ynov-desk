@@ -1,8 +1,8 @@
-//! Coffre de secrets : jetons Moodle, cookies de l'extranet, mots de passe.
+//! Coffre de secrets : jetons Moodle, mots de passe.
 //!
 //! Les secrets sont stockés dans le Gestionnaire d'identification Windows via `keyring`,
 //! sous le service [`SERVICE`] et une clé propre à chaque fonctionnalité
-//! (ex. `moodle.token`, `extranet.session`). Ils ne doivent jamais être envoyés au frontend
+//! (ex. `moodle.token`). Ils ne doivent jamais être envoyés au frontend
 //! ni écrits en base ou dans les journaux.
 //!
 //! Limite Windows : un secret fait au plus 2 560 octets (UTF-16) ; au-delà, l'écriture

@@ -8,14 +8,12 @@ export type CalendarView = 'week' | 'month' | 'agenda';
 
 export const SOURCE_LABELS: Record<EventSource, string> = {
 	moodle: 'Moodle',
-	extranet: 'Extranet',
 	ical: 'iCal'
 };
 
 /** Couleurs par défaut des sources (lisibles en clair comme en sombre). */
 export const SOURCE_COLORS: Record<EventSource, string> = {
 	moodle: '#e07a2e',
-	extranet: '#6366f1',
 	ical: '#14a37f'
 };
 
@@ -39,7 +37,7 @@ export interface DisplayEvent {
 	start: Date;
 	end: Date;
 	color: string;
-	/** Clé de filtre : `moodle`, `extranet` ou `ical:<id>`. */
+	/** Clé de filtre : `moodle` ou `ical:<id>`. */
 	filterKey: string;
 }
 

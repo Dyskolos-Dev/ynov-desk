@@ -42,15 +42,9 @@ pub struct Session {
 #[serde(rename_all = "camelCase")]
 pub struct AuthState {
     pub moodle: Option<Session>,
+    /// Toujours `null` : l'extranet s'affiche dans l'application (voir `crate::portal`) et sa
+    /// connexion se fait sur le site lui-même, sans session gérée par Ynov Desk.
     pub extranet: Option<Session>,
-}
-
-/// Identifiants saisis par l'utilisateur pour une connexion par formulaire.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Credentials {
-    pub username: String,
-    pub password: String,
 }
 
 // ---------------------------------------------------------------------------
@@ -176,7 +170,7 @@ pub struct MoodleNotification {
 }
 
 // ---------------------------------------------------------------------------
-// Notes, absences, profil (Moodle + extranet)
+// Notes Moodle (les notes officielles se consultent sur Hyperplanning, voir `crate::portal`)
 // ---------------------------------------------------------------------------
 
 /// Provenance d'une note.
@@ -184,10 +178,9 @@ pub struct MoodleNotification {
 #[serde(rename_all = "camelCase")]
 pub enum GradeSource {
     Moodle,
-    Extranet,
 }
 
-/// Note d'une évaluation, issue de Moodle ou de l'extranet.
+/// Note d'une évaluation Moodle.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Grade {
@@ -211,44 +204,6 @@ pub struct Grade {
     pub graded_at: Option<DateTime<Utc>>,
 }
 
-/// Absence ou retard.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum AbsenceKind {
-    Absence,
-    Late,
-}
-
-/// Absence ou retard relevé sur l'extranet.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Absence {
-    pub id: String,
-    pub kind: AbsenceKind,
-    pub course_name: Option<String>,
-    pub starts_at: DateTime<Utc>,
-    pub ends_at: Option<DateTime<Utc>>,
-    pub duration_minutes: Option<u32>,
-    pub justified: bool,
-    pub reason: Option<String>,
-}
-
-/// Profil étudiant de l'extranet.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ExtranetProfile {
-    pub id: Option<String>,
-    pub first_name: String,
-    pub last_name: String,
-    pub email: Option<String>,
-    /// Formation suivie (ex. « Bachelor Informatique »).
-    pub program: Option<String>,
-    pub campus: Option<String>,
-    /// Année ou promotion (ex. « B3 », « 2026-2027 »).
-    pub academic_year: Option<String>,
-    pub photo_url: Option<String>,
-}
-
 // ---------------------------------------------------------------------------
 // Calendrier
 // ---------------------------------------------------------------------------
@@ -258,7 +213,6 @@ pub struct ExtranetProfile {
 #[serde(rename_all = "camelCase")]
 pub enum EventSource {
     Moodle,
-    Extranet,
     Ical,
 }
 
@@ -298,6 +252,42 @@ pub struct IcalSubscription {
 }
 
 // ---------------------------------------------------------------------------
+// Sites intégrés (extranet, Hyperplanning)
+// ---------------------------------------------------------------------------
+
+/// Site affiché dans la fenêtre principale (voir `crate::portal`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PortalKind {
+    /// Extranet YNOV (`Settings::extranet_base_url`).
+    Extranet,
+    /// Page Hyperplanning des notes (`Settings::hyperplanning_url`).
+    Hyperplanning,
+}
+
+/// Zone occupée par un site intégré, en pixels logiques (CSS) depuis le coin haut gauche de
+/// la zone cliente de la fenêtre principale.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PortalBounds {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// Charge utile de l'événement `portal-page-load` : début ou fin du chargement d'une page
+/// dans un site intégré.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PortalPageLoad {
+    pub kind: PortalKind,
+    pub url: String,
+    /// `true` au début du chargement, `false` à la fin.
+    pub loading: bool,
+}
+
+// ---------------------------------------------------------------------------
 // Réglages, synchronisation, mises à jour
 // ---------------------------------------------------------------------------
 
@@ -326,8 +316,11 @@ pub struct Settings {
     pub close_to_tray: bool,
     /// URL de base de Moodle, sans `/` final.
     pub moodle_base_url: String,
-    /// URL de base de l'extranet, sans `/` final.
+    /// URL de base de l'extranet, sans `/` final. Page d'accueil du site intégré « Extranet ».
     pub extranet_base_url: String,
+    /// Adresse de la page Hyperplanning des notes (`http(s)://…`, paramètres compris) ;
+    /// `null` tant que l'utilisateur ne l'a pas renseignée.
+    pub hyperplanning_url: Option<String>,
     pub notifications_enabled: bool,
     /// Intervalle de synchronisation en arrière-plan, en minutes (5 à 1440).
     pub sync_interval_minutes: u32,
@@ -343,6 +336,7 @@ impl Default for Settings {
             close_to_tray: true,
             moodle_base_url: "https://moodle.learn.ynov.com".to_owned(),
             extranet_base_url: "https://extranet.ynov.com".to_owned(),
+            hyperplanning_url: None,
             notifications_enabled: true,
             sync_interval_minutes: 30,
             download_dir: None,
@@ -418,7 +412,10 @@ mod tests {
     #[test]
     fn enums_use_camel_case() {
         assert_eq!(serde_json::to_value(EventSource::Ical).unwrap(), "ical");
-        assert_eq!(serde_json::to_value(AbsenceKind::Late).unwrap(), "late");
+        assert_eq!(
+            serde_json::to_value(PortalKind::Hyperplanning).unwrap(),
+            "hyperplanning"
+        );
         assert_eq!(serde_json::to_value(SyncState::Running).unwrap(), "running");
         assert_eq!(serde_json::to_value(Theme::System).unwrap(), "system");
         assert_eq!(
@@ -461,6 +458,48 @@ mod tests {
             Settings::default().moodle_base_url
         );
         assert!(settings.close_to_tray);
+        assert_eq!(settings.hyperplanning_url, None);
+    }
+
+    #[test]
+    fn settings_saved_before_hyperplanning_still_load() {
+        // Réglages enregistrés par la version 0.1.0, sans `hyperplanningUrl`.
+        let saved = r#"{
+            "theme": "light",
+            "launchAtStartup": true,
+            "closeToTray": false,
+            "moodleBaseUrl": "https://moodle.example.com",
+            "extranetBaseUrl": "https://extranet.example.com",
+            "notificationsEnabled": false,
+            "syncIntervalMinutes": 60,
+            "downloadDir": null
+        }"#;
+        let settings: Settings = serde_json::from_str(saved).unwrap();
+        assert_eq!(settings.extranet_base_url, "https://extranet.example.com");
+        assert_eq!(settings.sync_interval_minutes, 60);
+        assert_eq!(settings.hyperplanning_url, None);
+        let json = serde_json::to_value(&settings).unwrap();
+        assert!(json["hyperplanningUrl"].is_null());
+    }
+
+    #[test]
+    fn portal_types_use_camel_case() {
+        let bounds: PortalBounds =
+            serde_json::from_str(r#"{"x":240,"y":96.5,"width":960,"height":640}"#).unwrap();
+        assert_eq!(bounds.y, 96.5);
+        let load = PortalPageLoad {
+            kind: PortalKind::Extranet,
+            url: "https://extranet.ynov.com/".into(),
+            loading: true,
+        };
+        assert_eq!(
+            serde_json::to_value(load).unwrap(),
+            serde_json::json!({
+                "kind": "extranet",
+                "url": "https://extranet.ynov.com/",
+                "loading": true
+            })
+        );
     }
 
     #[test]
