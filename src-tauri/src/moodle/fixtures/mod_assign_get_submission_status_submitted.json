@@ -1,0 +1,37 @@
+{
+  "gradingsummary": null,
+  "lastattempt": {
+    "submission": {
+      "id": 70001,
+      "userid": 4242,
+      "attemptnumber": 0,
+      "timecreated": 1796000000,
+      "timemodified": 1796500000,
+      "timestarted": null,
+      "status": "submitted",
+      "groupid": 0,
+      "assignment": 501,
+      "latest": 1,
+      "plugins": [
+        {
+          "type": "file",
+          "name": "Remises de fichiers",
+          "fileareas": [{ "area": "submission_files", "files": [] }]
+        }
+      ]
+    },
+    "submissiongroupmemberswhoneedtosubmit": [],
+    "submissionsenabled": true,
+    "locked": false,
+    "graded": false,
+    "canedit": true,
+    "caneditowner": true,
+    "cansubmit": false,
+    "extensionduedate": null,
+    "timelimit": 0,
+    "blindmarking": false,
+    "gradingstatus": "notgraded",
+    "usergroups": []
+  },
+  "warnings": []
+}

@@ -1,0 +1,56 @@
+{
+  "courses": [
+    {
+      "id": 1201,
+      "fullname": "Développement Web &amp; API",
+      "displayname": "Développement Web &amp; API",
+      "shortname": "B3-DEVWEB",
+      "courseimage": "https://moodle.learn.ynov.com/pluginfile.php/45001/course/overviewfiles/devweb.jpg",
+      "categoryid": 87,
+      "categoryname": "Bachelor 3 Informatique",
+      "sortorder": 870003,
+      "summary": "<p dir=\"ltr\">Conception d'API REST et d'applications web modernes.</p>",
+      "summaryformat": 1,
+      "summaryfiles": [],
+      "overviewfiles": [
+        {
+          "filename": "devweb.jpg",
+          "filepath": "/",
+          "filesize": 84512,
+          "fileurl": "https://moodle.learn.ynov.com/webservice/pluginfile.php/45001/course/overviewfiles/devweb.jpg",
+          "timemodified": 1787000000,
+          "mimetype": "image/jpeg"
+        }
+      ],
+      "contacts": [{ "id": 17, "fullname": "Paul Martin" }],
+      "enrollmentmethods": ["manual"],
+      "format": "topics",
+      "showgrades": 1,
+      "startdate": 1788220800,
+      "enddate": 0,
+      "visible": 1
+    },
+    {
+      "id": 1202,
+      "fullname": "Réseaux et sécurité",
+      "displayname": "Réseaux et sécurité",
+      "shortname": "B3-RESEAU",
+      "courseimage": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc4MCcgaGVpZ2h0PSc4MCc+PC9zdmc+",
+      "categoryid": 87,
+      "categoryname": "Bachelor 3 Informatique",
+      "sortorder": 870004,
+      "summary": "",
+      "summaryformat": 1,
+      "summaryfiles": [],
+      "overviewfiles": [],
+      "contacts": [],
+      "enrollmentmethods": ["manual"],
+      "format": "weeks",
+      "showgrades": 1,
+      "startdate": 1788220800,
+      "enddate": 1803945600,
+      "visible": 1
+    }
+  ],
+  "warnings": []
+}

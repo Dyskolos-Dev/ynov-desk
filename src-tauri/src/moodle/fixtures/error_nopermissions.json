@@ -1,0 +1,5 @@
+{
+  "exception": "required_capability_exception",
+  "errorcode": "nopermissions",
+  "message": "Désolé, vous n'avez actuellement pas les droits d'accès requis pour effectuer ceci (Voir le rapport de l'utilisateur)"
+}
