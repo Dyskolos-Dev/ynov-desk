@@ -15,6 +15,7 @@ use url::Url;
 use crate::db::Db;
 use crate::error::{AppError, AppResult};
 use crate::models::{Settings, HOME_ROUTE, MAIN_NAV_ROUTES, SETTINGS_ROUTE};
+use crate::shortcut;
 
 /// Clé des réglages dans la table `kv`.
 pub const SETTINGS_KEY: &str = "settings";
@@ -78,8 +79,24 @@ pub fn normalize(mut settings: Settings) -> AppResult<Settings> {
     };
 
     normalize_sidebar(&mut settings)?;
+    settings.global_shortcut = normalize_shortcut(settings.global_shortcut.as_deref())?;
 
     Ok(settings)
+}
+
+/// Raccourci global : `None` ou vide → désactivé, sinon une combinaison (au moins un
+/// modificateur Ctrl, Alt, Maj ou Super, plus une touche) que le plugin sait lire.
+fn normalize_shortcut(raw: Option<&str>) -> AppResult<Option<String>> {
+    let raw = match raw.map(str::trim) {
+        None | Some("") => return Ok(None),
+        Some(raw) => raw,
+    };
+    shortcut::parse(raw).map_err(|reason| {
+        AppError::InvalidInput(format!(
+            "Le raccourci « {raw} » n'est pas valide : {reason}. Exemple : Ctrl+Alt+Y."
+        ))
+    })?;
+    Ok(Some(raw.to_owned()))
 }
 
 /// Barre latérale : ordre complet et sans doublon des rubriques principales (routes inconnues
@@ -215,7 +232,15 @@ pub fn save_settings(
     let settings = normalize(settings)?;
     apply_autostart(&app, settings.launch_at_startup)?;
     db.kv_set(SETTINGS_KEY, &settings)?;
+    let previous = state.get().global_shortcut;
     state.replace(settings.clone());
+    // Un raccourci refusé par Windows n'empêche pas l'enregistrement : son motif est dans
+    // `get_shortcut_status`.
+    shortcut::sync(
+        &app,
+        previous.as_deref(),
+        settings.global_shortcut.as_deref(),
+    );
     if let Err(err) = app.emit(SETTINGS_CHANGED_EVENT, &settings) {
         log::warn!("émission de {SETTINGS_CHANGED_EVENT} impossible : {err}");
     }
@@ -433,6 +458,61 @@ mod tests {
         assert_eq!(start("https://exemple.fr", &[]), "/");
         // Accueil masqué : il reste la page de repli.
         assert_eq!(start("/", &["/"]), "/");
+    }
+
+    #[test]
+    fn global_shortcut_defaults_to_ctrl_alt_y_and_stays_normalized() {
+        let defaults = Settings::default();
+        assert_eq!(defaults.global_shortcut.as_deref(), Some("Ctrl+Alt+Y"));
+        let settings = normalize(Settings {
+            global_shortcut: Some("  Ctrl+Shift+K ".into()),
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(settings.global_shortcut.as_deref(), Some("Ctrl+Shift+K"));
+    }
+
+    #[test]
+    fn global_shortcut_null_or_blank_means_off() {
+        for value in [None, Some(""), Some("   ")] {
+            let settings = normalize(Settings {
+                global_shortcut: value.map(str::to_owned),
+                ..Settings::default()
+            })
+            .unwrap();
+            assert_eq!(settings.global_shortcut, None, "{value:?}");
+        }
+    }
+
+    #[test]
+    fn global_shortcut_needs_a_modifier_and_a_key_the_plugin_accepts() {
+        for value in [
+            "Y",
+            "F5",
+            "Ctrl",
+            "Ctrl+Alt",
+            "Ctrl+",
+            "Ctrl+Y+Z",
+            "Ctrl+Alt+Inconnue",
+            "n'importe quoi",
+        ] {
+            let result = normalize(Settings {
+                global_shortcut: Some(value.into()),
+                ..Settings::default()
+            });
+            assert_eq!(
+                result.unwrap_err().kind(),
+                "invalidInput",
+                "raccourci accepté à tort : {value:?}"
+            );
+        }
+        for value in ["Ctrl+Alt+Y", "Alt+Space", "Super+Shift+F12", "Ctrl+Comma"] {
+            let result = normalize(Settings {
+                global_shortcut: Some(value.into()),
+                ..Settings::default()
+            });
+            assert!(result.is_ok(), "raccourci refusé à tort : {value:?}");
+        }
     }
 
     #[test]

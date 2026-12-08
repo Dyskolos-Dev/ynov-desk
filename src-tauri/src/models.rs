@@ -366,6 +366,19 @@ pub const SETTINGS_ROUTE: &str = "/settings";
 /// Page d'accueil, page de démarrage par défaut et de repli.
 pub const HOME_ROUTE: &str = "/";
 
+/// Raccourci global par défaut qui affiche ou masque la fenêtre (miroir de
+/// `DEFAULT_GLOBAL_SHORTCUT` dans `src/lib/components/settings/shortcut.ts`).
+pub const DEFAULT_GLOBAL_SHORTCUT: &str = "Ctrl+Alt+Y";
+
+/// État du raccourci global : `registered` vaut `false` s'il est désactivé ou si Windows ne l'a
+/// pas accepté (alors `error` explique pourquoi, en français).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShortcutStatus {
+    pub registered: bool,
+    pub error: Option<String>,
+}
+
 /// Réglages de l'application, persistés en base (voir `settings.rs`).
 ///
 /// Les champs absents à la désérialisation prennent leur valeur par défaut, ce qui
@@ -390,6 +403,9 @@ pub struct Settings {
     pub launch_at_startup: bool,
     /// Fermer la fenêtre la réduit dans la zone de notification au lieu de quitter.
     pub close_to_tray: bool,
+    /// Raccourci clavier global qui affiche ou masque la fenêtre (ex. `Ctrl+Alt+Y`) ;
+    /// `null` = désactivé. Voir `crate::shortcut`.
+    pub global_shortcut: Option<String>,
     /// URL de base de Moodle, sans `/` final.
     pub moodle_base_url: String,
     /// URL de base de l'extranet, sans `/` final. Page d'accueil du site intégré « Extranet ».
@@ -419,6 +435,7 @@ impl Default for Settings {
             start_page: HOME_ROUTE.to_owned(),
             launch_at_startup: false,
             close_to_tray: true,
+            global_shortcut: Some(DEFAULT_GLOBAL_SHORTCUT.to_owned()),
             moodle_base_url: "https://moodle.learn.ynov.com".to_owned(),
             extranet_base_url: "https://extranet.ynov.com".to_owned(),
             hyperplanning_url: None,
@@ -556,6 +573,23 @@ mod tests {
         );
         assert!(settings.close_to_tray);
         assert_eq!(settings.hyperplanning_url, None);
+    }
+
+    #[test]
+    fn global_shortcut_defaults_when_absent_and_null_means_off() {
+        // Réglages enregistrés avant le raccourci global : valeur par défaut.
+        let old: Settings = serde_json::from_str(r#"{"theme":"dark","closeToTray":true}"#).unwrap();
+        assert_eq!(old.global_shortcut.as_deref(), Some("Ctrl+Alt+Y"));
+        assert_eq!(Settings::default().global_shortcut, old.global_shortcut);
+
+        let off: Settings = serde_json::from_str(r#"{"globalShortcut":null}"#).unwrap();
+        assert_eq!(off.global_shortcut, None);
+        let json = serde_json::to_value(&off).unwrap();
+        assert!(json["globalShortcut"].is_null());
+
+        let custom: Settings =
+            serde_json::from_str(r#"{"globalShortcut":"Ctrl+Shift+K"}"#).unwrap();
+        assert_eq!(custom.global_shortcut.as_deref(), Some("Ctrl+Shift+K"));
     }
 
     #[test]
