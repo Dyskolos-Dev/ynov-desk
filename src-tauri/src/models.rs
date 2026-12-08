@@ -357,16 +357,16 @@ pub struct PresetSite {
 /// dans `Settings::site_urls` (absente : [`PresetSite::default_url`]).
 pub const PRESET_SITES: [PresetSite; 6] = [
     PresetSite {
-        id: EXTRANET_SITE,
-        name: "l'extranet",
-        route: "/extranet",
-        default_url: Some(DEFAULT_EXTRANET_URL),
-    },
-    PresetSite {
         id: HYPERPLANNING_SITE,
         name: "la page Hyperplanning",
         route: "/grades",
         default_url: None,
+    },
+    PresetSite {
+        id: EXTRANET_SITE,
+        name: "l'extranet",
+        route: "/extranet",
+        default_url: Some(DEFAULT_EXTRANET_URL),
     },
     PresetSite {
         id: "mail",
@@ -954,14 +954,17 @@ mod tests {
         assert_eq!(
             ids,
             [
-                "extranet",
                 "hyperplanning",
+                "extranet",
                 "mail",
                 "teams",
                 "onedrive",
                 "support"
             ]
         );
+        // Dans l'ordre de la barre latérale, après les pages de l'application.
+        let routes: Vec<&str> = PRESET_SITES.iter().map(|preset| preset.route).collect();
+        assert_eq!(routes, MAIN_NAV_ROUTES[4..]);
         for preset in PRESET_SITES {
             assert!(is_valid_site_id(preset.id), "{}", preset.id);
             assert!(!is_custom_site_id(preset.id), "{}", preset.id);

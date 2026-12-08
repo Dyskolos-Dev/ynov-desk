@@ -11,9 +11,10 @@
 	import { Dialog, Spinner } from '#lib/components/ui/index.js';
 	import { courses } from '#lib/stores/data.svelte.js';
 	import { session } from '#lib/stores/session.svelte.js';
+	import { settings } from '#lib/stores/settings.svelte.js';
 	import { matchesSearch } from '#lib/utils/html.js';
 
-	import { ALL_NAV } from './nav.js';
+	import { SETTINGS_NAV, navHref } from './nav.js';
 
 	interface Props {
 		open: boolean;
@@ -47,15 +48,18 @@
 		void tick().then(() => input?.focus());
 	});
 
-	const pageItems: Item[] = ALL_NAV.map((item) => ({
-		id: `page-${item.route}`,
-		group: 'Pages',
-		label: item.label,
-		detail: null,
-		icon: item.icon,
-		favourite: false,
-		href: resolve(item.route)
-	}));
+	// Toutes les rubriques, masquées comprises (sites ajoutés aussi), puis Paramètres.
+	const pageItems = $derived<Item[]>(
+		[...settings.sidebar.entries, SETTINGS_NAV].map((item) => ({
+			id: `page-${item.route}`,
+			group: 'Pages',
+			label: item.label,
+			detail: null,
+			icon: item.icon,
+			favourite: false,
+			href: navHref(item.route)
+		}))
+	);
 
 	const courseItems = $derived<Item[]>(
 		(courses.data ?? [])

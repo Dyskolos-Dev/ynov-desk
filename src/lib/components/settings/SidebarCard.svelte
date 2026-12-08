@@ -9,6 +9,7 @@
 	import type { Settings } from '#lib/api/types.js';
 	import {
 		DEFAULT_SIDEBAR,
+		defaultOrder,
 		SETTINGS_NAV,
 		sidebarNav,
 		type NavRoute,
@@ -35,7 +36,7 @@
 	const keys = $derived(new Map(nav.visible.map((item) => [item.route, item.key])));
 
 	const isDefault = $derived(
-		current.sidebarOrder.join() === DEFAULT_SIDEBAR.sidebarOrder.join() &&
+		current.sidebarOrder.join() === defaultOrder(current.customSites).join() &&
 			current.hiddenNavItems.length === 0 &&
 			current.startPage === DEFAULT_SIDEBAR.startPage
 	);
@@ -49,7 +50,9 @@
 	async function move(entry: SidebarEntry, offset: -1 | 1) {
 		// Calculé sur les réglages à jour : plusieurs clics rapides déplacent d'autant de rangs.
 		const saved = await settings.update((latest) => {
-			const order: string[] = sidebarNav(latest).entries.map((item) => item.route);
+			const order: string[] = sidebarNav(latest, latest.customSites).entries.map(
+				(item) => item.route
+			);
 			const from = order.indexOf(entry.route);
 			const to = from + offset;
 			if (from < 0 || to < 0 || to >= order.length) return {};
@@ -78,17 +81,17 @@
 	}
 
 	function reset() {
-		void settings.update({
-			sidebarOrder: [...DEFAULT_SIDEBAR.sidebarOrder],
+		void settings.update((latest) => ({
+			sidebarOrder: defaultOrder(latest.customSites),
 			hiddenNavItems: [],
 			startPage: DEFAULT_SIDEBAR.startPage
-		});
+		}));
 	}
 </script>
 
 <Card
 	title="Barre latérale"
-	description="Ordre des rubriques, rubriques affichées et page ouverte au lancement. Ctrl+1, Ctrl+2… suivent l'ordre des rubriques affichées."
+	description="Ordre des rubriques et des sites, rubriques affichées et page ouverte au lancement. Ctrl+1, Ctrl+2… suivent l'ordre des rubriques affichées."
 >
 	{#snippet actions()}
 		<Button variant="secondary" size="sm" disabled={isDefault} onclick={reset}>

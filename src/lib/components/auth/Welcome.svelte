@@ -21,11 +21,11 @@
 		'Notifications et notes'
 	];
 
-	// L'extranet et Hyperplanning s'affichent tels quels dans Ynov Desk : pas de bouton de
-	// connexion ici, on se connecte sur le site lui-même.
+	// Les sites intégrés (extranet, Hyperplanning, messagerie…) s'affichent tels quels dans
+	// Ynov Desk : pas de bouton de connexion ici, on se connecte sur le site lui-même.
 	const siteFeatures = [
-		"L'extranet YNOV affiché dans l'application",
-		'Vos notes sur Hyperplanning',
+		"L'extranet, la messagerie, Teams et OneDrive dans l'application",
+		'Vos notes sur Hyperplanning, et vos propres sites',
 		"Connexion gardée d'un lancement à l'autre"
 	];
 </script>
@@ -95,14 +95,14 @@
 
 	<div class="mt-10 grid gap-5 sm:grid-cols-2">
 		{@render card('moodle', 'Moodle', BookOpen, moodleFeatures, moodleFooter)}
-		{@render card('sites', 'Extranet et notes', Globe, siteFeatures, sitesFooter)}
+		{@render card('sites', "Sites de l'école", Globe, siteFeatures, sitesFooter)}
 	</div>
 
 	<div class="mt-8 space-y-2 text-center text-[13px] text-muted">
 		<p class="flex items-center justify-center gap-1.5">
 			<ShieldCheck size={14} aria-hidden="true" />
-			Moodle se connecte avec votre compte Microsoft YNOV dans une fenêtre séparée ; l'extranet
-			et Hyperplanning, directement sur leur page.
+			Moodle se connecte avec votre compte Microsoft YNOV dans une fenêtre séparée ; les sites intégrés,
+			directement sur leur page.
 		</p>
 		<p class="flex items-center justify-center gap-1.5">
 			<CalendarDays size={14} aria-hidden="true" />

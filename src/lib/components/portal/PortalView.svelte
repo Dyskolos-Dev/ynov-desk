@@ -13,13 +13,14 @@
 		portalShow,
 		toApiError
 	} from '#lib/api/index.js';
-	import type { PortalBounds, PortalKind } from '#lib/api/types.js';
+	import type { PortalBounds, SiteId } from '#lib/api/types.js';
 	import { Button, ErrorState, Spinner } from '#lib/components/ui/index.js';
 	import { portal } from '#lib/stores/portal.svelte.js';
 	import { toast } from '#lib/stores/toast.svelte.js';
 
 	/**
-	 * Site intégré (extranet, Hyperplanning) affiché dans la zone de ce composant.
+	 * Site intégré (extranet, Hyperplanning, messagerie, site ajouté…) affiché dans la zone de ce
+	 * composant.
 	 *
 	 * Le site est une webview du backend posée au-dessus du HTML : le composant mesure la zone
 	 * qui lui revient (sous sa barre d'outils) et la transmet à chaque changement (taille de la
@@ -27,7 +28,8 @@
 	 * quand le composant disparaît (autre page) ou qu'un élément le recouvre (`portal.cover()`).
 	 */
 	interface Props {
-		kind: PortalKind;
+		/** Identifiant du site (`extranet`, `mail`, `custom-…`). */
+		site: SiteId;
 		/** Nom du site, ex. « l'extranet » (messages et lecteurs d'écran). */
 		name: string;
 		/** Début de la barre d'outils (titre de la page…). */
@@ -36,7 +38,7 @@
 		actions?: Snippet;
 	}
 
-	let { kind, name, header, actions }: Props = $props();
+	let { site, name, header, actions }: Props = $props();
 
 	let host: HTMLDivElement | undefined = $state();
 	let bounds = $state<PortalBounds | null>(null);
@@ -101,22 +103,22 @@
 				shown = true;
 				sentBounds = target;
 				portal
-					.run(() => portalShow(kind, target))
+					.run(() => portalShow(site, target))
 					.catch((cause: unknown) => {
 						fail('portal_show', cause);
 					});
 			} else if (!sameBounds(sentBounds, target)) {
 				sentBounds = target;
 				portal
-					.run(() => portalSetBounds(kind, target))
+					.run(() => portalSetBounds(site, target))
 					.catch((cause: unknown) => {
-						console.warn(`Site ${kind} non redimensionné`, cause);
+						console.warn(`Site ${site} non redimensionné`, cause);
 					});
 			}
 		} else if (shown) {
 			shown = false;
 			sentBounds = null;
-			void portal.hide(kind);
+			void portal.hide(site);
 		}
 	}
 
@@ -127,7 +129,7 @@
 	});
 
 	onMount(() => {
-		portal.mounted = kind;
+		portal.mounted = site;
 		measure();
 		// Taille de la zone (fenêtre, barre latérale, bandeau au-dessus, barre d'outils sur deux
 		// lignes…) et taille de la fenêtre.
@@ -146,7 +148,7 @@
 			observer.disconnect();
 			window.removeEventListener('resize', scheduleMeasure);
 			if (frame) cancelAnimationFrame(frame);
-			if (portal.mounted === kind) portal.mounted = null;
+			if (portal.mounted === site) portal.mounted = null;
 			sync(false, null);
 		};
 	});
@@ -168,7 +170,7 @@
 			label: "Retour à l'accueil du site",
 			icon: House,
 			command: 'portal_navigate_home',
-			run: () => portalNavigateHome(kind),
+			run: () => portalNavigateHome(site),
 			failure: "Retour à l'accueil impossible",
 			needsSite: true
 		},
@@ -176,7 +178,7 @@
 			label: 'Recharger',
 			icon: RotateCw,
 			command: 'portal_reload',
-			run: () => portalReload(kind),
+			run: () => portalReload(site),
 			failure: 'Rechargement impossible',
 			needsSite: true
 		},
@@ -184,13 +186,13 @@
 			label: 'Ouvrir dans le navigateur',
 			icon: ExternalLink,
 			command: 'portal_open_external',
-			run: () => portalOpenExternal(kind),
+			run: () => portalOpenExternal(site),
 			failure: 'Ouverture dans le navigateur impossible',
 			needsSite: false
 		}
 	];
 
-	const loading = $derived(portal.loading[kind]);
+	const loading = $derived(portal.loading[site] ?? false);
 </script>
 
 <div class="flex min-h-0 flex-1 flex-col">

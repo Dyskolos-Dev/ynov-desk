@@ -201,11 +201,52 @@ export interface IcalSubscription {
 }
 
 // ---------------------------------------------------------------------------
-// Sites intégrés (extranet, Hyperplanning)
+// Sites intégrés (extranet, Hyperplanning, Messagerie, Teams, OneDrive, Support, sites ajoutés)
 // ---------------------------------------------------------------------------
 
-/** Site affiché dans la fenêtre principale (miroir de `models::PortalKind`). */
-export type PortalKind = 'extranet' | 'hyperplanning';
+/**
+ * Identifiant d'un site intégré (miroir de `models::SiteId`) : celui d'un site préréglé ou
+ * `custom-<identifiant aléatoire>` pour un site ajouté. Lettres minuscules, chiffres et `-`.
+ */
+export type SiteId = string;
+
+/** Sites livrés avec l'application (miroir de `models::PRESET_SITES`). */
+export type PresetSiteId = 'extranet' | 'hyperplanning' | 'mail' | 'teams' | 'onedrive' | 'support';
+
+/** Icône d'un site ajouté : nom d'icône Lucide (miroir de `models::SITE_ICONS`). */
+export type SiteIcon =
+	| 'globe'
+	| 'link'
+	| 'star'
+	| 'book-open'
+	| 'graduation-cap'
+	| 'school'
+	| 'library'
+	| 'newspaper'
+	| 'file-text'
+	| 'folder'
+	| 'calendar'
+	| 'mail'
+	| 'message-square'
+	| 'users'
+	| 'video'
+	| 'briefcase'
+	| 'building'
+	| 'code'
+	| 'cloud'
+	| 'headset';
+
+/** Site ajouté par l'utilisateur (miroir de `models::CustomSite`). */
+export interface CustomSite {
+	/** `custom-<identifiant aléatoire>`. */
+	id: SiteId;
+	/** 1 à 40 caractères. */
+	name: string;
+	/** Page d'accueil, en `https://`. */
+	url: string;
+	/** Nom d'icône ; une icône inconnue devient `globe` à l'enregistrement. */
+	icon: string;
+}
 
 /**
  * Zone occupée par un site intégré, en pixels logiques (CSS) depuis le coin haut gauche de la
@@ -220,7 +261,7 @@ export interface PortalBounds {
 
 /** Charge utile de l'événement `portal-page-load`. */
 export interface PortalPageLoad {
-	kind: PortalKind;
+	site: SiteId;
 	url: string;
 	/** `true` au début du chargement, `false` à la fin. */
 	loading: boolean;
@@ -257,7 +298,7 @@ export interface Settings {
 	accent: Accent;
 	textSize: TextSize;
 	density: Density;
-	/** Ordre des rubriques principales de la barre latérale (routes de `MAIN_NAV`). */
+	/** Ordre des rubriques principales de la barre latérale (routes de `MAIN_NAV` et des sites ajoutés). */
 	sidebarOrder: string[];
 	/** Rubriques principales masquées (Paramètres ne peut pas l'être, une reste visible). */
 	hiddenNavItems: string[];
@@ -273,6 +314,13 @@ export interface Settings {
 	extranetBaseUrl: string;
 	/** Adresse de la page Hyperplanning des notes ; `null` tant qu'elle n'est pas renseignée. */
 	hyperplanningUrl: string | null;
+	/**
+	 * Adresses choisies pour Messagerie, Teams, OneDrive et Support, par identifiant ; absente =
+	 * adresse par défaut du site (Support n'en a pas).
+	 */
+	siteUrls: Partial<Record<PresetSiteId, string>>;
+	/** Sites ajoutés par l'utilisateur (20 au plus). */
+	customSites: CustomSite[];
 	notificationsEnabled: boolean;
 	/** Intervalle de synchronisation en minutes (5 à 1440). */
 	syncIntervalMinutes: number;

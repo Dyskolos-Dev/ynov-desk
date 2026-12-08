@@ -11,7 +11,7 @@
 	<title>Extranet · Ynov Desk</title>
 </svelte:head>
 
-<PortalView kind="extranet" name="l'extranet">
+<PortalView site="extranet" name="l'extranet">
 	{#snippet header()}
 		<h1 class="truncate font-display text-xl font-semibold tracking-tight">Extranet YNOV</h1>
 	{/snippet}

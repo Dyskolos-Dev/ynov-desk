@@ -5,10 +5,10 @@
 	import { fade } from 'svelte/transition';
 
 	import { goto } from '$app/navigation';
-	import { asset, resolve } from '$app/paths';
+	import { asset } from '$app/paths';
 	import { page } from '$app/state';
 	import CommandPalette from '#lib/components/layout/CommandPalette.svelte';
-	import { PORTAL_ROUTES, SETTINGS_NAV } from '#lib/components/layout/nav.js';
+	import { SETTINGS_NAV, isPortalPath, navHref } from '#lib/components/layout/nav.js';
 	import Sidebar from '#lib/components/layout/Sidebar.svelte';
 	import UpdateBanner from '#lib/components/layout/UpdateBanner.svelte';
 	import { Toaster } from '#lib/components/ui/index.js';
@@ -44,9 +44,7 @@
 	});
 
 	/** Page d'un site intégré : toute la zone de contenu, sans défilement. */
-	const portalPage = $derived(
-		PORTAL_ROUTES.some((route) => page.url.pathname === resolve(route))
-	);
+	const portalPage = $derived(isPortalPath(page.url.pathname));
 
 	/**
 	 * Raccourcis globaux : Ctrl+K recherche, Ctrl+1…N rubriques visibles de la barre latérale
@@ -66,7 +64,8 @@
 		if (item) {
 			event.preventDefault();
 			paletteOpen = false;
-			void goto(resolve(item.route));
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- navHref() appelle resolve()
+			void goto(navHref(item.route));
 		}
 	}
 </script>
