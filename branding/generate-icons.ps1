@@ -1,4 +1,4 @@
-# Génère les icônes de Ynov Desk à partir de branding/logo-source.png.
+# Génère les icônes de Ynov Desktop à partir de branding/logo-source.png.
 # Usage (à la racine du dépôt) : powershell -ExecutionPolicy Bypass -File branding/generate-icons.ps1
 # Windows uniquement : PowerShell 5.1 + System.Drawing (.NET), aucune dépendance du projet.
 $ErrorActionPreference = 'Stop'

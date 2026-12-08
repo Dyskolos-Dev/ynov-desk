@@ -1,6 +1,6 @@
 # Changelog
 
-Toutes les modifications notables de Ynov Desk sont consignées dans ce fichier.
+Toutes les modifications notables de Ynov Desktop sont consignées dans ce fichier.
 
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet respecte le [versionnage sémantique](https://semver.org/lang/fr/).
 
@@ -13,7 +13,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Ajouté
 
-- **Paramètres → Raccourci clavier** : un raccourci global (Ctrl+Alt+Y par défaut) affiche Ynov Desk depuis n'importe quelle application, même réduit dans la zone de notification, ou le masque s'il est déjà au premier plan ; la combinaison se change (saisie « appuyez sur les touches »), se réinitialise ou se désactive sans redémarrer, et Paramètres signale « Non enregistré » si une autre application l'utilise déjà.
+- **Paramètres → Raccourci clavier** : un raccourci global (Ctrl+Alt+Y par défaut) affiche Ynov Desktop depuis n'importe quelle application, même réduit dans la zone de notification, ou le masque s'il est déjà au premier plan ; la combinaison se change (saisie « appuyez sur les touches »), se réinitialise ou se désactive sans redémarrer, et Paramètres signale « Non enregistré » si une autre application l'utilise déjà.
 - Rubriques **Messagerie** (Outlook), **Teams** et **OneDrive** : chaque site s'affiche dans la fenêtre de l'application comme l'extranet, avec la même connexion Microsoft gardée d'un lancement à l'autre ; leur adresse se change dans **Paramètres → Sites** (« Réinitialiser » rend celle par défaut).
 - Rubrique **Support** : tant que son adresse n'est pas renseignée, la page propose de la coller ; le site s'affiche ensuite dans la fenêtre.
 - **Sites ajoutés** : le bouton « + » de la barre latérale ou **Paramètres → Sites** ajoute n'importe quel site `https://` (nom, adresse, icône parmi une vingtaine, 20 sites au plus), affiché dans la fenêtre avec sa propre rubrique ; il se modifie ou se supprime dans **Paramètres → Sites**.
