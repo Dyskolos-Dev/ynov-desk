@@ -16,6 +16,7 @@ pub mod moodle;
 pub mod portal;
 pub mod secrets;
 pub mod settings;
+pub mod shortcut;
 pub mod updater;
 
 use tauri::menu::{Menu, MenuItem};
@@ -50,6 +51,13 @@ pub fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
     portal::resume(app);
 }
 
+/// Masque la fenêtre dans la zone de notification, sites intégrés compris (voir [`portal::suspend`]).
+/// Utilisé par la fermeture de la fenêtre (`close_to_tray`) et par le raccourci global.
+pub fn hide_to_tray<R: Runtime>(window: &Window<R>) {
+    let _ = window.hide();
+    portal::suspend(window.app_handle());
+}
+
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let handle = app.handle().clone();
 
@@ -72,6 +80,8 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     updater::init(&handle)?;
 
     build_tray(&handle)?;
+    // Un raccourci refusé par Windows est journalisé et signalé dans Paramètres, jamais fatal.
+    shortcut::init(&handle);
 
     // La fenêtre est créée masquée (`visible: false`) pour ne pas apparaître au démarrage
     // automatique ; on l'affiche dans tous les autres cas.
@@ -123,8 +133,7 @@ fn on_window_event(window: &Window, event: &WindowEvent) {
             .is_some_and(|settings| settings.get().close_to_tray);
         if close_to_tray {
             api.prevent_close();
-            let _ = window.hide();
-            portal::suspend(window.app_handle());
+            hide_to_tray(window);
         }
     }
 }
@@ -161,6 +170,8 @@ pub fn run() {
                 .arg(MINIMIZED_ARG)
                 .build(),
         )
+        // Sans gestionnaire global : chaque raccourci est enregistré avec le sien (`shortcut.rs`).
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_notification::init())
@@ -203,6 +214,7 @@ pub fn run() {
             // Réglages
             settings::get_settings,
             settings::save_settings,
+            shortcut::get_shortcut_status,
         ])
         .run(tauri::generate_context!())
         .expect("impossible de démarrer Ynov Desk");
