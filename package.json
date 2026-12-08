@@ -1,6 +1,6 @@
 {
 	"name": "ynov-desk",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Ynov Desk — application de bureau Windows pour Moodle, l'extranet YNOV et l'emploi du temps.",
 	"private": true,
 	"license": "MIT",

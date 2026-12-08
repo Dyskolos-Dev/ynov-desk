@@ -6,6 +6,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
 ### Ajouté
 
 - Rubrique **Extranet** : l'extranet YNOV s'affiche tel quel dans la fenêtre de l'application (webview intégrée), avec une barre d'outils « Retour à l'accueil du site », « Recharger » et « Ouvrir dans le navigateur ».
