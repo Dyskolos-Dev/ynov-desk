@@ -265,8 +265,6 @@ export interface Settings {
 	startPage: string;
 	launchAtStartup: boolean;
 	closeToTray: boolean;
-	/** Raccourci clavier global qui affiche ou masque la fenêtre (ex. `Ctrl+Alt+Y`) ; `null` = désactivé. */
-	globalShortcut: string | null;
 	/** URL de base de Moodle, sans `/` final. */
 	moodleBaseUrl: string;
 	/** URL de base de l'extranet, sans `/` final (page d'accueil du site intégré). */
@@ -278,12 +276,6 @@ export interface Settings {
 	syncIntervalMinutes: number;
 	/** Dossier de téléchargement ; `null` = dossier par défaut. */
 	downloadDir: string | null;
-}
-
-/** État du raccourci global (miroir de `models::ShortcutStatus`) : `error` explique, en français, pourquoi Windows ne l'a pas accepté. */
-export interface ShortcutStatus {
-	registered: boolean;
-	error: string | null;
 }
 
 export type SyncState = 'idle' | 'running' | 'success' | 'error';

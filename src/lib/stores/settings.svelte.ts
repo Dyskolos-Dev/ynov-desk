@@ -1,12 +1,11 @@
 import {
 	ApiError,
 	getSettings,
-	getShortcutStatus,
 	onSettingsChanged,
 	saveSettings,
 	toApiError
 } from '#lib/api/index.js';
-import type { Settings, ShortcutStatus } from '#lib/api/types.js';
+import type { Settings } from '#lib/api/types.js';
 import { applyAppearance, cachedSidebarPrefs } from '#lib/appearance.js';
 import { DEFAULT_SIDEBAR, sidebarNav, type SidebarNav } from '#lib/components/layout/nav.js';
 import { applyTheme } from '#lib/theme.js';
@@ -19,8 +18,6 @@ class SettingsStore {
 	saving = $state(false);
 	/** Dernière erreur de chargement ou d'enregistrement. */
 	error = $state<ApiError | null>(null);
-	/** État de l'enregistrement du raccourci global ; `null` tant qu'il n'est pas lu. */
-	shortcut = $state<ShortcutStatus | null>(null);
 
 	/**
 	 * Barre latérale : rubriques dans l'ordre choisi, rubriques visibles avec leur raccourci
@@ -39,7 +36,6 @@ class SettingsStore {
 		this.error = null;
 		try {
 			this.#set(await getSettings());
-			await this.#refreshShortcut();
 			await this.#listen();
 		} catch (error) {
 			this.error = toApiError('get_settings', error);
@@ -75,22 +71,12 @@ class SettingsStore {
 		try {
 			const changes = typeof patch === 'function' ? patch(this.current) : patch;
 			this.#set(await saveSettings({ ...this.current, ...changes }));
-			await this.#refreshShortcut();
 			return true;
 		} catch (error) {
 			this.error = toApiError('save_settings', error);
 			return false;
 		} finally {
 			this.saving = false;
-		}
-	}
-
-	/** Relit si Windows a accepté le raccourci global (refusé s'il est déjà pris, par exemple). */
-	async #refreshShortcut(): Promise<void> {
-		try {
-			this.shortcut = await getShortcutStatus();
-		} catch {
-			this.shortcut = null;
 		}
 	}
 

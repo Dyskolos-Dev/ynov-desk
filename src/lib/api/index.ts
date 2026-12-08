@@ -25,7 +25,6 @@ import type {
 	PortalKind,
 	PortalPageLoad,
 	Session,
-	ShortcutStatus,
 	Settings,
 	SyncProgress,
 	SyncStatus,
@@ -259,11 +258,6 @@ export function installUpdate(): Promise<void> {
 
 export function getSettings(): Promise<Settings> {
 	return call('get_settings');
-}
-
-/** État de l'enregistrement du raccourci global (src-tauri/src/shortcut.rs). */
-export function getShortcutStatus(): Promise<ShortcutStatus> {
-	return call('get_shortcut_status');
 }
 
 /** Valide et enregistre les réglages ; renvoie les réglages normalisés. */
