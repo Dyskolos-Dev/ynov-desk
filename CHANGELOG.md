@@ -6,6 +6,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Ajouté
+
+- **Paramètres → Raccourci clavier** : un raccourci global (Ctrl+Alt+Y par défaut) affiche Ynov Desk depuis n'importe quelle application, même réduit dans la zone de notification, ou le masque s'il est déjà au premier plan ; la combinaison se change (saisie « appuyez sur les touches »), se réinitialise ou se désactive sans redémarrer, et Paramètres signale « Non enregistré » si une autre application l'utilise déjà.
+
 ## [0.2.0] - 2026-12-08
 
 ### Ajouté
