@@ -12,7 +12,7 @@
 </script>
 
 <svelte:head>
-	<title>{title} · Ynov Desk</title>
+	<title>{title} · Ynov Desktop</title>
 </svelte:head>
 
 <header class="mb-6 flex items-end justify-between gap-4">

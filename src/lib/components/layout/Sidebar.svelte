@@ -75,7 +75,7 @@
 	<div class="flex items-center gap-2.5 px-5 pt-5 pb-4">
 		<img src={logoMark} alt="" class="size-8 shrink-0" draggable="false" />
 
-		<span class="font-display text-[15px] font-semibold tracking-tight">Ynov Desk</span>
+		<span class="font-display text-[15px] font-semibold tracking-tight">Ynov Desktop</span>
 	</div>
 
 	<div class="px-3 pb-4">
@@ -107,7 +107,7 @@
 			disabled={!canAdd}
 			onclick={() => (adding = true)}
 			title={canAdd
-				? 'Afficher un autre site dans Ynov Desk'
+				? 'Afficher un autre site dans Ynov Desktop'
 				: `${MAX_CUSTOM_SITES} sites ajoutés au plus`}
 			class="flex shrink-0 items-center gap-3 rounded-control px-3 py-2 text-[13px] text-muted transition-colors hover:bg-surface-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
 		>

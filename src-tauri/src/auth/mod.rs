@@ -76,7 +76,7 @@ pub fn moodle_session(app: &AppHandle) -> Option<Session> {
 }
 
 /// État de connexion (lu localement : fonctionne hors ligne). L'extranet n'a pas de session
-/// gérée par Ynov Desk : il se connecte dans son site intégré.
+/// gérée par Ynov Desktop : il se connecte dans son site intégré.
 pub fn state(app: &AppHandle) -> AuthState {
     AuthState {
         moodle: moodle_session(app),

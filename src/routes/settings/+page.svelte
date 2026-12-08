@@ -118,7 +118,7 @@
 		<Card title="Démarrage et fenêtre">
 			<div class="space-y-5">
 				<Switch
-					label="Lancer Ynov Desk au démarrage de Windows"
+					label="Lancer Ynov Desktop au démarrage de Windows"
 					description="L'application démarre réduite dans la zone de notification."
 					checked={current.launchAtStartup}
 					disabled={settings.saving}
@@ -126,7 +126,7 @@
 						void settings.update({ launchAtStartup: checked })}
 				/>
 				<Switch
-					label="Garder Ynov Desk ouvert à la fermeture de la fenêtre"
+					label="Garder Ynov Desktop ouvert à la fermeture de la fenêtre"
 					description="La fenêtre se réduit dans la zone de notification ; « Quitter » depuis l'icône ferme l'application."
 					checked={current.closeToTray}
 					disabled={settings.saving}
@@ -204,7 +204,7 @@
 <div class="mt-5 space-y-5">
 	<Card
 		title="Comptes"
-		description="Connexion à Moodle. L'extranet et Hyperplanning se connectent directement sur leur page, dans Ynov Desk, et restent connectés d'un lancement à l'autre (voir Compte YNOV ci-dessous pour remplir cette connexion automatiquement)."
+		description="Connexion à Moodle. L'extranet et Hyperplanning se connectent directement sur leur page, dans Ynov Desktop, et restent connectés d'un lancement à l'autre (voir Compte YNOV ci-dessous pour remplir cette connexion automatiquement)."
 	>
 		<ul class="divide-y divide-border">
 			{#each accounts as account (account.service)}
@@ -282,7 +282,7 @@
 				<div class="space-y-3 rounded-control border border-border bg-surface-muted p-4">
 					<div class="flex flex-wrap items-center gap-2">
 						<Badge variant="primary">Nouvelle version</Badge>
-						<span class="text-sm font-medium">Ynov Desk {info.version}</span>
+						<span class="text-sm font-medium">Ynov Desktop {info.version}</span>
 						{#if info.date}
 							<span class="text-[13px] text-muted">
 								publiée le {formatDate(info.date)}
@@ -327,7 +327,7 @@
 					{/if}
 				</div>
 			{:else if updates.info && !updates.error}
-				<Badge variant="success" dot>Ynov Desk est à jour</Badge>
+				<Badge variant="success" dot>Ynov Desktop est à jour</Badge>
 			{/if}
 		</div>
 	</Card>

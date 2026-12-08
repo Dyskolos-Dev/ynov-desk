@@ -54,7 +54,7 @@
 		preset
 			? (preset.urlHint ??
 					"Page ouverte dans la rubrique. « Réinitialiser » rend l'adresse par défaut.")
-			: "Le site s'affiche dans Ynov Desk, avec sa rubrique dans la barre latérale. La connexion Microsoft est partagée avec les autres sites."
+			: "Le site s'affiche dans Ynov Desktop, avec sa rubrique dans la barre latérale. La connexion Microsoft est partagée avec les autres sites."
 	);
 
 	// À chaque ouverture : champs remplis avec le site, ou vides pour un ajout.

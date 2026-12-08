@@ -225,14 +225,14 @@ impl PublicConfig {
         if self.enablewebservices == 0 || self.enablemobilewebservice == 0 {
             return Err(AppError::InvalidInput(
                 "Ce site Moodle n'autorise pas les applications (service Web mobile désactivé) : \
-                 Ynov Desk ne peut pas s'y connecter."
+                 Ynov Desktop ne peut pas s'y connecter."
                     .into(),
             ));
         }
         if self.typeoflogin == LOGIN_VIA_APP {
             return Err(AppError::InvalidInput(
                 "Ce site Moodle n'accepte que la connexion par identifiant et mot de passe dans \
-                 l'application, sans SSO : Ynov Desk ne prend pas en charge ce mode."
+                 l'application, sans SSO : Ynov Desktop ne prend pas en charge ce mode."
                     .into(),
             ));
         }

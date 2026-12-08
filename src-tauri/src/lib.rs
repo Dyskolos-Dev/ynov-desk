@@ -1,4 +1,4 @@
-//! Ynov Desk : point d'entrée du backend Tauri.
+//! Ynov Desktop : point d'entrée du backend Tauri.
 //!
 //! Ce fichier assemble l'application : plugins, état partagé (base SQLite, réglages),
 //! icône de la zone de notification et enregistrement de **toutes** les commandes IPC.
@@ -19,6 +19,7 @@ pub mod settings;
 pub mod shortcut;
 pub mod updater;
 
+use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Runtime, Window, WindowEvent};
@@ -32,6 +33,12 @@ pub const MAIN_WINDOW: &str = "main";
 /// Argument passé par le démarrage automatique : l'application démarre réduite dans la
 /// zone de notification.
 pub const MINIMIZED_ARG: &str = "--minimized";
+
+/// Icône de la zone de notification et de la barre de titre : la petite tuile « ynov »,
+/// lisible en 16 et 32 px. `default_window_icon()` est l'entrée la plus grande de `icon.ico`
+/// (le logo complet, illisible une fois réduit). Décodée à la compilation : ne peut pas
+/// échouer au lancement.
+const SMALL_ICON: Image<'static> = tauri::include_image!("./icons/32x32.png");
 
 const TRAY_ID: &str = "main";
 const MENU_OPEN: &str = "open";
@@ -79,7 +86,16 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     calendar::init(&handle)?;
     updater::init(&handle)?;
 
+    // Démarrage automatique recréé sous le nouveau nom après « Ynov Desk » → « Ynov Desktop ».
+    settings::restore_autostart(&handle);
+
     build_tray(&handle)?;
+    // Petite icône de la barre de titre (la barre des tâches garde celle de l'exécutable).
+    if let Some(window) = handle.get_window(MAIN_WINDOW) {
+        if let Err(err) = window.set_icon(SMALL_ICON) {
+            log::warn!("icône de la fenêtre non appliquée : {err}");
+        }
+    }
     // Un raccourci refusé par Windows est journalisé et signalé dans Paramètres, jamais fatal.
     shortcut::init(&handle);
 
@@ -88,7 +104,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     if !std::env::args().any(|arg| arg == MINIMIZED_ARG) {
         show_main_window(&handle);
     }
-    log::info!("Ynov Desk {} démarré", handle.package_info().version);
+    log::info!("Ynov Desktop {} démarré", handle.package_info().version);
     Ok(())
 }
 
@@ -97,8 +113,9 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, MENU_QUIT, "Quitter", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &quit])?;
 
-    let mut tray = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("Ynov Desk")
+    TrayIconBuilder::with_id(TRAY_ID)
+        .icon(SMALL_ICON)
+        .tooltip(&app.package_info().name)
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -115,11 +132,8 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             {
                 show_main_window(tray.app_handle());
             }
-        });
-    if let Some(icon) = app.default_window_icon() {
-        tray = tray.icon(icon.clone());
-    }
-    tray.build(app)?;
+        })
+        .build(app)?;
     Ok(())
 }
 
@@ -218,5 +232,16 @@ pub fn run() {
             shortcut::get_shortcut_status,
         ])
         .run(tauri::generate_context!())
-        .expect("impossible de démarrer Ynov Desk");
+        .expect("impossible de démarrer Ynov Desktop");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tray_and_title_bar_use_the_small_tile_icon() {
+        assert_eq!((SMALL_ICON.width(), SMALL_ICON.height()), (32, 32));
+        assert_eq!(SMALL_ICON.rgba().len(), 32 * 32 * 4);
+    }
 }

@@ -1,7 +1,8 @@
 //! Fichiers de cours : téléchargement, synchronisation et suivi local.
 //!
 //! - Les fichiers vont dans `<dossier>/<cours>/<section>/` (`<dossier>` : réglage
-//!   `downloadDir`, sinon `Documents/Ynov Desk`) ; les fichiers d'un module « dossier » vont
+//!   `downloadDir`, sinon `Documents/Ynov Desktop`, ou `Documents/Ynov Desk` s'il existe déjà :
+//!   voir [`default_download_root`]) ; les fichiers d'un module « dossier » vont
 //!   dans un sous-dossier à son nom, en gardant leur arborescence.
 //! - Le jeton est ajouté à l'URL au dernier moment, seulement pour une adresse
 //!   `webservice/pluginfile.php` du site Moodle connecté : il ne part jamais ailleurs.
@@ -32,7 +33,10 @@ use crate::settings::SettingsState;
 /// Événement d'avancement des téléchargements (charge utile : [`SyncProgress`]).
 pub const SYNC_PROGRESS_EVENT: &str = "sync-progress";
 /// Dossier créé dans « Documents » quand aucun dossier n'est choisi dans les réglages.
-pub const DEFAULT_FOLDER_NAME: &str = "Ynov Desk";
+pub const DEFAULT_FOLDER_NAME: &str = "Ynov Desktop";
+/// Dossier par défaut des versions qui s'appelaient « Ynov Desk » : gardé s'il existe déjà,
+/// pour ne pas retélécharger ni perdre les fichiers déjà synchronisés.
+pub const LEGACY_FOLDER_NAME: &str = "Ynov Desk";
 /// Modules dont les fichiers sont synchronisés (les pages et livres sont du contenu HTML).
 const SYNCED_MODULES: &[&str] = &["resource", "folder", "assign"];
 /// Longueur maximale d'un nom de dossier ou de fichier créé.
@@ -138,7 +142,19 @@ fn with_suffix(path: &Path, n: u32) -> PathBuf {
 pub fn download_root(app: &AppHandle) -> AppResult<PathBuf> {
     match app.state::<SettingsState>().get().download_dir {
         Some(dir) => Ok(PathBuf::from(dir)),
-        None => Ok(app.path().document_dir()?.join(DEFAULT_FOLDER_NAME)),
+        None => Ok(default_download_root(&app.path().document_dir()?)),
+    }
+}
+
+/// Dossier de téléchargement par défaut dans `documents` : `Ynov Desk` s'il existe déjà
+/// (fichiers synchronisés avant que l'application s'appelle Ynov Desktop, et suivis par
+/// `moodle_downloads`), sinon `Ynov Desktop`.
+pub fn default_download_root(documents: &Path) -> PathBuf {
+    let legacy = documents.join(LEGACY_FOLDER_NAME);
+    if legacy.is_dir() {
+        legacy
+    } else {
+        documents.join(DEFAULT_FOLDER_NAME)
     }
 }
 
@@ -855,6 +871,35 @@ mod tests {
             let err = authenticated_url(refused, base, "t").unwrap_err();
             assert_eq!(err.kind(), "invalidInput", "acceptée à tort : {refused}");
         }
+    }
+
+    #[test]
+    fn default_download_root_keeps_the_existing_legacy_folder() {
+        let documents = std::env::temp_dir().join(format!(
+            "ynov-desk-documents-{}-{}",
+            std::process::id(),
+            Utc::now().timestamp_nanos_opt().unwrap_or_default()
+        ));
+        std::fs::create_dir_all(&documents).unwrap();
+        let legacy = documents.join("Ynov Desk");
+        let current = documents.join("Ynov Desktop");
+
+        // Nouvelle installation : le nouveau nom.
+        assert_eq!(default_download_root(&documents), current);
+
+        // Un fichier « Ynov Desk » n'est pas un dossier de téléchargement.
+        std::fs::write(&legacy, b"").unwrap();
+        assert_eq!(default_download_root(&documents), current);
+        std::fs::remove_file(&legacy).unwrap();
+
+        // Fichiers déjà synchronisés par une version « Ynov Desk » : leur dossier est gardé,
+        // même si « Ynov Desktop » existe aussi.
+        std::fs::create_dir_all(legacy.join("Cours")).unwrap();
+        assert_eq!(default_download_root(&documents), legacy);
+        std::fs::create_dir_all(&current).unwrap();
+        assert_eq!(default_download_root(&documents), legacy);
+
+        std::fs::remove_dir_all(&documents).unwrap();
     }
 
     #[test]

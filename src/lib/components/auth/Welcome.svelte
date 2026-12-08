@@ -22,7 +22,7 @@
 	];
 
 	// Les sites intégrés (extranet, Hyperplanning, messagerie…) s'affichent tels quels dans
-	// Ynov Desk : pas de bouton de connexion ici, on se connecte sur le site lui-même.
+	// Ynov Desktop : pas de bouton de connexion ici, on se connecte sur le site lui-même.
 	const siteFeatures = [
 		"L'extranet, la messagerie, Teams et OneDrive dans l'application",
 		'Vos notes sur Hyperplanning, et vos propres sites',
@@ -86,7 +86,9 @@
 <div class="mx-auto max-w-3xl py-6" in:fade={{ duration: motion(150) }}>
 	<div class="text-center">
 		<img src={logo} alt="" class="mx-auto mb-4 size-28" draggable="false" />
-		<h1 class="font-display text-3xl font-semibold tracking-tight">Bienvenue sur Ynov Desk</h1>
+		<h1 class="font-display text-3xl font-semibold tracking-tight">
+			Bienvenue sur Ynov Desktop
+		</h1>
 		<p class="mx-auto mt-2 max-w-xl text-[15px] text-muted">
 			Vos cours, devoirs, notes et emploi du temps réunis dans une seule application.
 			Connectez Moodle pour commencer.

@@ -202,7 +202,7 @@
 			<div class="min-w-0">
 				<label for="{id}-start" class="text-sm font-medium">Page de démarrage</label>
 				<p class="text-[13px] text-muted">
-					Ouverte au lancement de Ynov Desk ; l'Accueil si elle est masquée.
+					Ouverte au lancement de Ynov Desktop ; l'Accueil si elle est masquée.
 				</p>
 			</div>
 			<select

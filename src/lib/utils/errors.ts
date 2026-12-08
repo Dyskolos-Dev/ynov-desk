@@ -30,7 +30,7 @@ export function describeError(error: unknown, service?: AuthService): ErrorView 
 				kind: api.kind,
 				title: 'Bientôt disponible',
 				message:
-					"Cette fonctionnalité n'est pas encore prise en charge par cette version de Ynov Desk.",
+					"Cette fonctionnalité n'est pas encore prise en charge par cette version de Ynov Desktop.",
 				retryable: false
 			};
 		case 'notAuthenticated':

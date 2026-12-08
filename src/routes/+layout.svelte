@@ -49,7 +49,7 @@
 	/**
 	 * Raccourcis globaux : Ctrl+K recherche, Ctrl+1…N rubriques visibles de la barre latérale
 	 * (dans son ordre), Ctrl+, paramètres. Quand le focus est dans un site intégré, le clavier va
-	 * au site (webview séparée) : un clic dans Ynov Desk (barre latérale, barre d'outils) les rend
+	 * au site (webview séparée) : un clic dans Ynov Desktop (barre latérale, barre d'outils) les rend
 	 * de nouveau disponibles.
 	 */
 	function onkeydown(event: KeyboardEvent) {
