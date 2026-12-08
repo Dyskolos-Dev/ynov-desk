@@ -5,6 +5,7 @@
 //! module). Chaque enregistrement émet l'événement [`SETTINGS_CHANGED_EVENT`] avec les
 //! nouveaux réglages.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::RwLock;
 
@@ -14,8 +15,12 @@ use url::Url;
 
 use crate::db::Db;
 use crate::error::{AppError, AppResult};
-use crate::models::{Settings, HOME_ROUTE, MAIN_NAV_ROUTES, SETTINGS_ROUTE};
-use crate::shortcut;
+use crate::models::{
+    custom_site_route, is_custom_site_id, preset_site, uses_site_urls, CustomSite, Settings,
+    DEFAULT_SITE_ICON, HOME_ROUTE, MAIN_NAV_ROUTES, MAX_CUSTOM_SITES, MAX_SITE_NAME_CHARS,
+    SETTINGS_ROUTE, SITE_ICONS,
+};
+use crate::{portal, shortcut};
 
 /// Clé des réglages dans la table `kv`.
 pub const SETTINGS_KEY: &str = "settings";
@@ -23,6 +28,8 @@ pub const SETTINGS_KEY: &str = "settings";
 pub const SETTINGS_CHANGED_EVENT: &str = "settings-changed";
 /// Bornes de l'intervalle de synchronisation, en minutes.
 pub const SYNC_INTERVAL_RANGE: std::ops::RangeInclusive<u32> = 5..=1440;
+/// Longueur maximale de l'adresse d'un site intégré (caractères).
+pub const MAX_SITE_URL_CHARS: usize = 2048;
 
 /// Réglages courants, partagés dans l'état Tauri.
 pub struct SettingsState {
@@ -30,9 +37,18 @@ pub struct SettingsState {
 }
 
 impl SettingsState {
-    /// Charge les réglages enregistrés, ou les valeurs par défaut.
+    /// Charge les réglages enregistrés, ou les valeurs par défaut. Les réglages enregistrés par
+    /// une version précédente sont normalisés (rubriques ajoutées depuis, comme les nouveaux
+    /// sites préréglés, mises à la fin de la barre latérale) ; s'ils ne passent pas la
+    /// validation, ils sont gardés tels quels.
     pub fn load(db: &Db) -> AppResult<Self> {
-        let settings = db.kv_get::<Settings>(SETTINGS_KEY)?.unwrap_or_default();
+        let settings = match db.kv_get::<Settings>(SETTINGS_KEY)? {
+            Some(saved) => normalize(saved.clone()).unwrap_or_else(|err| {
+                log::warn!("réglages enregistrés gardés sans normalisation : {err}");
+                saved
+            }),
+            None => Settings::default(),
+        };
         Ok(Self {
             inner: RwLock::new(settings),
         })
@@ -59,6 +75,8 @@ pub fn normalize(mut settings: Settings) -> AppResult<Settings> {
     settings.moodle_base_url = normalize_base_url(&settings.moodle_base_url, "Moodle")?;
     settings.extranet_base_url = normalize_base_url(&settings.extranet_base_url, "l'extranet")?;
     settings.hyperplanning_url = normalize_page_url(settings.hyperplanning_url.as_deref())?;
+    settings.site_urls = normalize_site_urls(&settings.site_urls)?;
+    settings.custom_sites = normalize_custom_sites(&settings.custom_sites);
 
     if !SYNC_INTERVAL_RANGE.contains(&settings.sync_interval_minutes) {
         return Err(AppError::InvalidInput(format!(
@@ -99,19 +117,111 @@ fn normalize_shortcut(raw: Option<&str>) -> AppResult<Option<String>> {
     Ok(Some(raw.to_owned()))
 }
 
-/// Barre latérale : ordre complet et sans doublon des rubriques principales (routes inconnues
-/// retirées, rubriques manquantes ajoutées à la fin dans l'ordre par défaut), rubriques
-/// masquées valides (Paramètres ne peut pas l'être, au moins une rubrique reste visible) et page
-/// de démarrage visible, sinon l'accueil.
+/// Adresses des sites préréglés : seulement ceux qui en ont une à régler ([`uses_site_urls`]),
+/// une adresse vide ou égale à celle par défaut est retirée (le site reprend sa valeur par
+/// défaut), une adresse invalide est refusée.
+fn normalize_site_urls(urls: &BTreeMap<String, String>) -> AppResult<BTreeMap<String, String>> {
+    let mut normalized = BTreeMap::new();
+    for (id, raw) in urls {
+        let id = id.trim();
+        let Some(preset) = preset_site(id).filter(|preset| uses_site_urls(preset.id)) else {
+            continue;
+        };
+        let raw = raw.trim();
+        if raw.is_empty() {
+            continue;
+        }
+        let url = normalize_site_url(raw).ok_or_else(|| {
+            AppError::InvalidInput(format!(
+                "L'adresse de {} n'est pas valide : copiez-la depuis la barre d'adresse de votre navigateur (elle commence par https://).",
+                preset.name
+            ))
+        })?;
+        if Some(url.as_str()) != preset.default_url {
+            normalized.insert(preset.id.to_owned(), url);
+        }
+    }
+    Ok(normalized)
+}
+
+/// Sites ajoutés : les entrées invalides (identifiant, nom vide ou de plus de
+/// [`MAX_SITE_NAME_CHARS`] caractères, adresse qui n'est pas en `https://`) et les identifiants
+/// en double sont retirés, au plus [`MAX_CUSTOM_SITES`] sont gardés. Une icône inconnue devient
+/// [`DEFAULT_SITE_ICON`].
+fn normalize_custom_sites(sites: &[CustomSite]) -> Vec<CustomSite> {
+    let mut normalized: Vec<CustomSite> = Vec::new();
+    for site in sites {
+        if normalized.len() == MAX_CUSTOM_SITES {
+            break;
+        }
+        let id = site.id.trim();
+        if !is_custom_site_id(id) || normalized.iter().any(|kept| kept.id == id) {
+            continue;
+        }
+        let name = site.name.trim();
+        let name_chars = name.chars().count();
+        if name_chars == 0 || name_chars > MAX_SITE_NAME_CHARS || name.chars().any(char::is_control)
+        {
+            continue;
+        }
+        let Some(url) = normalize_site_url(&site.url) else {
+            continue;
+        };
+        let icon = site.icon.trim();
+        let icon = if SITE_ICONS.contains(&icon) {
+            icon
+        } else {
+            DEFAULT_SITE_ICON
+        };
+        normalized.push(CustomSite {
+            id: id.to_owned(),
+            name: name.to_owned(),
+            url,
+            icon: icon.to_owned(),
+        });
+    }
+    normalized
+}
+
+/// Adresse d'un site intégré : `https://` avec un hôte, sans identifiants, au plus
+/// [`MAX_SITE_URL_CHARS`] caractères. Les paramètres et l'ancre sont gardés.
+fn normalize_site_url(raw: &str) -> Option<String> {
+    let raw = raw.trim();
+    if raw.chars().count() > MAX_SITE_URL_CHARS {
+        return None;
+    }
+    let url = Url::parse(raw).ok()?;
+    let valid = url.scheme() == "https"
+        && url.host_str().is_some_and(|host| !host.is_empty())
+        && url.username().is_empty()
+        && url.password().is_none();
+    valid.then(|| url.into())
+}
+
+/// Barre latérale : ordre complet et sans doublon des rubriques principales et des sites ajoutés
+/// (routes inconnues retirées, rubriques manquantes ajoutées à la fin dans l'ordre par défaut,
+/// puis les sites ajoutés dans leur ordre), rubriques masquées valides (Paramètres ne peut pas
+/// l'être, au moins une rubrique reste visible) et page de démarrage visible, sinon l'accueil.
+///
+/// À appeler après [`normalize_custom_sites`] : la rubrique d'un site supprimé disparaît.
 fn normalize_sidebar(settings: &mut Settings) -> AppResult<()> {
-    let mut order: Vec<String> = Vec::with_capacity(MAIN_NAV_ROUTES.len());
+    let custom_routes: Vec<String> = settings
+        .custom_sites
+        .iter()
+        .map(|site| custom_site_route(&site.id))
+        .collect();
+    let is_known = |route: &str| {
+        MAIN_NAV_ROUTES.contains(&route) || custom_routes.iter().any(|custom| custom == route)
+    };
+    let mut order: Vec<String> = Vec::with_capacity(MAIN_NAV_ROUTES.len() + custom_routes.len());
     let known = settings
         .sidebar_order
         .iter()
         .map(|route| route.trim())
-        .chain(MAIN_NAV_ROUTES);
+        .chain(MAIN_NAV_ROUTES)
+        .chain(custom_routes.iter().map(String::as_str));
     for route in known {
-        if MAIN_NAV_ROUTES.contains(&route) && !order.iter().any(|seen| seen == route) {
+        if is_known(route) && !order.iter().any(|seen| seen == route) {
             order.push(route.to_owned());
         }
     }
@@ -232,15 +342,17 @@ pub fn save_settings(
     let settings = normalize(settings)?;
     apply_autostart(&app, settings.launch_at_startup)?;
     db.kv_set(SETTINGS_KEY, &settings)?;
-    let previous = state.get().global_shortcut;
+    let previous = state.get();
     state.replace(settings.clone());
     // Un raccourci refusé par Windows n'empêche pas l'enregistrement : son motif est dans
     // `get_shortcut_status`.
     shortcut::sync(
         &app,
-        previous.as_deref(),
+        previous.global_shortcut.as_deref(),
         settings.global_shortcut.as_deref(),
     );
+    // Sites supprimés : leur webview est détruite.
+    portal::forget_removed_sites(&app, &previous, &settings);
     if let Err(err) = app.emit(SETTINGS_CHANGED_EVENT, &settings) {
         log::warn!("émission de {SETTINGS_CHANGED_EVENT} impossible : {err}");
     }
@@ -401,7 +513,11 @@ mod tests {
                 "/",
                 "/assignments",
                 "/grades",
-                "/extranet"
+                "/extranet",
+                "/site/mail",
+                "/site/teams",
+                "/site/onedrive",
+                "/site/support"
             ])
         );
 
@@ -411,6 +527,385 @@ mod tests {
         })
         .unwrap();
         assert_eq!(empty.sidebar_order, routes(&MAIN_NAV_ROUTES));
+    }
+
+    fn custom(id: &str, name: &str, url: &str, icon: &str) -> CustomSite {
+        CustomSite {
+            id: id.into(),
+            name: name.into(),
+            url: url.into(),
+            icon: icon.into(),
+        }
+    }
+
+    fn ids(sites: &[CustomSite]) -> Vec<&str> {
+        sites.iter().map(|site| site.id.as_str()).collect()
+    }
+
+    #[test]
+    fn custom_sites_are_trimmed_and_kept_when_valid() {
+        let settings = normalize(Settings {
+            custom_sites: vec![
+                custom(
+                    " custom-a1 ",
+                    "  Wiki de la promo ",
+                    " https://wiki.example.com/accueil?tab=1#haut ",
+                    " book-open ",
+                ),
+                custom("custom-b2", "Été", "https://b.example.com", "globe"),
+            ],
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(
+            settings.custom_sites,
+            vec![
+                custom(
+                    "custom-a1",
+                    "Wiki de la promo",
+                    "https://wiki.example.com/accueil?tab=1#haut",
+                    "book-open"
+                ),
+                custom("custom-b2", "Été", "https://b.example.com/", "globe"),
+            ]
+        );
+        // Déjà normalisés : inchangés.
+        assert_eq!(normalize(settings.clone()).unwrap(), settings);
+    }
+
+    #[test]
+    fn custom_sites_with_a_bad_url_or_scheme_are_dropped() {
+        let settings = normalize(Settings {
+            custom_sites: vec![
+                custom("custom-ok", "Bon", "https://ok.example.com", "globe"),
+                custom("custom-http", "HTTP", "http://site.example.com", "globe"),
+                custom("custom-local", "Local", "http://localhost:8080", "globe"),
+                custom("custom-js", "Script", "javascript:alert(1)", "globe"),
+                custom("custom-file", "Fichier", "file:///C:/x.html", "globe"),
+                custom("custom-ftp", "FTP", "ftp://site.example.com", "globe"),
+                custom("custom-rel", "Relatif", "site.example.com", "globe"),
+                custom("custom-empty", "Vide", "   ", "globe"),
+                custom(
+                    "custom-user",
+                    "Compte",
+                    "https://moi:secret@site.example.com",
+                    "globe",
+                ),
+                custom(
+                    "custom-long",
+                    "Longue",
+                    &format!(
+                        "https://site.example.com/{}",
+                        "a".repeat(MAX_SITE_URL_CHARS)
+                    ),
+                    "globe",
+                ),
+            ],
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(ids(&settings.custom_sites), ["custom-ok"]);
+    }
+
+    #[test]
+    fn custom_sites_need_a_name_of_1_to_40_characters_and_a_custom_id() {
+        let forty = "é".repeat(MAX_SITE_NAME_CHARS);
+        let forty_one = "é".repeat(MAX_SITE_NAME_CHARS + 1);
+        let settings = normalize(Settings {
+            custom_sites: vec![
+                custom("custom-forty", &forty, "https://a.example.com", "globe"),
+                custom("custom-long", &forty_one, "https://b.example.com", "globe"),
+                custom("custom-blank", "   ", "https://c.example.com", "globe"),
+                custom(
+                    "custom-ctrl",
+                    "Ligne\nsuivante",
+                    "https://d.example.com",
+                    "globe",
+                ),
+                // Identifiants : préfixe `custom-`, `[a-z0-9-]` seulement, jamais un préréglé.
+                custom("mail", "Messagerie bis", "https://e.example.com", "globe"),
+                custom("custom-", "Sans suffixe", "https://f.example.com", "globe"),
+                custom("custom-ABC", "Majuscules", "https://g.example.com", "globe"),
+                custom("custom-a/b", "Barre", "https://h.example.com", "globe"),
+                custom("", "Sans identifiant", "https://i.example.com", "globe"),
+            ],
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(ids(&settings.custom_sites), ["custom-forty"]);
+        assert_eq!(settings.custom_sites[0].name, forty);
+    }
+
+    #[test]
+    fn custom_site_icons_come_from_the_list_and_default_to_globe() {
+        let settings = normalize(Settings {
+            custom_sites: vec![
+                custom("custom-a", "A", "https://a.example.com", "headset"),
+                custom("custom-b", "B", "https://b.example.com", "inconnue"),
+                custom("custom-c", "C", "https://c.example.com", ""),
+                custom("custom-d", "D", "https://d.example.com", "Globe"),
+            ],
+            ..Settings::default()
+        })
+        .unwrap();
+        let icons: Vec<&str> = settings
+            .custom_sites
+            .iter()
+            .map(|site| site.icon.as_str())
+            .collect();
+        assert_eq!(icons, ["headset", "globe", "globe", "globe"]);
+        for icon in SITE_ICONS {
+            assert!(
+                crate::models::is_valid_site_id(icon),
+                "nom d'icône inattendu : {icon}"
+            );
+        }
+    }
+
+    #[test]
+    fn duplicate_custom_site_ids_keep_the_first_and_at_most_20_sites_are_kept() {
+        let settings = normalize(Settings {
+            custom_sites: vec![
+                custom("custom-a", "Premier", "https://a.example.com", "globe"),
+                custom("custom-a", "Doublon", "https://b.example.com", "globe"),
+                custom(
+                    " custom-a ",
+                    "Doublon espacé",
+                    "https://c.example.com",
+                    "globe",
+                ),
+            ],
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(ids(&settings.custom_sites), ["custom-a"]);
+        assert_eq!(settings.custom_sites[0].name, "Premier");
+
+        let many: Vec<CustomSite> = (0..MAX_CUSTOM_SITES + 5)
+            .map(|index| {
+                custom(
+                    &format!("custom-{index}"),
+                    &format!("Site {index}"),
+                    "https://site.example.com",
+                    "globe",
+                )
+            })
+            .collect();
+        let settings = normalize(Settings {
+            custom_sites: many,
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(settings.custom_sites.len(), MAX_CUSTOM_SITES);
+        assert_eq!(settings.custom_sites[19].id, "custom-19");
+
+        // Les entrées invalides ne comptent pas dans la limite.
+        let mut with_invalid = vec![custom("custom-x", "", "https://x.example.com", "globe")];
+        with_invalid.extend((0..MAX_CUSTOM_SITES).map(|index| {
+            custom(
+                &format!("custom-{index}"),
+                "Site",
+                "https://site.example.com",
+                "globe",
+            )
+        }));
+        let settings = normalize(Settings {
+            custom_sites: with_invalid,
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(settings.custom_sites.len(), MAX_CUSTOM_SITES);
+        assert_eq!(settings.custom_sites[0].id, "custom-0");
+    }
+
+    #[test]
+    fn sidebar_order_merges_custom_sites_and_forgets_deleted_ones() {
+        let sites = vec![
+            custom("custom-a", "A", "https://a.example.com", "globe"),
+            custom("custom-b", "B", "https://b.example.com", "globe"),
+        ];
+        // Ordre enregistré avant l'ajout de « B » ; « A » placé en tête et masqué, page de
+        // démarrage sur « A ».
+        let settings = normalize(Settings {
+            sidebar_order: routes(&["/site/custom-a", "/", "/site/teams", "/extranet"]),
+            hidden_nav_items: routes(&["/site/custom-b", "/site/teams"]),
+            start_page: "/site/custom-b".into(),
+            custom_sites: sites.clone(),
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(
+            settings.sidebar_order,
+            routes(&[
+                "/site/custom-a",
+                "/",
+                "/site/teams",
+                "/extranet",
+                "/courses",
+                "/assignments",
+                "/calendar",
+                "/grades",
+                "/site/mail",
+                "/site/onedrive",
+                "/site/support",
+                "/site/custom-b",
+            ])
+        );
+        assert_eq!(
+            settings.hidden_nav_items,
+            routes(&["/site/teams", "/site/custom-b"])
+        );
+        // Masqué : la page de démarrage redevient l'accueil.
+        assert_eq!(settings.start_page, HOME_ROUTE);
+
+        let start_on_a = normalize(Settings {
+            start_page: "/site/custom-a".into(),
+            ..settings.clone()
+        })
+        .unwrap();
+        assert_eq!(start_on_a.start_page, "/site/custom-a");
+
+        // « A » supprimé : sa rubrique quitte l'ordre, les masquées et la page de démarrage.
+        let deleted = normalize(Settings {
+            custom_sites: sites[1..].to_vec(),
+            hidden_nav_items: routes(&["/site/custom-a"]),
+            ..start_on_a
+        })
+        .unwrap();
+        assert!(!deleted.sidebar_order.contains(&"/site/custom-a".to_owned()));
+        assert_eq!(deleted.sidebar_order.len(), MAIN_NAV_ROUTES.len() + 1);
+        assert!(deleted.hidden_nav_items.is_empty());
+        assert_eq!(deleted.start_page, HOME_ROUTE);
+
+        // Rubrique d'un site qui n'existe pas : ignorée.
+        let unknown = normalize(Settings {
+            sidebar_order: routes(&["/site/custom-zz", "/site/inconnu"]),
+            start_page: "/site/custom-zz".into(),
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(unknown.sidebar_order, routes(&MAIN_NAV_ROUTES));
+        assert_eq!(unknown.start_page, HOME_ROUTE);
+    }
+
+    #[test]
+    fn preset_site_urls_default_and_reset_and_must_be_https() {
+        let normalize_urls = |pairs: &[(&str, &str)]| {
+            normalize(Settings {
+                site_urls: pairs
+                    .iter()
+                    .map(|&(id, url)| (id.to_owned(), url.to_owned()))
+                    .collect(),
+                ..Settings::default()
+            })
+            .map(|settings| settings.site_urls)
+        };
+        let urls = normalize_urls(&[
+            ("mail", " https://outlook.office.com/mail/inbox "),
+            ("support", "https://support.ynov.com/portail"),
+            // Adresse par défaut (Réinitialiser) ou vide : retirée.
+            ("teams", "https://teams.microsoft.com/v2/"),
+            ("onedrive", "  "),
+            // Sites sans adresse dans `siteUrls` ou inconnus : ignorés.
+            ("extranet", "https://autre.example.com"),
+            ("hyperplanning", "https://hp.example.com"),
+            ("inconnu", "https://x.example.com"),
+            ("custom-a", "https://x.example.com"),
+        ])
+        .unwrap();
+        assert_eq!(
+            urls.into_iter().collect::<Vec<_>>(),
+            [
+                (
+                    "mail".to_owned(),
+                    "https://outlook.office.com/mail/inbox".to_owned()
+                ),
+                (
+                    "support".to_owned(),
+                    "https://support.ynov.com/portail".to_owned()
+                ),
+            ]
+        );
+        for url in [
+            "http://outlook.office.com/mail/",
+            "outlook.office.com",
+            "javascript:alert(1)",
+        ] {
+            assert_eq!(
+                normalize_urls(&[("mail", url)]).unwrap_err().kind(),
+                "invalidInput",
+                "URL acceptée à tort : {url:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn settings_saved_by_0_2_0_keep_urls_sidebar_and_start_page_and_get_the_new_presets() {
+        // Réglages enregistrés par la version 0.2.0 : barre latérale personnalisée, sans les
+        // nouveaux sites préréglés.
+        let saved = r#"{
+            "theme": "dark",
+            "accent": "blue",
+            "textSize": "normal",
+            "density": "compact",
+            "sidebarOrder": ["/extranet", "/", "/grades", "/courses", "/assignments", "/calendar"],
+            "hiddenNavItems": ["/calendar"],
+            "startPage": "/extranet",
+            "launchAtStartup": false,
+            "closeToTray": true,
+            "moodleBaseUrl": "https://moodle.learn.ynov.com",
+            "extranetBaseUrl": "https://extranet.example.com",
+            "hyperplanningUrl": "https://ynov.index-education.net/hp/etudiant?identifiant=ABC",
+            "notificationsEnabled": true,
+            "syncIntervalMinutes": 30,
+            "downloadDir": null
+        }"#;
+        let db = Db::open_in_memory().unwrap();
+        db.kv_set(
+            SETTINGS_KEY,
+            &serde_json::from_str::<serde_json::Value>(saved).unwrap(),
+        )
+        .unwrap();
+        let settings = SettingsState::load(&db).unwrap().get();
+        assert_eq!(settings.extranet_base_url, "https://extranet.example.com");
+        assert_eq!(
+            settings.hyperplanning_url.as_deref(),
+            Some("https://ynov.index-education.net/hp/etudiant?identifiant=ABC")
+        );
+        assert_eq!(
+            settings.sidebar_order,
+            routes(&[
+                "/extranet",
+                "/",
+                "/grades",
+                "/courses",
+                "/assignments",
+                "/calendar",
+                "/site/mail",
+                "/site/teams",
+                "/site/onedrive",
+                "/site/support",
+            ])
+        );
+        assert_eq!(settings.hidden_nav_items, routes(&["/calendar"]));
+        assert_eq!(settings.start_page, "/extranet");
+        assert_eq!(settings.accent, Accent::Blue);
+        assert_eq!(settings.density, Density::Compact);
+        assert_eq!(settings.global_shortcut.as_deref(), Some("Ctrl+Alt+Y"));
+        assert!(settings.site_urls.is_empty());
+        assert!(settings.custom_sites.is_empty());
+    }
+
+    #[test]
+    fn saved_settings_that_fail_validation_are_loaded_as_they_are() {
+        let db = Db::open_in_memory().unwrap();
+        let saved = Settings {
+            sync_interval_minutes: 1,
+            sidebar_order: routes(&["/calendar"]),
+            ..Settings::default()
+        };
+        db.kv_set(SETTINGS_KEY, &saved).unwrap();
+        assert_eq!(SettingsState::load(&db).unwrap().get(), saved);
     }
 
     #[test]

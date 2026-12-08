@@ -6,6 +6,8 @@
 //! - les dates `DateTime<Utc>` sont des chaînes ISO 8601 (RFC 3339) en UTC ;
 //! - toute modification ici doit être reportée à l'identique dans `src/lib/api/types.ts`.
 
+use std::collections::BTreeMap;
+
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -252,17 +254,201 @@ pub struct IcalSubscription {
 }
 
 // ---------------------------------------------------------------------------
-// Sites intégrés (extranet, Hyperplanning)
+// Sites intégrés (extranet, Hyperplanning, Messagerie, Teams, OneDrive, Support, sites ajoutés)
 // ---------------------------------------------------------------------------
 
-/// Site affiché dans la fenêtre principale (voir `crate::portal`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum PortalKind {
-    /// Extranet YNOV (`Settings::extranet_base_url`).
-    Extranet,
-    /// Page Hyperplanning des notes (`Settings::hyperplanning_url`).
-    Hyperplanning,
+/// Longueur maximale d'un identifiant de site (octets).
+pub const MAX_SITE_ID_LEN: usize = 48;
+
+/// Identifiant d'un site intégré (voir `crate::portal`) : celui d'un site préréglé
+/// ([`PRESET_SITES`]) ou `custom-<identifiant aléatoire>` pour un site ajouté ([`CustomSite`]).
+///
+/// Lettres minuscules ASCII, chiffres et `-` seulement, 1 à [`MAX_SITE_ID_LEN`] caractères : il
+/// entre dans le libellé de la webview du site (`portal-<id>`).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct SiteId(String);
+
+impl SiteId {
+    /// Identifiant valide, sinon `None`.
+    pub fn parse(raw: &str) -> Option<Self> {
+        is_valid_site_id(raw).then(|| Self(raw.to_owned()))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl std::fmt::Display for SiteId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl TryFrom<String> for SiteId {
+    type Error = String;
+
+    fn try_from(raw: String) -> Result<Self, Self::Error> {
+        if is_valid_site_id(&raw) {
+            Ok(Self(raw))
+        } else {
+            Err(format!("identifiant de site invalide : {raw:?}"))
+        }
+    }
+}
+
+impl From<SiteId> for String {
+    fn from(site: SiteId) -> Self {
+        site.0
+    }
+}
+
+/// `true` si `raw` peut servir d'identifiant de site (`[a-z0-9-]`, 1 à [`MAX_SITE_ID_LEN`]).
+pub fn is_valid_site_id(raw: &str) -> bool {
+    !raw.is_empty()
+        && raw.len() <= MAX_SITE_ID_LEN
+        && raw
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+}
+
+/// Préfixe des identifiants des sites ajoutés par l'utilisateur.
+pub const CUSTOM_SITE_PREFIX: &str = "custom-";
+
+/// `true` si `raw` est l'identifiant d'un site ajouté : `custom-` suivi d'au moins un caractère.
+pub fn is_custom_site_id(raw: &str) -> bool {
+    is_valid_site_id(raw)
+        && raw
+            .strip_prefix(CUSTOM_SITE_PREFIX)
+            .is_some_and(|rest| !rest.is_empty())
+}
+
+/// Préfixe des rubriques des sites sans page à eux : `/site/<id>`.
+pub const SITE_ROUTE_PREFIX: &str = "/site/";
+
+/// Rubrique de la barre latérale d'un site ajouté.
+pub fn custom_site_route(id: &str) -> String {
+    format!("{SITE_ROUTE_PREFIX}{id}")
+}
+
+/// Identifiant de l'extranet : adresse dans `Settings::extranet_base_url`.
+pub const EXTRANET_SITE: &str = "extranet";
+/// Identifiant de la page Hyperplanning des notes : adresse dans `Settings::hyperplanning_url`.
+pub const HYPERPLANNING_SITE: &str = "hyperplanning";
+
+/// Adresse par défaut de l'extranet.
+pub const DEFAULT_EXTRANET_URL: &str = "https://extranet.ynov.com";
+
+/// Site intégré livré avec l'application.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PresetSite {
+    pub id: &'static str,
+    /// Nom dans les messages, ex. « l'adresse de **la messagerie** ».
+    pub name: &'static str,
+    /// Rubrique de la barre latérale (dans [`MAIN_NAV_ROUTES`]).
+    pub route: &'static str,
+    /// Adresse par défaut ; `None` : l'utilisateur la colle dans la page du site.
+    pub default_url: Option<&'static str>,
+}
+
+/// Sites préréglés (miroir de `PRESET_SITES` dans `src/lib/components/portal/sites.ts`).
+/// L'adresse de l'extranet et d'Hyperplanning vit dans leurs propres réglages, celle des autres
+/// dans `Settings::site_urls` (absente : [`PresetSite::default_url`]).
+pub const PRESET_SITES: [PresetSite; 6] = [
+    PresetSite {
+        id: EXTRANET_SITE,
+        name: "l'extranet",
+        route: "/extranet",
+        default_url: Some(DEFAULT_EXTRANET_URL),
+    },
+    PresetSite {
+        id: HYPERPLANNING_SITE,
+        name: "la page Hyperplanning",
+        route: "/grades",
+        default_url: None,
+    },
+    PresetSite {
+        id: "mail",
+        name: "la messagerie",
+        route: "/site/mail",
+        default_url: Some("https://outlook.office.com/mail/"),
+    },
+    PresetSite {
+        id: "teams",
+        name: "Teams",
+        route: "/site/teams",
+        default_url: Some("https://teams.microsoft.com/v2/"),
+    },
+    PresetSite {
+        id: "onedrive",
+        name: "OneDrive",
+        route: "/site/onedrive",
+        default_url: Some("https://www.office.com/launch/onedrive"),
+    },
+    PresetSite {
+        id: "support",
+        name: "la page Support",
+        route: "/site/support",
+        default_url: None,
+    },
+];
+
+/// Site préréglé d'identifiant `id`.
+pub fn preset_site(id: &str) -> Option<&'static PresetSite> {
+    PRESET_SITES.iter().find(|preset| preset.id == id)
+}
+
+/// `true` si l'adresse du site préréglé `id` se règle dans `Settings::site_urls` : tous sauf
+/// l'extranet et Hyperplanning, qui ont leurs propres réglages.
+pub fn uses_site_urls(id: &str) -> bool {
+    preset_site(id).is_some() && id != EXTRANET_SITE && id != HYPERPLANNING_SITE
+}
+
+/// Icônes proposées pour un site ajouté : noms d'icônes Lucide (miroir de `SITE_ICONS` dans
+/// `src/lib/components/portal/sites.ts`).
+pub const SITE_ICONS: [&str; 20] = [
+    "globe",
+    "link",
+    "star",
+    "book-open",
+    "graduation-cap",
+    "school",
+    "library",
+    "newspaper",
+    "file-text",
+    "folder",
+    "calendar",
+    "mail",
+    "message-square",
+    "users",
+    "video",
+    "briefcase",
+    "building",
+    "code",
+    "cloud",
+    "headset",
+];
+/// Icône par défaut d'un site ajouté (et de celui dont l'icône est inconnue).
+pub const DEFAULT_SITE_ICON: &str = "globe";
+/// Nombre maximal de sites ajoutés.
+pub const MAX_CUSTOM_SITES: usize = 20;
+/// Longueur maximale du nom d'un site ajouté (caractères).
+pub const MAX_SITE_NAME_CHARS: usize = 40;
+
+/// Site ajouté par l'utilisateur (bouton « + » de la barre latérale ou Paramètres → Sites).
+/// Validé par `settings::normalize` : nom de 1 à [`MAX_SITE_NAME_CHARS`] caractères, adresse
+/// `https://`, icône de [`SITE_ICONS`].
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CustomSite {
+    /// `custom-<identifiant aléatoire>` (voir [`is_custom_site_id`]).
+    pub id: String,
+    pub name: String,
+    /// Page d'accueil du site.
+    pub url: String,
+    /// Nom d'icône Lucide, parmi [`SITE_ICONS`].
+    pub icon: String,
 }
 
 /// Zone occupée par un site intégré, en pixels logiques (CSS) depuis le coin haut gauche de
@@ -281,7 +467,7 @@ pub struct PortalBounds {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PortalPageLoad {
-    pub kind: PortalKind,
+    pub site: SiteId,
     pub url: String,
     /// `true` au début du chargement, `false` à la fin.
     pub loading: bool,
@@ -351,15 +537,20 @@ pub enum Density {
 }
 
 /// Rubriques principales de la barre latérale, dans l'ordre par défaut (miroir de `MAIN_NAV`
-/// dans `src/lib/components/layout/nav.ts`). Paramètres n'en fait pas partie : il reste
-/// toujours visible, en bas de la barre.
-pub const MAIN_NAV_ROUTES: [&str; 6] = [
+/// dans `src/lib/components/layout/nav.ts`), dont les sites préréglés ([`PRESET_SITES`]). Les
+/// sites ajoutés ([`CustomSite`], rubrique [`custom_site_route`]) viennent après. Paramètres
+/// n'en fait pas partie : il reste toujours visible, en bas de la barre.
+pub const MAIN_NAV_ROUTES: [&str; 10] = [
     "/",
     "/courses",
     "/assignments",
     "/calendar",
     "/grades",
     "/extranet",
+    "/site/mail",
+    "/site/teams",
+    "/site/onedrive",
+    "/site/support",
 ];
 /// Rubrique Paramètres (ne peut pas être masquée).
 pub const SETTINGS_ROUTE: &str = "/settings";
@@ -393,7 +584,8 @@ pub struct Settings {
     pub text_size: TextSize,
     #[serde(deserialize_with = "unknown_as_default")]
     pub density: Density,
-    /// Ordre des rubriques principales de la barre latérale (routes de [`MAIN_NAV_ROUTES`]).
+    /// Ordre des rubriques principales de la barre latérale (routes de [`MAIN_NAV_ROUTES`] et
+    /// des sites ajoutés).
     pub sidebar_order: Vec<String>,
     /// Rubriques principales masquées dans la barre latérale (au moins une reste visible).
     pub hidden_nav_items: Vec<String>,
@@ -413,6 +605,15 @@ pub struct Settings {
     /// Adresse de la page Hyperplanning des notes (`http(s)://…`, paramètres compris) ;
     /// `null` tant que l'utilisateur ne l'a pas renseignée.
     pub hyperplanning_url: Option<String>,
+    /// Adresses choisies pour les sites préréglés Messagerie, Teams, OneDrive et Support, par
+    /// identifiant (voir [`uses_site_urls`]) ; absente = adresse par défaut du site (Support n'en
+    /// a pas : sa page demande de la coller).
+    #[serde(deserialize_with = "unknown_as_default")]
+    pub site_urls: BTreeMap<String, String>,
+    /// Sites ajoutés par l'utilisateur, au plus [`MAX_CUSTOM_SITES`]. Une entrée illisible est
+    /// ignorée au chargement au lieu de faire perdre tous les réglages.
+    #[serde(deserialize_with = "readable_entries")]
+    pub custom_sites: Vec<CustomSite>,
     pub notifications_enabled: bool,
     /// Intervalle de synchronisation en arrière-plan, en minutes (5 à 1440).
     pub sync_interval_minutes: u32,
@@ -437,8 +638,10 @@ impl Default for Settings {
             close_to_tray: true,
             global_shortcut: Some(DEFAULT_GLOBAL_SHORTCUT.to_owned()),
             moodle_base_url: "https://moodle.learn.ynov.com".to_owned(),
-            extranet_base_url: "https://extranet.ynov.com".to_owned(),
+            extranet_base_url: DEFAULT_EXTRANET_URL.to_owned(),
             hyperplanning_url: None,
+            site_urls: BTreeMap::new(),
+            custom_sites: Vec::new(),
             notifications_enabled: true,
             sync_interval_minutes: 30,
             download_dir: None,
@@ -456,6 +659,22 @@ where
 {
     let value = serde_json::Value::deserialize(deserializer)?;
     Ok(T::deserialize(value).unwrap_or_default())
+}
+
+/// Lit une liste en ignorant les entrées illisibles (et une valeur qui n'est pas une liste).
+fn readable_entries<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::de::DeserializeOwned,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    let serde_json::Value::Array(entries) = value else {
+        return Ok(Vec::new());
+    };
+    Ok(entries
+        .into_iter()
+        .filter_map(|entry| T::deserialize(entry).ok())
+        .collect())
 }
 
 /// État d'une synchronisation.
@@ -526,10 +745,6 @@ mod tests {
     #[test]
     fn enums_use_camel_case() {
         assert_eq!(serde_json::to_value(EventSource::Ical).unwrap(), "ical");
-        assert_eq!(
-            serde_json::to_value(PortalKind::Hyperplanning).unwrap(),
-            "hyperplanning"
-        );
         assert_eq!(serde_json::to_value(SyncState::Running).unwrap(), "running");
         assert_eq!(serde_json::to_value(Theme::System).unwrap(), "system");
         assert_eq!(
@@ -670,16 +885,177 @@ mod tests {
             serde_json::from_str(r#"{"x":240,"y":96.5,"width":960,"height":640}"#).unwrap();
         assert_eq!(bounds.y, 96.5);
         let load = PortalPageLoad {
-            kind: PortalKind::Extranet,
+            site: SiteId::parse(EXTRANET_SITE).unwrap(),
             url: "https://extranet.ynov.com/".into(),
             loading: true,
         };
         assert_eq!(
             serde_json::to_value(load).unwrap(),
             serde_json::json!({
-                "kind": "extranet",
+                "site": "extranet",
                 "url": "https://extranet.ynov.com/",
                 "loading": true
+            })
+        );
+    }
+
+    #[test]
+    fn site_ids_are_lowercase_ascii_digits_and_dashes() {
+        for valid in [
+            "extranet",
+            "hyperplanning",
+            "mail",
+            "onedrive",
+            "custom-k3x9q2",
+            "custom-0",
+            "a",
+        ] {
+            assert_eq!(
+                SiteId::parse(valid).map(String::from).as_deref(),
+                Some(valid)
+            );
+        }
+        let too_long = "a".repeat(MAX_SITE_ID_LEN + 1);
+        for invalid in [
+            "",
+            "Extranet",
+            "custom_1",
+            "custom 1",
+            "portal/extranet",
+            "../x",
+            "é",
+            "custom-ü",
+            too_long.as_str(),
+        ] {
+            assert_eq!(SiteId::parse(invalid), None, "{invalid:?}");
+        }
+        assert!(SiteId::parse(&"a".repeat(MAX_SITE_ID_LEN)).is_some());
+
+        // Désérialisation (commandes, événements) : même validation.
+        let site: SiteId = serde_json::from_str(r#""teams""#).unwrap();
+        assert_eq!(site.as_str(), "teams");
+        assert_eq!(serde_json::to_value(&site).unwrap(), "teams");
+        assert!(serde_json::from_str::<SiteId>(r#""Teams!""#).is_err());
+    }
+
+    #[test]
+    fn custom_site_ids_need_the_prefix_and_a_suffix() {
+        assert!(is_custom_site_id("custom-k3x9q2"));
+        assert!(!is_custom_site_id("custom-"));
+        assert!(!is_custom_site_id("custom"));
+        assert!(!is_custom_site_id("mail"));
+        assert!(!is_custom_site_id("custom-K3X"));
+        assert_eq!(custom_site_route("custom-k3x9q2"), "/site/custom-k3x9q2");
+    }
+
+    #[test]
+    fn presets_are_in_the_sidebar_with_valid_ids_and_https_defaults() {
+        let ids: Vec<&str> = PRESET_SITES.iter().map(|preset| preset.id).collect();
+        assert_eq!(
+            ids,
+            [
+                "extranet",
+                "hyperplanning",
+                "mail",
+                "teams",
+                "onedrive",
+                "support"
+            ]
+        );
+        for preset in PRESET_SITES {
+            assert!(is_valid_site_id(preset.id), "{}", preset.id);
+            assert!(!is_custom_site_id(preset.id), "{}", preset.id);
+            assert!(MAIN_NAV_ROUTES.contains(&preset.route), "{}", preset.route);
+            if let Some(url) = preset.default_url {
+                assert!(url.starts_with("https://"), "{url}");
+            }
+        }
+        assert_eq!(
+            preset_site("support").and_then(|preset| preset.default_url),
+            None
+        );
+        assert!(uses_site_urls("mail") && uses_site_urls("support"));
+        assert!(!uses_site_urls(EXTRANET_SITE) && !uses_site_urls(HYPERPLANNING_SITE));
+        assert!(!uses_site_urls("custom-k3x9q2"));
+        assert!(SITE_ICONS.contains(&DEFAULT_SITE_ICON));
+    }
+
+    #[test]
+    fn settings_saved_before_custom_sites_load_with_no_custom_site() {
+        // Réglages enregistrés par la version 0.2.0 (barre latérale personnalisée).
+        let saved = r#"{
+            "theme": "dark",
+            "sidebarOrder": ["/extranet", "/", "/grades", "/courses", "/assignments", "/calendar"],
+            "hiddenNavItems": ["/calendar"],
+            "startPage": "/extranet",
+            "globalShortcut": "Ctrl+Alt+Y",
+            "extranetBaseUrl": "https://extranet.example.com",
+            "hyperplanningUrl": "https://hp.example.com/hp/etudiant?id=1"
+        }"#;
+        let settings: Settings = serde_json::from_str(saved).unwrap();
+        assert_eq!(settings.extranet_base_url, "https://extranet.example.com");
+        assert_eq!(
+            settings.hyperplanning_url.as_deref(),
+            Some("https://hp.example.com/hp/etudiant?id=1")
+        );
+        assert_eq!(settings.sidebar_order[0], "/extranet");
+        assert_eq!(settings.hidden_nav_items, ["/calendar"]);
+        assert_eq!(settings.start_page, "/extranet");
+        assert!(settings.site_urls.is_empty());
+        assert!(settings.custom_sites.is_empty());
+
+        let json = serde_json::to_value(&settings).unwrap();
+        assert_eq!(json["siteUrls"], serde_json::json!({}));
+        assert_eq!(json["customSites"], serde_json::json!([]));
+    }
+
+    #[test]
+    fn unreadable_custom_sites_are_skipped_without_losing_the_settings() {
+        let saved = r#"{
+            "theme": "dark",
+            "siteUrls": {"mail": "https://outlook.office.com/mail/inbox"},
+            "customSites": [
+                {"id": "custom-a1", "name": "Wiki", "url": "https://wiki.example.com", "icon": "book-open"},
+                42,
+                {"id": "custom-b2", "name": ["pas", "un", "nom"]},
+                {"id": "custom-c3", "name": "Sans icône", "url": "https://c.example.com"}
+            ]
+        }"#;
+        let settings: Settings = serde_json::from_str(saved).unwrap();
+        assert_eq!(settings.theme, Theme::Dark);
+        assert_eq!(
+            settings.site_urls.get("mail").map(String::as_str),
+            Some("https://outlook.office.com/mail/inbox")
+        );
+        assert_eq!(
+            settings
+                .custom_sites
+                .iter()
+                .map(|site| site.id.as_str())
+                .collect::<Vec<_>>(),
+            ["custom-a1", "custom-c3"]
+        );
+        assert_eq!(settings.custom_sites[1].icon, "");
+
+        // Valeurs d'un autre type : listes vides plutôt qu'une erreur.
+        let odd: Settings =
+            serde_json::from_str(r#"{"siteUrls": [1, 2], "customSites": {"a": 1}}"#).unwrap();
+        assert!(odd.site_urls.is_empty());
+        assert!(odd.custom_sites.is_empty());
+
+        let site = CustomSite {
+            id: "custom-a1".into(),
+            name: "Wiki".into(),
+            url: "https://wiki.example.com/".into(),
+            icon: "book-open".into(),
+        };
+        assert_eq!(
+            serde_json::to_value(&site).unwrap(),
+            serde_json::json!({
+                "id": "custom-a1",
+                "name": "Wiki",
+                "url": "https://wiki.example.com/",
+                "icon": "book-open"
             })
         );
     }

@@ -1,8 +1,9 @@
 //! Remplissage automatique de la connexion YNOV (CAS `sso.ynov.com`) dans les sites intégrés.
 //!
-//! Quand l'extranet ou Hyperplanning renvoie vers la page de connexion YNOV, Ynov Desk saisit
-//! l'adresse e-mail puis le mot de passe enregistrés dans **Paramètres → Compte YNOV** et
-//! valide chaque étape (« Continuer »).
+//! Quand un site intégré (extranet, Hyperplanning, messagerie, site ajouté…) renvoie vers la
+//! page de connexion YNOV, Ynov Desk saisit l'adresse e-mail puis le mot de passe enregistrés
+//! dans **Paramètres → Compte YNOV** et valide chaque étape (« Continuer »). Chaque site suit sa
+//! propre connexion ([`SsoFlows`], par identifiant de site).
 //!
 //! Sécurité :
 //! - les identifiants vivent dans le coffre de secrets ([`SECRET_KEY`]) : jamais en base, dans
@@ -30,7 +31,7 @@ use url::Url;
 
 use super::PortalState;
 use crate::error::{AppError, AppResult};
-use crate::models::{PortalKind, YnovSsoStatus};
+use crate::models::{SiteId, YnovSsoStatus};
 use crate::secrets;
 
 /// Clé des identifiants YNOV dans le coffre de secrets (JSON [`SsoCredentials`]).
@@ -174,9 +175,9 @@ pub struct Plan {
 }
 
 /// Remplissage autorisé pour une page de connexion chargée.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ticket {
-    pub kind: PortalKind,
+    pub site: SiteId,
     flow: u64,
     page: u64,
     pub plan: Plan,
@@ -226,24 +227,29 @@ struct Flow {
 /// État des connexions YNOV de chaque site, dans [`PortalState`].
 #[derive(Debug, Default)]
 pub struct SsoFlows {
-    flows: HashMap<PortalKind, Flow>,
+    flows: HashMap<SiteId, Flow>,
 }
 
 impl SsoFlows {
     /// Début du chargement d'une page : le remplissage de la page précédente s'arrête.
-    pub fn page_started(&mut self, kind: PortalKind) {
-        self.flows.entry(kind).or_default().page += 1;
+    pub fn page_started(&mut self, site: &SiteId) {
+        self.flows.entry(site.clone()).or_default().page += 1;
+    }
+
+    /// Oublie la connexion d'un site supprimé : un remplissage en attente s'arrête.
+    pub fn forget(&mut self, site: &SiteId) {
+        self.flows.remove(site);
+    }
+
+    #[cfg(test)]
+    pub fn has_flow(&self, site: &SiteId) -> bool {
+        self.flows.contains_key(site)
     }
 
     /// Fin du chargement d'une page. Hors de la page de connexion, la connexion en cours est
     /// terminée ; sur la page de connexion, renvoie ce que le script peut y faire.
-    pub fn page_finished(
-        &mut self,
-        kind: PortalKind,
-        on_sso: bool,
-        now: Instant,
-    ) -> Option<Ticket> {
-        let flow = self.flows.entry(kind).or_default();
+    pub fn page_finished(&mut self, site: &SiteId, on_sso: bool, now: Instant) -> Option<Ticket> {
+        let flow = self.flows.entry(site.clone()).or_default();
         flow.page += 1;
         if !on_sso {
             if flow.on_sso {
@@ -260,7 +266,7 @@ impl SsoFlows {
             None => true,
         };
         Some(Ticket {
-            kind,
+            site: site.clone(),
             flow: flow.id,
             page: flow.page,
             plan: Plan {
@@ -273,7 +279,7 @@ impl SsoFlows {
     /// `true` tant que la page du ticket est toujours affichée.
     pub fn is_current(&self, ticket: &Ticket) -> bool {
         self.flows
-            .get(&ticket.kind)
+            .get(&ticket.site)
             .is_some_and(|flow| flow.page == ticket.page)
     }
 
@@ -281,7 +287,7 @@ impl SsoFlows {
     /// ticket autorisait est compté comme validé : mieux vaut laisser l'utilisateur saisir
     /// que risquer un second envoi.
     pub fn record(&mut self, ticket: &Ticket, result: Option<ScriptResult>, now: Instant) {
-        let Some(flow) = self.flows.get_mut(&ticket.kind) else {
+        let Some(flow) = self.flows.get_mut(&ticket.site) else {
             return;
         };
         if flow.id != ticket.flow {
@@ -417,7 +423,7 @@ pub fn fill_script(credentials: &SsoCredentials, plan: Plan) -> AppResult<String
 pub fn on_page_load<R: Runtime>(
     app: &AppHandle<R>,
     webview: Webview<R>,
-    kind: PortalKind,
+    site: &SiteId,
     event: PageLoadEvent,
     url: &Url,
 ) {
@@ -426,13 +432,13 @@ pub fn on_page_load<R: Runtime>(
     };
     let ticket = match event {
         PageLoadEvent::Started => {
-            state.sso().page_started(kind);
+            state.sso().page_started(site);
             return;
         }
         PageLoadEvent::Finished => {
             state
                 .sso()
-                .page_finished(kind, is_sso_page(url), Instant::now())
+                .page_finished(site, is_sso_page(url), Instant::now())
         }
     };
     if let Some(ticket) = ticket {
@@ -442,23 +448,23 @@ pub fn on_page_load<R: Runtime>(
 }
 
 async fn autofill<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, ticket: Ticket) {
-    let kind = ticket.kind;
+    let site = ticket.site.clone();
     let credentials = match tauri::async_runtime::spawn_blocking(load).await {
         Ok(Ok(Some(credentials))) => credentials,
         Ok(Ok(None)) => return,
         Ok(Err(err)) => {
-            log::warn!("site intégré {kind:?} : identifiants YNOV illisibles : {err}");
+            log::warn!("site intégré {site} : identifiants YNOV illisibles : {err}");
             return;
         }
         Err(err) => {
-            log::warn!("site intégré {kind:?} : lecture des identifiants YNOV impossible : {err}");
+            log::warn!("site intégré {site} : lecture des identifiants YNOV impossible : {err}");
             return;
         }
     };
     let script = match fill_script(&credentials, ticket.plan) {
         Ok(script) => script,
         Err(err) => {
-            log::warn!("site intégré {kind:?} : script de connexion impossible : {err}");
+            log::warn!("site intégré {site} : script de connexion impossible : {err}");
             return;
         }
     };
@@ -473,11 +479,11 @@ async fn autofill<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, ticket: Ti
         let result = run_script(&webview, &script).await;
         if result != Some(ScriptResult::Wait) {
             state.sso().record(&ticket, result, Instant::now());
-            log::info!("site intégré {kind:?} : connexion YNOV automatique : {result:?}");
+            log::info!("site intégré {site} : connexion YNOV automatique : {result:?}");
             return;
         }
         if started.elapsed() + POLL_INTERVAL > POLL_BUDGET {
-            log::debug!("site intégré {kind:?} : champs de connexion YNOV introuvables");
+            log::debug!("site intégré {site} : champs de connexion YNOV introuvables");
             return;
         }
         tokio::time::sleep(POLL_INTERVAL).await;
@@ -502,6 +508,10 @@ async fn run_script<R: Runtime>(webview: &Webview<R>, script: &str) -> Option<Sc
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn site_id(id: &str) -> SiteId {
+        SiteId::parse(id).unwrap()
+    }
 
     fn url(raw: &str) -> Url {
         Url::parse(raw).unwrap()
@@ -613,22 +623,22 @@ mod tests {
 
     #[test]
     fn each_step_is_submitted_once_per_flow() {
-        let kind = PortalKind::Extranet;
+        let site = &site_id("extranet");
         let mut flows = SsoFlows::default();
         let now = Instant::now();
 
         // Page d'accueil puis page de l'adresse e-mail.
-        assert_eq!(flows.page_finished(kind, false, now), None);
-        flows.page_started(kind);
-        let email_page = flows.page_finished(kind, true, now).unwrap();
+        assert_eq!(flows.page_finished(site, false, now), None);
+        flows.page_started(site);
+        let email_page = flows.page_finished(site, true, now).unwrap();
         assert_eq!(email_page.plan, ALL_STEPS);
         assert!(flows.is_current(&email_page));
         flows.record(&email_page, Some(ScriptResult::EmailSubmitted), now);
 
         // Page du mot de passe : seul le mot de passe peut encore être validé.
-        flows.page_started(kind);
+        flows.page_started(site);
         assert!(!flows.is_current(&email_page));
-        let password_page = flows.page_finished(kind, true, now).unwrap();
+        let password_page = flows.page_finished(site, true, now).unwrap();
         assert_eq!(
             password_page.plan,
             Plan {
@@ -639,8 +649,8 @@ mod tests {
         flows.record(&password_page, Some(ScriptResult::PasswordSubmitted), now);
 
         // Mot de passe refusé : la page revient, rien n'est validé (l'utilisateur saisit).
-        flows.page_started(kind);
-        let again = flows.page_finished(kind, true, now).unwrap();
+        flows.page_started(site);
+        let again = flows.page_finished(site, true, now).unwrap();
         assert_eq!(
             again.plan,
             Plan {
@@ -651,21 +661,21 @@ mod tests {
 
         // L'autre site a sa propre connexion.
         let other = flows
-            .page_finished(PortalKind::Hyperplanning, true, now)
+            .page_finished(&site_id("hyperplanning"), true, now)
             .unwrap();
         assert_eq!(other.plan, ALL_STEPS);
     }
 
     #[test]
     fn leaving_the_sso_host_starts_a_new_flow_after_the_cooldown() {
-        let kind = PortalKind::Hyperplanning;
+        let site = &site_id("hyperplanning");
         let mut flows = SsoFlows::default();
         let start = Instant::now();
 
-        let login = flows.page_finished(kind, true, start).unwrap();
+        let login = flows.page_finished(site, true, start).unwrap();
         flows.record(&login, Some(ScriptResult::LoginSubmitted), start);
         assert_eq!(
-            flows.page_finished(kind, true, start).unwrap().plan,
+            flows.page_finished(site, true, start).unwrap().plan,
             Plan {
                 submit_email: false,
                 submit_password: false
@@ -673,7 +683,7 @@ mod tests {
         );
 
         // Connecté : le site quitte la page de connexion.
-        assert_eq!(flows.page_finished(kind, false, start), None);
+        assert_eq!(flows.page_finished(site, false, start), None);
         // Un résultat tardif de l'ancienne connexion est ignoré.
         flows.record(&login, Some(ScriptResult::EmailSubmitted), start);
 
@@ -681,38 +691,38 @@ mod tests {
         // passe (filet contre une boucle de redirections).
         let soon = start + Duration::from_secs(5);
         assert_eq!(
-            flows.page_finished(kind, true, soon).unwrap().plan,
+            flows.page_finished(site, true, soon).unwrap().plan,
             Plan {
                 submit_email: true,
                 submit_password: false
             }
         );
-        flows.page_finished(kind, false, soon);
+        flows.page_finished(site, false, soon);
 
         // Plus tard (session expirée) : nouvelle connexion complète.
         let later = start + PASSWORD_COOLDOWN;
         assert_eq!(
-            flows.page_finished(kind, true, later).unwrap().plan,
+            flows.page_finished(site, true, later).unwrap().plan,
             ALL_STEPS
         );
     }
 
     #[test]
     fn errors_and_missing_answers_stop_the_flow_safely() {
-        let kind = PortalKind::Extranet;
+        let site = &site_id("extranet");
         let mut flows = SsoFlows::default();
         let now = Instant::now();
 
         // Erreur du CAS : rien n'est compté, la page suivante peut encore être remplie.
-        let page = flows.page_finished(kind, true, now).unwrap();
+        let page = flows.page_finished(site, true, now).unwrap();
         flows.record(&page, Some(ScriptResult::Stopped), now);
-        let page = flows.page_finished(kind, true, now).unwrap();
+        let page = flows.page_finished(site, true, now).unwrap();
         assert_eq!(page.plan, ALL_STEPS);
 
         // Script sans réponse : tout ce qui était autorisé est compté comme envoyé.
         flows.record(&page, None, now);
         assert_eq!(
-            flows.page_finished(kind, true, now).unwrap().plan,
+            flows.page_finished(site, true, now).unwrap().plan,
             Plan {
                 submit_email: false,
                 submit_password: false

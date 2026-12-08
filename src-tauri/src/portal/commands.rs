@@ -1,53 +1,63 @@
-//! Commandes des sites intégrés (extranet, Hyperplanning). Voir `super` pour le
-//! fonctionnement et `src/lib/components/portal/PortalView.svelte` pour l'interface.
+//! Commandes des sites intégrés (extranet, Hyperplanning, Messagerie, Teams, OneDrive, Support,
+//! sites ajoutés). Voir `super` pour le fonctionnement et
+//! `src/lib/components/portal/PortalView.svelte` pour l'interface.
+//!
+//! Les sites sont désignés par leur identifiant (`extranet`, `mail`, `custom-…`), vérifié par
+//! [`super::parse_site`].
 //!
 //! Commandes asynchrones : la création d'une webview depuis le thread principal bloquerait
 //! la fenêtre sous Windows.
 
 use tauri::AppHandle;
 
-use super::sso;
+use super::{parse_site, sso};
 use crate::error::AppResult;
-use crate::models::{PortalBounds, PortalKind, YnovSsoStatus};
+use crate::models::{PortalBounds, YnovSsoStatus};
 
 /// Affiche le site dans `bounds` (pixels logiques), en le créant au premier appel.
 #[tauri::command]
-pub async fn portal_show(app: AppHandle, kind: PortalKind, bounds: PortalBounds) -> AppResult<()> {
-    super::show(&app, kind, bounds).await
+pub async fn portal_show(app: AppHandle, site: String, bounds: PortalBounds) -> AppResult<()> {
+    super::show(&app, &parse_site(&site)?, bounds).await
 }
 
 /// Déplace ou redimensionne le site affiché.
 #[tauri::command]
 pub async fn portal_set_bounds(
     app: AppHandle,
-    kind: PortalKind,
+    site: String,
     bounds: PortalBounds,
 ) -> AppResult<()> {
-    super::set_bounds(&app, kind, bounds).await
+    super::set_bounds(&app, &parse_site(&site)?, bounds).await
 }
 
 /// Masque le site sans le fermer (sa page et sa session sont gardées).
 #[tauri::command]
-pub async fn portal_hide(app: AppHandle, kind: PortalKind) -> AppResult<()> {
-    super::hide(&app, kind).await
+pub async fn portal_hide(app: AppHandle, site: String) -> AppResult<()> {
+    super::hide(&app, &parse_site(&site)?).await
+}
+
+/// Masque tous les sites déjà créés, sans les fermer.
+#[tauri::command]
+pub async fn portal_hide_all(app: AppHandle) -> AppResult<()> {
+    super::hide_all(&app).await
 }
 
 /// Recharge la page affichée.
 #[tauri::command]
-pub async fn portal_reload(app: AppHandle, kind: PortalKind) -> AppResult<()> {
-    super::reload(&app, kind).await
+pub async fn portal_reload(app: AppHandle, site: String) -> AppResult<()> {
+    super::reload(&app, &parse_site(&site)?).await
 }
 
 /// Revient à la page d'accueil du site.
 #[tauri::command]
-pub async fn portal_navigate_home(app: AppHandle, kind: PortalKind) -> AppResult<()> {
-    super::navigate_home(&app, kind).await
+pub async fn portal_navigate_home(app: AppHandle, site: String) -> AppResult<()> {
+    super::navigate_home(&app, &parse_site(&site)?).await
 }
 
 /// Ouvre la page affichée dans le navigateur par défaut.
 #[tauri::command]
-pub async fn portal_open_external(app: AppHandle, kind: PortalKind) -> AppResult<()> {
-    super::open_external(&app, kind).await
+pub async fn portal_open_external(app: AppHandle, site: String) -> AppResult<()> {
+    super::open_external(&app, &parse_site(&site)?).await
 }
 
 /// Compte YNOV enregistré pour la connexion automatique (`sso.ynov.com`) : adresse e-mail

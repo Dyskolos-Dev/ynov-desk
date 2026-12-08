@@ -192,10 +192,11 @@ pub fn run() {
             moodle::commands::list_assignments,
             moodle::commands::list_notifications,
             moodle::commands::list_grades,
-            // Sites intégrés (extranet, Hyperplanning)
+            // Sites intégrés (extranet, Hyperplanning, Messagerie, Teams, OneDrive, Support, sites ajoutés)
             portal::commands::portal_show,
             portal::commands::portal_set_bounds,
             portal::commands::portal_hide,
+            portal::commands::portal_hide_all,
             portal::commands::portal_reload,
             portal::commands::portal_navigate_home,
             portal::commands::portal_open_external,
