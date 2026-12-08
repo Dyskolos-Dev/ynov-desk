@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Prepare une nouvelle version de Ynov Desk.
+  Prepare une nouvelle version de Ynov Desktop.
 
 .DESCRIPTION
   - Met a jour la version dans package.json, src-tauri/Cargo.toml,

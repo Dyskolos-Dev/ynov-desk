@@ -45,7 +45,7 @@ pub struct Session {
 pub struct AuthState {
     pub moodle: Option<Session>,
     /// Toujours `null` : l'extranet s'affiche dans l'application (voir `crate::portal`) et sa
-    /// connexion se fait sur le site lui-même, sans session gérée par Ynov Desk.
+    /// connexion se fait sur le site lui-même, sans session gérée par Ynov Desktop.
     pub extranet: Option<Session>,
 }
 

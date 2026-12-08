@@ -1,4 +1,4 @@
-// Bibliothèque de composants d'interface de Ynov Desk.
+// Bibliothèque de composants d'interface de Ynov Desktop.
 // Couleurs et rayons : jetons de design définis dans src/app.css.
 export { default as Badge } from './Badge.svelte';
 export { default as Button } from './Button.svelte';

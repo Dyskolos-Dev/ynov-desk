@@ -17,7 +17,7 @@ import type { SiteId } from '#lib/api/types.js';
 import { subscribe } from '#lib/utils/events.js';
 
 class PortalStore {
-	/** Site dont la page Ynov Desk est ouverte (`PortalView` monté), sinon `null`. */
+	/** Site dont la page Ynov Desktop est ouverte (`PortalView` monté), sinon `null`. */
 	mounted = $state<SiteId | null>(null);
 	/** Page en cours de chargement, par site (événement `portal-page-load`). */
 	loading = $state<Record<SiteId, boolean>>({});

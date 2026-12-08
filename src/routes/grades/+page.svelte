@@ -86,7 +86,7 @@
 </script>
 
 <svelte:head>
-	<title>Notes · Ynov Desk</title>
+	<title>Notes · Ynov Desktop</title>
 </svelte:head>
 
 {#snippet heading()}
@@ -124,7 +124,7 @@
 					<EmptyState
 						icon={GraduationCap}
 						title="Ajoutez votre page Hyperplanning"
-						description="Vos notes se consultent sur Hyperplanning : collez ici l'adresse de la page où vous les voyez d'habitude (copiez-la depuis la barre d'adresse de votre navigateur). Elle s'affichera dans Ynov Desk et votre connexion sera gardée."
+						description="Vos notes se consultent sur Hyperplanning : collez ici l'adresse de la page où vous les voyez d'habitude (copiez-la depuis la barre d'adresse de votre navigateur). Elle s'affichera dans Ynov Desktop et votre connexion sera gardée."
 					>
 						{#snippet action()}
 							<form class="w-full max-w-md space-y-3 text-left" onsubmit={saveUrl}>

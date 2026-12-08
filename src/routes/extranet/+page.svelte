@@ -8,7 +8,7 @@
 -->
 
 <svelte:head>
-	<title>Extranet · Ynov Desk</title>
+	<title>Extranet · Ynov Desktop</title>
 </svelte:head>
 
 <PortalView site="extranet" name="l'extranet">

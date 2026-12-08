@@ -1,7 +1,7 @@
 //! Remplissage automatique de la connexion YNOV (CAS `sso.ynov.com`) dans les sites intégrés.
 //!
 //! Quand un site intégré (extranet, Hyperplanning, messagerie, site ajouté…) renvoie vers la
-//! page de connexion YNOV, Ynov Desk saisit l'adresse e-mail puis le mot de passe enregistrés
+//! page de connexion YNOV, Ynov Desktop saisit l'adresse e-mail puis le mot de passe enregistrés
 //! dans **Paramètres → Compte YNOV** et valide chaque étape (« Continuer »). Chaque site suit sa
 //! propre connexion ([`SsoFlows`], par identifiant de site).
 //!

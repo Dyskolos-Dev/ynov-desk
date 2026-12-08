@@ -1,5 +1,5 @@
 //! Où ouvrir une page qu'un site intégré demande dans une nouvelle fenêtre (`target="_blank"`,
-//! `window.open`). Ynov Desk n'ouvre jamais de fenêtre supplémentaire : la page s'affiche dans
+//! `window.open`). Ynov Desktop n'ouvre jamais de fenêtre supplémentaire : la page s'affiche dans
 //! la même webview si elle fait partie du site (la session y est), sinon dans le navigateur.
 
 use std::net::IpAddr;

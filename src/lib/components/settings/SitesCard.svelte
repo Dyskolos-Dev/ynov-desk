@@ -54,7 +54,7 @@
 
 <Card
 	title="Sites"
-	description="Sites affichés dans Ynov Desk, chacun avec sa rubrique dans la barre latérale. Ils partagent la même connexion Microsoft, gardée d'un lancement à l'autre."
+	description="Sites affichés dans Ynov Desktop, chacun avec sa rubrique dans la barre latérale. Ils partagent la même connexion Microsoft, gardée d'un lancement à l'autre."
 >
 	{#snippet actions()}
 		<Button

@@ -25,7 +25,7 @@
 //!   paramètres, l'adresse e-mail et le mot de passe y sont saisis automatiquement, quel que soit
 //!   le site qui y mène ([`sso`]).
 //!
-//! Les pages des sites sont distantes : elles n'ont accès à aucune commande de Ynov Desk (les
+//! Les pages des sites sont distantes : elles n'ont accès à aucune commande de Ynov Desktop (les
 //! capacités de `capabilities/default.json` ne s'appliquent qu'aux pages de l'application).
 //!
 //! Attention : dès qu'un site est affiché, `get_webview_window("main")` renvoie `None` (la

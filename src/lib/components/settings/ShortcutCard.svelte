@@ -15,7 +15,7 @@
 	} from './shortcut.js';
 
 	/**
-	 * Paramètres → Raccourci clavier : combinaison globale qui affiche Ynov Desk (même réduit dans
+	 * Paramètres → Raccourci clavier : combinaison globale qui affiche Ynov Desktop (même réduit dans
 	 * la zone de notification) ou le masque s'il est déjà au premier plan. Le changement est
 	 * enregistré et appliqué aussitôt ; si Windows refuse la combinaison (déjà prise par une autre
 	 * application), elle est gardée mais signalée « non enregistrée ».
@@ -103,12 +103,12 @@
 
 <Card
 	title="Raccourci clavier"
-	description="Depuis n'importe quelle application, affiche Ynov Desk (même réduit dans la zone de notification) ou le masque s'il est déjà au premier plan."
+	description="Depuis n'importe quelle application, affiche Ynov Desktop (même réduit dans la zone de notification) ou le masque s'il est déjà au premier plan."
 >
 	<div class="space-y-5">
 		<Switch
 			label="Activer le raccourci clavier global"
-			description="Désactivé, Ynov Desk ne réserve aucune combinaison de touches."
+			description="Désactivé, Ynov Desktop ne réserve aucune combinaison de touches."
 			checked={enabled}
 			disabled={settings.saving}
 			onchange={toggle}

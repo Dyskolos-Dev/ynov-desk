@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * Jetons de design de Ynov Desk.
+ * Jetons de design de Ynov Desktop.
  *
  * Les couleurs sont des variables CSS qui changent avec la classe `.dark` sur <html>
  * (posée par src/lib/theme.ts selon le réglage Système / Clair / Sombre).

@@ -1,4 +1,4 @@
-# Ynov Desk
+# Ynov Desktop
 
 Application de bureau Windows qui réunit au même endroit les outils d'un étudiant YNOV :
 
@@ -40,7 +40,7 @@ Les sites ne sont pas lus par l'application : ils s'affichent tels quels dans la
 - Tous les sites partagent un dossier de données WebView2 persistant (`%LOCALAPPDATA%\com.ynovdesk.app\extranet-webview`) : la connexion est gardée d'un lancement à l'autre.
 - Les liens qui demandent une nouvelle fenêtre s'ouvrent dans la même webview (même site, connexion Microsoft) ou dans le navigateur par défaut ; aucune autre fenêtre n'est créée.
 - La webview passe au-dessus du HTML : les fenêtres modales (dont la recherche Ctrl+K) masquent le site tant qu'elles sont ouvertes (`portal.cover()`), et les notifications se rangent au-dessus de la barre latérale.
-- Les pages des sites sont distantes : elles n'ont accès à aucune commande de l'application. Quand le focus est dans un site, le clavier va au site (les raccourcis Ctrl+K, Ctrl+1…N reviennent après un clic dans Ynov Desk).
+- Les pages des sites sont distantes : elles n'ont accès à aucune commande de l'application. Quand le focus est dans un site, le clavier va au site (les raccourcis Ctrl+K, Ctrl+1…N reviennent après un clic dans Ynov Desktop).
 - Connexion YNOV automatique : si un compte est enregistré dans **Paramètres → Compte YNOV** (Gestionnaire d'identification Windows, clé `ynov.sso`), la page de connexion `https://sso.ynov.com` est remplie et validée (adresse e-mail puis mot de passe), une seule fois par connexion, quel que soit le site qui y mène ; les identifiants ne sont injectés sur aucun autre hôte (`portal/sso.rs`).
 - Une fois un site affiché, la fenêtre principale a plusieurs webviews : côté Rust, `app.get_webview_window("main")` renvoie alors `None`, utiliser `app.get_window("main")`.
 

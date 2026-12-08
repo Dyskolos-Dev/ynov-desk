@@ -1,4 +1,4 @@
-//! Raccourci clavier global : affiche ou masque Ynov Desk depuis n'importe quelle application.
+//! Raccourci clavier global : affiche ou masque Ynov Desktop depuis n'importe quelle application.
 //!
 //! Le raccourci (`Settings::global_shortcut`, `Ctrl+Alt+Y` par défaut, `null` = désactivé) est
 //! enregistré auprès de Windows au démarrage ([`init`]) puis à chaque enregistrement des
@@ -114,7 +114,7 @@ pub fn apply(app: &AppHandle, shortcut: Option<&str>) -> ShortcutStatus {
 
 fn try_apply(app: &AppHandle, shortcut: Option<&str>) -> Result<bool, String> {
     let manager = app.global_shortcut();
-    // Ynov Desk n'enregistre qu'un seul raccourci : on libère l'ancien, quel qu'il soit.
+    // Ynov Desktop n'enregistre qu'un seul raccourci : on libère l'ancien, quel qu'il soit.
     manager
         .unregister_all()
         .map_err(|err| format!("L'ancien raccourci n'a pas pu être libéré : {err}"))?;

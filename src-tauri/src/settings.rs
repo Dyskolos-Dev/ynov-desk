@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::RwLock;
 
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_autostart::ManagerExt;
 use url::Url;
 
@@ -30,6 +30,9 @@ pub const SETTINGS_CHANGED_EVENT: &str = "settings-changed";
 pub const SYNC_INTERVAL_RANGE: std::ops::RangeInclusive<u32> = 5..=1440;
 /// Longueur maximale de l'adresse d'un site intégré (caractères).
 pub const MAX_SITE_URL_CHARS: usize = 2048;
+/// Clé `kv` : nom de l'application (`productName`) pour lequel le démarrage automatique a été
+/// vérifié au lancement (voir [`restore_autostart`]).
+pub const AUTOSTART_NAME_KEY: &str = "autostart-app-name";
 
 /// Réglages courants, partagés dans l'état Tauri.
 pub struct SettingsState {
@@ -317,6 +320,74 @@ fn apply_autostart(app: &AppHandle, enabled: bool) -> AppResult<()> {
         autolaunch.disable()
     };
     result.map_err(|err| AppError::Internal(format!("démarrage automatique : {err}")))
+}
+
+/// Ce que [`restore_autostart`] fait au lancement.
+#[derive(Debug, PartialEq, Eq)]
+enum AutostartCheck {
+    /// Déjà vérifié pour ce nom d'application : rien à faire.
+    Done,
+    /// Réglage désactivé : noter le nom comme vérifié.
+    Record,
+    /// Réglage activé : enregistrer le démarrage automatique, puis noter le nom.
+    Register,
+}
+
+fn autostart_check(
+    launch_at_startup: bool,
+    checked_name: Option<&str>,
+    app_name: &str,
+) -> AutostartCheck {
+    if checked_name == Some(app_name) {
+        AutostartCheck::Done
+    } else if launch_at_startup {
+        AutostartCheck::Register
+    } else {
+        AutostartCheck::Record
+    }
+}
+
+/// Au lancement : réenregistre le démarrage automatique quand `launchAtStartup` est enregistré
+/// à `true` et que l'application a changé de nom depuis la dernière vérification.
+///
+/// L'entrée `HKCU\…\CurrentVersion\Run` de Windows porte le nom de l'application. Quand
+/// « Ynov Desk » devient « Ynov Desktop », l'installateur supprime l'ancienne entrée, qui visait
+/// l'exécutable désinstallé (voir `windows/installer-hooks.nsh`) : l'application crée ici la
+/// sienne au premier lancement. Une seule fois par nom, pour ne pas réactiver à chaque lancement
+/// un démarrage automatique désactivé ensuite dans le Gestionnaire des tâches.
+///
+/// Rien en build de développement : elle partage la base de l'application installée (même
+/// identifiant) et ferait viser `target\debug` au démarrage automatique, puis noterait le nom,
+/// si bien que l'application installée ne se réenregistrerait plus.
+pub fn restore_autostart(app: &AppHandle) {
+    if cfg!(debug_assertions) {
+        return;
+    }
+    let db = app.state::<Db>();
+    let checked_name = match db.kv_get::<String>(AUTOSTART_NAME_KEY) {
+        Ok(checked_name) => checked_name,
+        Err(err) => {
+            log::warn!("lecture de {AUTOSTART_NAME_KEY} impossible : {err}");
+            return;
+        }
+    };
+    let app_name = &app.package_info().name;
+    let launch_at_startup = app.state::<SettingsState>().get().launch_at_startup;
+    match autostart_check(launch_at_startup, checked_name.as_deref(), app_name) {
+        AutostartCheck::Done => return,
+        AutostartCheck::Record => {}
+        AutostartCheck::Register => {
+            // Réessayé au prochain lancement si Windows refuse : le nom n'est pas noté.
+            if let Err(err) = app.autolaunch().enable() {
+                log::warn!("réenregistrement du démarrage automatique impossible : {err}");
+                return;
+            }
+            log::info!("démarrage automatique enregistré pour {app_name}");
+        }
+    }
+    if let Err(err) = db.kv_set(AUTOSTART_NAME_KEY, app_name.as_str()) {
+        log::warn!("écriture de {AUTOSTART_NAME_KEY} impossible : {err}");
+    }
 }
 
 /// Réglages courants. `launchAtStartup` reflète l'état réel du démarrage automatique de Windows.
@@ -835,6 +906,31 @@ mod tests {
                 normalize_urls(&[("mail", url)]).unwrap_err().kind(),
                 "invalidInput",
                 "URL acceptée à tort : {url:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn autostart_is_registered_again_once_under_the_new_app_name() {
+        // Premier lancement de « Ynov Desktop » après « Ynov Desk » (aucun nom noté).
+        assert_eq!(
+            autostart_check(true, None, "Ynov Desktop"),
+            AutostartCheck::Register
+        );
+        assert_eq!(
+            autostart_check(false, None, "Ynov Desktop"),
+            AutostartCheck::Record
+        );
+        assert_eq!(
+            autostart_check(true, Some("Ynov Desk"), "Ynov Desktop"),
+            AutostartCheck::Register
+        );
+        // Lancements suivants : rien, même si le démarrage automatique a été désactivé depuis
+        // dans le Gestionnaire des tâches.
+        for launch_at_startup in [true, false] {
+            assert_eq!(
+                autostart_check(launch_at_startup, Some("Ynov Desktop"), "Ynov Desktop"),
+                AutostartCheck::Done
             );
         }
     }

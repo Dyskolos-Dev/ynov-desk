@@ -15,7 +15,7 @@ import { toast } from './toast.svelte.js';
 const FOCUS_REFRESH_MS = 30_000;
 
 /**
- * Service auquel on se connecte depuis Ynov Desk. L'extranet et Hyperplanning n'en font pas
+ * Service auquel on se connecte depuis Ynov Desktop. L'extranet et Hyperplanning n'en font pas
  * partie : ils s'affichent dans l'application et l'on s'y connecte sur le site lui-même.
  */
 export type LoginService = 'moodle';

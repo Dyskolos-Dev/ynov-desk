@@ -21,7 +21,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version de Ynov Desk
+      label: Version de Ynov Desktop
       description: Visible dans Paramètres.
       placeholder: 0.1.0
     validations:

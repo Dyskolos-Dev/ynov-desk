@@ -20,13 +20,13 @@
 			<Download size={18} class="shrink-0" aria-hidden="true" />
 			<div class="min-w-0 flex-1 text-sm">
 				{#if updates.downloaded}
-					<p class="font-medium">Installation de Ynov Desk {info.version}…</p>
+					<p class="font-medium">Installation de Ynov Desktop {info.version}…</p>
 					<p class="text-[13px] opacity-80">
 						L'application va redémarrer automatiquement.
 					</p>
 				{:else if updates.installing}
 					<p class="font-medium">
-						Téléchargement de Ynov Desk {info.version}
+						Téléchargement de Ynov Desktop {info.version}
 						{updates.progressPercent === null ? '…' : `: ${updates.progressPercent} %`}
 					</p>
 					<ProgressBar
@@ -36,7 +36,7 @@
 					/>
 				{:else}
 					<p>
-						<span class="font-medium">Ynov Desk {info.version} est disponible.</span>
+						<span class="font-medium">Ynov Desktop {info.version} est disponible.</span>
 						L'installation prend quelques secondes puis l'application redémarre.
 					</p>
 				{/if}

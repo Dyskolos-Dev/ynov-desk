@@ -46,7 +46,7 @@
 </script>
 
 <svelte:head>
-	<title>{site?.label ?? 'Site'} · Ynov Desk</title>
+	<title>{site?.label ?? 'Site'} · Ynov Desktop</title>
 </svelte:head>
 
 {#snippet heading()}
@@ -88,7 +88,7 @@
 				<EmptyState
 					icon={preset.icon}
 					title="Ajoutez l'adresse de {preset.name}"
-					description="Collez ici l'adresse de la page (copiez-la depuis la barre d'adresse de votre navigateur). Elle s'affichera dans Ynov Desk et votre connexion sera gardée."
+					description="Collez ici l'adresse de la page (copiez-la depuis la barre d'adresse de votre navigateur). Elle s'affichera dans Ynov Desktop et votre connexion sera gardée."
 				>
 					{#snippet action()}
 						<form class="w-full max-w-md space-y-3 text-left" onsubmit={saveUrl}>

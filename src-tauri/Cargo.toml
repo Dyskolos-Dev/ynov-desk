@@ -1,8 +1,8 @@
 [package]
 name = "ynov-desk"
 version = "0.2.0"
-description = "Ynov Desk : Moodle, extranet YNOV et emploi du temps réunis dans une application de bureau"
-authors = ["Ynov Desk contributors"]
+description = "Ynov Desktop : Moodle, extranet YNOV et emploi du temps réunis dans une application de bureau"
+authors = ["Ynov Desktop contributors"]
 license = "MIT"
 edition = "2021"
 rust-version = "1.92"

@@ -1,6 +1,6 @@
 # Publier une version
 
-Les versions de Ynov Desk sont construites, signées et publiées par GitHub Actions. Les applications installées vérifient ensuite toutes seules la présence d'une nouvelle version et se mettent à jour.
+Les versions de Ynov Desktop sont construites, signées et publiées par GitHub Actions. Les applications installées vérifient ensuite toutes seules la présence d'une nouvelle version et se mettent à jour.
 
 ```text
 scripts/release.ps1 → commit + tag vX.Y.Z → push du tag → workflow « Release »
@@ -92,11 +92,52 @@ Commite cette modification **avant** la première version : une application cons
     - crée la GitHub Release `v0.2.0` avec des notes générées automatiquement ;
     - y attache l'installateur, sa signature `.sig` et `latest.json`.
 
-6. Vérifier la release : l'installateur (`Ynov.Desk_0.2.0_x64-setup.exe` ou similaire), sa signature `.sig` et `latest.json` y figurent, et l'URL `https://github.com/<OWNER>/ynov-desk/releases/latest/download/latest.json` renvoie un JSON dont `version` vaut `0.2.0`.
+6. Vérifier la release : l'installateur (`Ynov.Desktop_0.2.0_x64-setup.exe` ou similaire), sa signature `.sig` et `latest.json` y figurent, et l'URL `https://github.com/<OWNER>/ynov-desk/releases/latest/download/latest.json` renvoie un JSON dont `version` vaut `0.2.0`.
 
 Les applications installées détectent la nouvelle version lors de leur recherche de mises à jour, la téléchargent, vérifient la signature puis l'installent en mode passif (`installMode: passive`).
 
 Les préversions ne sont pas gérées : la release est toujours publiée comme version stable et `latest.json` est servi à tous les utilisateurs.
+
+## Changement de nom « Ynov Desk » → « Ynov Desktop »
+
+Jusqu'à 0.2.0, l'application s'appelait **Ynov Desk**. L'installateur NSIS de Tauri tire du `productName` le dossier d'installation (`%LOCALAPPDATA%\<productName>`), le raccourci du menu Démarrer, l'entrée de **Applications installées** (clé `HKCU\…\Uninstall\<productName>`) et la clé du fabricant (`HKCU\Software\<publisher>\<productName>`) ; le démarrage automatique (`tauri-plugin-autostart`) nomme sa valeur `HKCU\…\CurrentVersion\Run` d'après le `productName` lui aussi. Sans précaution, la mise à jour automatique depuis 0.2.0 (installateur lancé avec `/P /UPDATE /R`) installerait **Ynov Desktop** à côté de **Ynov Desk**.
+
+### Ce qui ne change pas
+
+Les données sont rangées sous des noms qui restent les mêmes :
+
+| Élément                                              | Valeur                                                                 |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| Identifiant (`identifier`)                           | `com.ynovdesk.app`                                                     |
+| Base, réglages, journaux, données WebView2           | `%APPDATA%\com.ynovdesk.app`, `%LOCALAPPDATA%\com.ynovdesk.app`        |
+| Identifiants (Gestionnaire d'identification Windows) | service `com.ynovdesk.app` (`secrets.rs`)                              |
+| Mises à jour                                         | même endpoint (`Dyskolos-Dev/ynov-desk`) et même clé publique `pubkey` |
+| Nom de l'exécutable, crate, clés `localStorage`      | `ynov-desk.exe`, `ynov-desk`, `ynov-desk:*`                            |
+| Schéma de connexion Moodle                           | `ynovdesk://`                                                          |
+
+### Ce que fait l'installateur (`src-tauri/windows/installer-hooks.nsh`)
+
+Déclaré dans `bundle > windows > nsis > installerHooks`. Avant de copier les fichiers (`NSIS_HOOK_PREINSTALL`), si une installation **Ynov Desk** existe pour l'utilisateur courant (clé `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Ynov Desk`) :
+
+1. il lit son dossier (`HKCU\Software\Ynov Desk\Ynov Desk`, sinon `InstallLocation`) et son exécutable (`MainBinaryName`) ;
+2. il ferme cet exécutable s'il tourne encore, avec le même contrôle que pour le nouveau : sans question en mode passif ou silencieux (mise à jour automatique), après accord en mode interactif (Annuler arrête l'installation avant toute suppression) ;
+3. il supprime les raccourcis `Ynov Desk.lnk` du menu Démarrer et du Bureau **s'ils visent cet exécutable**, et retient lesquels existaient ;
+4. il supprime `ynov-desk.exe` et `uninstall.exe` de l'ancien dossier, puis ce dossier **seulement s'il est vide** (un fichier verrouillé l'est au redémarrage) ; rien si l'ancien dossier est aussi le nouveau ;
+5. il supprime les clés `Uninstall\Ynov Desk` et `Software\Ynov Desk\Ynov Desk` (et `Software\Ynov Desk` si elle est vide), ainsi que les valeurs de démarrage automatique `Run\Ynov Desk` et `Explorer\StartupApproved\Run\Ynov Desk`, qui visaient l'exécutable supprimé.
+
+Après la copie (`NSIS_HOOK_POSTINSTALL`), il recrée sous le nom **Ynov Desktop** les raccourcis du menu Démarrer et du Bureau qui existaient (le modèle de Tauri n'en crée aucun en mode `/UPDATE`), avec l'AppUserModelID `com.ynovdesk.app` qui donne leur nom et leur icône aux notifications, et fait viser le nouvel exécutable à l'épingle de la barre des tâches (`…\User Pinned\TaskBar\Ynov Desk.lnk`), sans la renommer : Windows ne laisse pas un programme épingler.
+
+Au premier lancement de **Ynov Desktop** (build de release), si le réglage **Lancer au démarrage de Windows** est activé, l'application crée sa valeur `Run\Ynov Desktop` (`settings::restore_autostart`, une seule fois par nom d'application, pour ne pas réactiver à chaque lancement un démarrage désactivé ensuite dans le Gestionnaire des tâches). L'installateur relance l'application après une mise à jour automatique (`/R`).
+
+### Pourquoi les données ne sont pas supprimées
+
+- L'ancien désinstalleur **n'est pas lancé** : c'est lui qui, case « Supprimer les données de l'application » cochée ou option `/DELETEAPPDATA`, efface `%APPDATA%\com.ynovdesk.app` et `%LOCALAPPDATA%\com.ynovdesk.app`. Il retirerait aussi les épingles et les listes de raccourcis.
+- Le point d'extension ne supprime que deux fichiers nommés (`Delete`, jamais `RMDir /r`), des raccourcis qui visent l'ancien exécutable et des clés de registre propres à l'ancienne installation ; aucun chemin sous `com.ynovdesk.app`, aucun identifiant du Gestionnaire d'identification, rien dans `Documents`.
+- Le dossier de téléchargement des cours garde son ancien nom s'il existe : `Documents\Ynov Desk` reste utilisé ; `Documents\Ynov Desktop` ne sert qu'aux nouvelles installations (`moodle::files::default_download_root`).
+
+### Tester la migration sans toucher à une vraie installation
+
+`YD_LEGACY_NAME` et `YD_LEGACY_PUBLISHER` (ancien nom et ancien fabricant) se redéfinissent avant d'inclure le fichier. Pour un essai local : un fichier `test-hooks.nsh` qui définit `YD_LEGACY_NAME "YD Hook Legacy"` (et `YD_LEGACY_PUBLISHER`) puis inclut `installer-hooks.nsh` ; une fausse installation « YD Hook Legacy » (dossier sous `%LOCALAPPDATA%`, clés `Uninstall` et `Software`, raccourcis, valeur `Run`) ; puis un installateur construit avec un autre nom et un autre identifiant (`pnpm tauri build --debug --bundles nsis --config <fichier>` avec `productName`, `identifier`, `bundle.publisher`, `bundle.createUpdaterArtifacts: false` et `bundle.windows.nsis.installerHooks` vers `test-hooks.nsh`), lancé avec `/P /UPDATE`.
 
 ## Dépannage
 
