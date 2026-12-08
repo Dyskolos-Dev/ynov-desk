@@ -6,6 +6,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
 ### Modifié
 
 - L'application s'appelle désormais Ynov Desktop.

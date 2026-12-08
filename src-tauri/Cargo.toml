@@ -1,6 +1,6 @@
 [package]
 name = "ynov-desk"
-version = "0.2.0"
+version = "1.0.0"
 description = "Ynov Desktop : Moodle, extranet YNOV et emploi du temps réunis dans une application de bureau"
 authors = ["Ynov Desktop contributors"]
 license = "MIT"
