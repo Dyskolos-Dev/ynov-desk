@@ -134,7 +134,15 @@
 		const observer = new ResizeObserver(scheduleMeasure);
 		if (host) observer.observe(host);
 		window.addEventListener('resize', scheduleMeasure);
+		// Taille du texte et densité (attributs de <html>, voir `#lib/appearance.ts`) : elles
+		// déplacent la zone (marges, barre d'outils) même quand sa taille ne change pas.
+		const appearance = new MutationObserver(scheduleMeasure);
+		appearance.observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ['data-text-size', 'data-density']
+		});
 		return () => {
+			appearance.disconnect();
 			observer.disconnect();
 			window.removeEventListener('resize', scheduleMeasure);
 			if (frame) cancelAnimationFrame(frame);

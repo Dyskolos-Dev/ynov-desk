@@ -243,8 +243,26 @@ export interface YnovSsoStatus {
 
 export type Theme = 'system' | 'light' | 'dark';
 
+/** Couleur d'accent (boutons, liens, badges, anneau de focus). */
+export type Accent = 'violet' | 'blue' | 'cyan' | 'green' | 'orange' | 'rose' | 'red' | 'slate';
+
+/** Taille du texte : échelle de la taille de police racine. */
+export type TextSize = 'small' | 'normal' | 'large';
+
+/** Densité : marges et espacements de l'interface. */
+export type Density = 'comfortable' | 'compact';
+
 export interface Settings {
 	theme: Theme;
+	accent: Accent;
+	textSize: TextSize;
+	density: Density;
+	/** Ordre des rubriques principales de la barre latérale (routes de `MAIN_NAV`). */
+	sidebarOrder: string[];
+	/** Rubriques principales masquées (Paramètres ne peut pas l'être, une reste visible). */
+	hiddenNavItems: string[];
+	/** Page ouverte au lancement ; `/` (Accueil) si elle est masquée ou inconnue. */
+	startPage: string;
 	launchAtStartup: boolean;
 	closeToTray: boolean;
 	/** URL de base de Moodle, sans `/` final. */

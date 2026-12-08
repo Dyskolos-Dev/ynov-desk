@@ -14,7 +14,7 @@ use url::Url;
 
 use crate::db::Db;
 use crate::error::{AppError, AppResult};
-use crate::models::Settings;
+use crate::models::{Settings, HOME_ROUTE, MAIN_NAV_ROUTES, SETTINGS_ROUTE};
 
 /// Clé des réglages dans la table `kv`.
 pub const SETTINGS_KEY: &str = "settings";
@@ -77,7 +77,52 @@ pub fn normalize(mut settings: Settings) -> AppResult<Settings> {
         }
     };
 
+    normalize_sidebar(&mut settings)?;
+
     Ok(settings)
+}
+
+/// Barre latérale : ordre complet et sans doublon des rubriques principales (routes inconnues
+/// retirées, rubriques manquantes ajoutées à la fin dans l'ordre par défaut), rubriques
+/// masquées valides (Paramètres ne peut pas l'être, au moins une rubrique reste visible) et page
+/// de démarrage visible, sinon l'accueil.
+fn normalize_sidebar(settings: &mut Settings) -> AppResult<()> {
+    let mut order: Vec<String> = Vec::with_capacity(MAIN_NAV_ROUTES.len());
+    let known = settings
+        .sidebar_order
+        .iter()
+        .map(|route| route.trim())
+        .chain(MAIN_NAV_ROUTES);
+    for route in known {
+        if MAIN_NAV_ROUTES.contains(&route) && !order.iter().any(|seen| seen == route) {
+            order.push(route.to_owned());
+        }
+    }
+
+    let hidden: Vec<String> = order
+        .iter()
+        .filter(|route| {
+            settings
+                .hidden_nav_items
+                .iter()
+                .any(|hidden| hidden.trim() == route.as_str())
+        })
+        .cloned()
+        .collect();
+    if hidden.len() == order.len() {
+        return Err(AppError::InvalidInput(
+            "Au moins une rubrique doit rester visible dans la barre latérale.".into(),
+        ));
+    }
+
+    let start = settings.start_page.trim();
+    let start_visible = start == SETTINGS_ROUTE
+        || (order.iter().any(|route| route == start) && !hidden.iter().any(|route| route == start));
+    settings.start_page = if start_visible { start } else { HOME_ROUTE }.to_owned();
+
+    settings.sidebar_order = order;
+    settings.hidden_nav_items = hidden;
+    Ok(())
 }
 
 /// Vérifie qu'une URL de base est une adresse web valide et la renvoie sans `/` final.
@@ -180,7 +225,7 @@ pub fn save_settings(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::Theme;
+    use crate::models::{Accent, Density, TextSize, Theme};
 
     #[test]
     fn defaults_are_valid_and_already_normalized() {
@@ -292,6 +337,102 @@ mod tests {
             ..Settings::default()
         });
         assert!(relative_dir.is_err());
+    }
+
+    fn routes(list: &[&str]) -> Vec<String> {
+        list.iter().map(|&route| route.to_owned()).collect()
+    }
+
+    #[test]
+    fn default_sidebar_shows_every_item_in_order_and_starts_on_home() {
+        let defaults = Settings::default();
+        assert_eq!(defaults.sidebar_order, routes(&MAIN_NAV_ROUTES));
+        assert!(defaults.hidden_nav_items.is_empty());
+        assert_eq!(defaults.start_page, HOME_ROUTE);
+        assert_eq!(defaults.accent, Accent::Violet);
+        assert_eq!(defaults.text_size, TextSize::Normal);
+        assert_eq!(defaults.density, Density::Comfortable);
+    }
+
+    #[test]
+    fn sidebar_order_drops_unknown_and_duplicate_routes_and_appends_missing_ones() {
+        let settings = normalize(Settings {
+            sidebar_order: routes(&[
+                "/calendar",
+                "/inconnu",
+                " /courses ",
+                "/calendar",
+                "/settings",
+                "/",
+            ]),
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(
+            settings.sidebar_order,
+            routes(&[
+                "/calendar",
+                "/courses",
+                "/",
+                "/assignments",
+                "/grades",
+                "/extranet"
+            ])
+        );
+
+        let empty = normalize(Settings {
+            sidebar_order: Vec::new(),
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(empty.sidebar_order, routes(&MAIN_NAV_ROUTES));
+    }
+
+    #[test]
+    fn hidden_items_are_valid_main_routes_and_one_stays_visible() {
+        let settings = normalize(Settings {
+            sidebar_order: routes(&["/extranet", "/grades"]),
+            hidden_nav_items: routes(&["/grades", "/settings", "/inconnu", "/extranet", "/grades"]),
+            ..Settings::default()
+        })
+        .unwrap();
+        // Paramètres ne peut pas être masqué ; ordre de la barre, sans doublon.
+        assert_eq!(settings.hidden_nav_items, routes(&["/extranet", "/grades"]));
+
+        let all_hidden = normalize(Settings {
+            hidden_nav_items: routes(&MAIN_NAV_ROUTES),
+            ..Settings::default()
+        });
+        assert_eq!(all_hidden.unwrap_err().kind(), "invalidInput");
+
+        let one_left = normalize(Settings {
+            hidden_nav_items: routes(&MAIN_NAV_ROUTES[1..]),
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(one_left.hidden_nav_items.len(), MAIN_NAV_ROUTES.len() - 1);
+    }
+
+    #[test]
+    fn start_page_falls_back_to_home_when_hidden_or_unknown() {
+        let start = |page: &str, hidden: &[&str]| {
+            normalize(Settings {
+                start_page: page.into(),
+                hidden_nav_items: routes(hidden),
+                ..Settings::default()
+            })
+            .unwrap()
+            .start_page
+        };
+        assert_eq!(start("/calendar", &[]), "/calendar");
+        assert_eq!(start(" /grades ", &[]), "/grades");
+        assert_eq!(start("/settings", &["/courses"]), "/settings");
+        assert_eq!(start("/calendar", &["/calendar"]), "/");
+        assert_eq!(start("/inconnu", &[]), "/");
+        assert_eq!(start("", &[]), "/");
+        assert_eq!(start("https://exemple.fr", &[]), "/");
+        // Accueil masqué : il reste la page de repli.
+        assert_eq!(start("/", &["/"]), "/");
     }
 
     #[test]

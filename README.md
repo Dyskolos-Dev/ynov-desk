@@ -9,6 +9,8 @@ Application de bureau Windows qui réunit au même endroit les outils d'un étud
 
 L'application reste dans la zone de notification, peut se lancer au démarrage de Windows et se met à jour toute seule.
 
+Elle se personnalise dans **Paramètres** : thème (Système / Clair / Sombre), couleur d'accent, taille du texte et densité (section **Apparence**), ordre et choix des rubriques de la barre latérale et page ouverte au lancement (section **Barre latérale**). Les changements s'appliquent aussitôt et sont repris dès l'ouverture suivante, sans flash du style par défaut.
+
 > Projet étudiant indépendant, non affilié à YNOV.
 
 ## État du projet
@@ -24,7 +26,7 @@ L'extranet et la page Hyperplanning des notes ne sont pas lus par l'application 
 - Les deux sites partagent un dossier de données WebView2 persistant (`%LOCALAPPDATA%\com.ynovdesk.app\extranet-webview`) : la connexion est gardée d'un lancement à l'autre.
 - Les liens qui demandent une nouvelle fenêtre s'ouvrent dans la même webview (même site, connexion Microsoft) ou dans le navigateur par défaut ; aucune autre fenêtre n'est créée.
 - La webview passe au-dessus du HTML : les fenêtres modales (dont la recherche Ctrl+K) masquent le site tant qu'elles sont ouvertes (`portal.cover()`), et les notifications se rangent au-dessus de la barre latérale.
-- Les pages des sites sont distantes : elles n'ont accès à aucune commande de l'application. Quand le focus est dans un site, le clavier va au site (les raccourcis Ctrl+K, Ctrl+1…6 reviennent après un clic dans Ynov Desk).
+- Les pages des sites sont distantes : elles n'ont accès à aucune commande de l'application. Quand le focus est dans un site, le clavier va au site (les raccourcis Ctrl+K, Ctrl+1…N reviennent après un clic dans Ynov Desk).
 - Connexion YNOV automatique : si un compte est enregistré dans **Paramètres → Compte YNOV** (Gestionnaire d'identification Windows, clé `ynov.sso`), la page de connexion `https://sso.ynov.com` est remplie et validée (adresse e-mail puis mot de passe), une seule fois par connexion ; les identifiants ne sont injectés sur aucun autre site (`portal/sso.rs`).
 - Une fois un site affiché, la fenêtre principale a plusieurs webviews : côté Rust, `app.get_webview_window("main")` renvoie alors `None`, utiliser `app.get_window("main")`.
 

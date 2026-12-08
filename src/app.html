@@ -6,7 +6,8 @@
 		<meta name="color-scheme" content="light dark" />
 		<title>Ynov Desk</title>
 		<script>
-			// Applique le thème enregistré avant le premier rendu pour éviter un flash clair/sombre.
+			// Applique le thème et l'apparence enregistrés avant le premier rendu, pour éviter un
+			// flash clair/sombre ou du style par défaut.
 			(function () {
 				try {
 					var theme = localStorage.getItem('ynov-desk:theme') || 'system';
@@ -15,6 +16,20 @@
 						(theme === 'system' &&
 							window.matchMedia('(prefers-color-scheme: dark)').matches);
 					document.documentElement.classList.toggle('dark', dark);
+				} catch (e) {}
+				// Accent, taille du texte et densité (voir src/lib/appearance.ts) : sans attribut,
+				// app.css garde les valeurs par défaut.
+				try {
+					var appearance = JSON.parse(
+						localStorage.getItem('ynov-desk:appearance') || '{}'
+					);
+					var root = document.documentElement;
+					if (typeof appearance.accent === 'string')
+						root.dataset.accent = appearance.accent;
+					if (typeof appearance.textSize === 'string')
+						root.dataset.textSize = appearance.textSize;
+					if (typeof appearance.density === 'string')
+						root.dataset.density = appearance.density;
 				} catch (e) {}
 			})();
 		</script>
