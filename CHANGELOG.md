@@ -6,6 +6,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Modifié
+
+- Nouveau logo : icônes de l'application et de l'installateur, barre des tâches, zone de notification, favicon, barre latérale et écran de bienvenue.
+
 ## [0.2.0] - 2026-12-08
 
 ### Ajouté

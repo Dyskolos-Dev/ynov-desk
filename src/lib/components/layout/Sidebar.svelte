@@ -3,6 +3,7 @@
 
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import logoMark from '#lib/assets/logo-mark.png';
 	import { Spinner } from '#lib/components/ui/index.js';
 	import { session } from '#lib/stores/session.svelte.js';
 	import { settings } from '#lib/stores/settings.svelte.js';
@@ -55,12 +56,8 @@
 
 <aside class="flex w-60 shrink-0 flex-col border-r border-border bg-sidebar">
 	<div class="flex items-center gap-2.5 px-5 pt-5 pb-4">
-		<div
-			class="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-card"
-			aria-hidden="true"
-		>
-			<span class="font-display text-[15px] font-bold">Y</span>
-		</div>
+		<img src={logoMark} alt="" class="size-8 shrink-0" draggable="false" />
+
 		<span class="font-display text-[15px] font-semibold tracking-tight">Ynov Desk</span>
 	</div>
 

@@ -9,6 +9,7 @@
 	import { fade } from 'svelte/transition';
 
 	import { resolve } from '$app/paths';
+	import logo from '#lib/assets/logo.png';
 	import { session } from '#lib/stores/session.svelte.js';
 	import { motion } from '#lib/utils/motion.js';
 
@@ -84,12 +85,7 @@
 
 <div class="mx-auto max-w-3xl py-6" in:fade={{ duration: motion(150) }}>
 	<div class="text-center">
-		<div
-			class="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-raised"
-			aria-hidden="true"
-		>
-			<span class="font-display text-2xl font-bold">Y</span>
-		</div>
+		<img src={logo} alt="" class="mx-auto mb-4 size-28" draggable="false" />
 		<h1 class="font-display text-3xl font-semibold tracking-tight">Bienvenue sur Ynov Desk</h1>
 		<p class="mx-auto mt-2 max-w-xl text-[15px] text-muted">
 			Vos cours, devoirs, notes et emploi du temps réunis dans une seule application.
