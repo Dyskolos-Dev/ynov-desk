@@ -29,7 +29,8 @@ import type {
 	SyncProgress,
 	SyncStatus,
 	UpdateInfo,
-	UpdateProgress
+	UpdateProgress,
+	YnovSsoStatus
 } from './types.js';
 
 export type * from './types.js';
@@ -186,6 +187,24 @@ export function portalNavigateHome(kind: PortalKind): Promise<void> {
 /** Ouvre la page affichée dans le navigateur par défaut. */
 export function portalOpenExternal(kind: PortalKind): Promise<void> {
 	return call('portal_open_external', { kind });
+}
+
+/** Compte YNOV enregistré pour la connexion automatique (jamais le mot de passe). */
+export function ynovSsoStatus(): Promise<YnovSsoStatus> {
+	return call('ynov_sso_status');
+}
+
+/**
+ * Enregistre le compte YNOV dans le Gestionnaire d'identification Windows. Un mot de passe vide
+ * garde celui déjà enregistré.
+ */
+export function ynovSsoSave(email: string, password: string): Promise<YnovSsoStatus> {
+	return call('ynov_sso_save', { email, password });
+}
+
+/** Oublie le compte YNOV : la connexion n'est plus remplie automatiquement. */
+export function ynovSsoClear(): Promise<void> {
+	return call('ynov_sso_clear');
 }
 
 // ---------------------------------------------------------------------------

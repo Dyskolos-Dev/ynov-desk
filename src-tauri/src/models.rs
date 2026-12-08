@@ -287,6 +287,17 @@ pub struct PortalPageLoad {
     pub loading: bool,
 }
 
+/// Compte YNOV enregistré pour remplir la connexion `sso.ynov.com` des sites intégrés (voir
+/// `crate::portal::sso`). Ne contient jamais le mot de passe.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct YnovSsoStatus {
+    /// Adresse e-mail enregistrée, `null` sans compte.
+    pub email: Option<String>,
+    /// `true` si un mot de passe est enregistré.
+    pub has_password: bool,
+}
+
 // ---------------------------------------------------------------------------
 // Réglages, synchronisation, mises à jour
 // ---------------------------------------------------------------------------
