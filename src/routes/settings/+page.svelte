@@ -9,6 +9,7 @@
 	import type { Theme } from '#lib/api/types.js';
 	import ServiceConnect from '#lib/components/auth/ServiceConnect.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
+	import YnovAccountCard from '#lib/components/settings/YnovAccountCard.svelte';
 	import {
 		Badge,
 		Button,
@@ -230,7 +231,7 @@
 <div class="mt-5 space-y-5">
 	<Card
 		title="Comptes"
-		description="Connexion à Moodle. L'extranet et Hyperplanning se connectent directement sur leur page, dans Ynov Desk, et restent connectés d'un lancement à l'autre."
+		description="Connexion à Moodle. L'extranet et Hyperplanning se connectent directement sur leur page, dans Ynov Desk, et restent connectés d'un lancement à l'autre (voir Compte YNOV ci-dessous pour remplir cette connexion automatiquement)."
 	>
 		<ul class="divide-y divide-border">
 			{#each accounts as account (account.service)}
@@ -272,6 +273,8 @@
 			{/each}
 		</ul>
 	</Card>
+
+	<YnovAccountCard />
 
 	<Card title="Mises à jour">
 		{#snippet actions()}

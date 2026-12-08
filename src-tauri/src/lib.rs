@@ -188,6 +188,9 @@ pub fn run() {
             portal::commands::portal_reload,
             portal::commands::portal_navigate_home,
             portal::commands::portal_open_external,
+            portal::commands::ynov_sso_status,
+            portal::commands::ynov_sso_save,
+            portal::commands::ynov_sso_clear,
             // Calendrier
             calendar::commands::list_events,
             calendar::commands::add_ical_subscription,

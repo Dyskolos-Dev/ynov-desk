@@ -11,6 +11,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Rubrique **Extranet** : l'extranet YNOV s'affiche tel quel dans la fenêtre de l'application (webview intégrée), avec une barre d'outils « Retour à l'accueil du site », « Recharger » et « Ouvrir dans le navigateur ».
 - Rubrique **Notes (Hyperplanning)** : la page Hyperplanning des notes s'affiche dans la fenêtre ; tant que son adresse n'est pas renseignée, la page propose de la coller. Les notes Moodle restent consultables dans le second onglet.
 - Réglage « Hyperplanning (notes) » (`hyperplanningUrl`) dans Paramètres → Adresses des services.
+- Section **Paramètres → Compte YNOV** : l'adresse e-mail et le mot de passe YNOV, rangés dans le Gestionnaire d'identification Windows, remplissent automatiquement la connexion `sso.ynov.com` de l'extranet et d'Hyperplanning (une seule tentative par connexion, aucun autre site).
 - La connexion à l'extranet et à Hyperplanning (compte Microsoft) est gardée d'un lancement à l'autre ; une connexion faite avec l'ancienne fenêtre de l'extranet est reprise.
 
 ### Modifié

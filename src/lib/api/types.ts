@@ -226,6 +226,17 @@ export interface PortalPageLoad {
 	loading: boolean;
 }
 
+/**
+ * Compte YNOV enregistré pour remplir la connexion `sso.ynov.com` des sites intégrés (miroir de
+ * `models::YnovSsoStatus`). Le mot de passe n'est jamais renvoyé.
+ */
+export interface YnovSsoStatus {
+	/** Adresse e-mail enregistrée, `null` sans compte. */
+	email: string | null;
+	/** `true` si un mot de passe est enregistré. */
+	hasPassword: boolean;
+}
+
 // ---------------------------------------------------------------------------
 // Réglages, synchronisation, mises à jour
 // ---------------------------------------------------------------------------

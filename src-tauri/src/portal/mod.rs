@@ -14,6 +14,8 @@
 //!   même webview, sinon dans le navigateur par défaut ([`links`]). Aucune fenêtre n'est créée.
 //! - Fenêtre réduite dans la zone de notification : les sites sont masqués ([`suspend`]) puis
 //!   réaffichés à la réouverture ([`resume`]).
+//! - Page de connexion YNOV (`sso.ynov.com`) : si un compte YNOV est enregistré dans les
+//!   paramètres, l'adresse e-mail et le mot de passe y sont saisis automatiquement ([`sso`]).
 //!
 //! Les pages des sites sont distantes : elles n'ont accès à aucune commande de Ynov Desk (les
 //! capacités de `capabilities/default.json` ne s'appliquent qu'aux pages de l'application).
@@ -23,6 +25,7 @@
 
 pub mod commands;
 pub mod links;
+pub mod sso;
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -132,6 +135,8 @@ pub struct PortalState {
     /// Une commande à la fois (la création d'une webview prend du temps).
     command_lock: tokio::sync::Mutex<()>,
     inner: Mutex<Inner>,
+    /// Connexions YNOV en cours (remplissage automatique, voir [`sso`]).
+    sso: Mutex<sso::SsoFlows>,
 }
 
 #[derive(Default)]
@@ -147,6 +152,12 @@ struct Inner {
 impl PortalState {
     fn inner(&self) -> MutexGuard<'_, Inner> {
         self.inner
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn sso(&self) -> MutexGuard<'_, sso::SsoFlows> {
+        self.sso
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
@@ -345,7 +356,8 @@ fn builder(app: &AppHandle, kind: PortalKind, home: &Url) -> AppResult<WebviewBu
                 open_new_window_request(&popup_app, kind, url);
                 NewWindowResponse::Deny
             })
-            .on_page_load(move |_webview, payload| {
+            .on_page_load(move |webview, payload| {
+                sso::on_page_load(&load_app, webview, kind, payload.event(), payload.url());
                 let event = PortalPageLoad {
                     kind,
                     url: payload.url().to_string(),
