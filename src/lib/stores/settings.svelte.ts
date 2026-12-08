@@ -9,6 +9,7 @@ import {
 import type { Settings, ShortcutStatus } from '#lib/api/types.js';
 import { applyAppearance, cachedSidebarPrefs } from '#lib/appearance.js';
 import { DEFAULT_SIDEBAR, sidebarNav, type SidebarNav } from '#lib/components/layout/nav.js';
+import { cacheCustomSites, cachedCustomSites } from '#lib/components/portal/sites.js';
 import { applyTheme } from '#lib/theme.js';
 
 /** Réglages de l'application, partagés par toute l'interface. */
@@ -23,12 +24,15 @@ class SettingsStore {
 	shortcut = $state<ShortcutStatus | null>(null);
 
 	/**
-	 * Barre latérale : rubriques dans l'ordre choisi, rubriques visibles avec leur raccourci
-	 * Ctrl+1…N et page de démarrage. Avant le chargement des réglages, celle mémorisée au
-	 * dernier lancement, pour que la barre ne change pas à l'affichage.
+	 * Barre latérale : rubriques (sites ajoutés compris) dans l'ordre choisi, rubriques visibles
+	 * avec leur raccourci Ctrl+1…N et page de démarrage. Avant le chargement des réglages, celle
+	 * mémorisée au dernier lancement, pour que la barre ne change pas à l'affichage.
 	 */
 	readonly sidebar: SidebarNav = $derived(
-		sidebarNav(this.current ?? cachedSidebarPrefs() ?? DEFAULT_SIDEBAR)
+		sidebarNav(
+			this.current ?? cachedSidebarPrefs() ?? DEFAULT_SIDEBAR,
+			this.current?.customSites ?? cachedCustomSites()
+		)
 	);
 
 	#listening = false;
@@ -98,6 +102,7 @@ class SettingsStore {
 		this.current = settings;
 		applyTheme(settings.theme);
 		applyAppearance(settings);
+		cacheCustomSites(settings.customSites);
 	}
 
 	async #listen(): Promise<void> {

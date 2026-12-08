@@ -103,7 +103,7 @@
 
 {#if view === 'hyperplanning'}
 	{#if hyperplanningUrl}
-		<PortalView kind="hyperplanning" name="Hyperplanning" header={heading}>
+		<PortalView site="hyperplanning" name="Hyperplanning" header={heading}>
 			{#snippet actions()}
 				<a
 					href={resolve('/settings')}

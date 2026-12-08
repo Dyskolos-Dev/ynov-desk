@@ -1,15 +1,19 @@
 <script lang="ts">
+	import Plus from '@lucide/svelte/icons/plus';
 	import Search from '@lucide/svelte/icons/search';
 
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import logoMark from '#lib/assets/logo-mark.png';
+	import SiteDialog from '#lib/components/portal/SiteDialog.svelte';
+	import { MAX_CUSTOM_SITES, siteRoute } from '#lib/components/portal/sites.js';
 	import { Spinner } from '#lib/components/ui/index.js';
 	import { session } from '#lib/stores/session.svelte.js';
 	import { settings } from '#lib/stores/settings.svelte.js';
 	import { updates } from '#lib/stores/updates.svelte.js';
 
-	import { SETTINGS_NAV, type NavItem, type NavRoute } from './nav.js';
+	import { SETTINGS_NAV, navHref, type NavItem, type NavRoute } from './nav.js';
 
 	interface Props {
 		/** Ouvre la recherche rapide (Ctrl+K). */
@@ -20,19 +24,31 @@
 
 	function isActive(route: NavRoute): boolean {
 		const path = page.url.pathname;
-		const href = resolve(route);
+		const href = navHref(route);
 		if (route === '/') return path === href;
 		return path === href || path.startsWith(`${href}/`);
 	}
 
 	// L'extranet et Hyperplanning n'y figurent pas : on s'y connecte sur le site, dans sa page.
 	const services: { service: 'moodle'; name: string }[] = [{ service: 'moodle', name: 'Moodle' }];
+
+	/** Fenêtre « Ajouter un site » (bouton « + »). */
+	let adding = $state(false);
+	const canAdd = $derived(
+		settings.current !== null && settings.current.customSites.length < MAX_CUSTOM_SITES
+	);
+
+	function opened(id: string) {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- navHref() appelle resolve()
+		void goto(navHref(siteRoute(id)));
+	}
 </script>
 
 {#snippet navLink(item: NavItem)}
 	{@const active = isActive(item.route)}
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- navHref() appelle resolve() -->
 	<a
-		href={resolve(item.route)}
+		href={navHref(item.route)}
 		aria-current={active ? 'page' : undefined}
 		aria-keyshortcuts={item.key
 			? `Control+${item.key === ',' ? 'Comma' : item.key}`
@@ -52,6 +68,7 @@
 		/>
 		{item.label}
 	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}
 
 <aside class="flex w-60 shrink-0 flex-col border-r border-border bg-sidebar">
@@ -78,10 +95,25 @@
 		</button>
 	</div>
 
-	<nav class="flex flex-1 flex-col gap-1 px-3" aria-label="Navigation principale">
+	<nav
+		class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3"
+		aria-label="Navigation principale"
+	>
 		{#each settings.sidebar.visible as item (item.route)}
 			{@render navLink(item)}
 		{/each}
+		<button
+			type="button"
+			disabled={!canAdd}
+			onclick={() => (adding = true)}
+			title={canAdd
+				? 'Afficher un autre site dans Ynov Desk'
+				: `${MAX_CUSTOM_SITES} sites ajoutés au plus`}
+			class="flex shrink-0 items-center gap-3 rounded-control px-3 py-2 text-[13px] text-muted transition-colors hover:bg-surface-hover hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+		>
+			<Plus size={18} strokeWidth={1.75} aria-hidden="true" />
+			Ajouter un site
+		</button>
 		<div class="mt-auto pb-1">
 			{@render navLink(SETTINGS_NAV)}
 		</div>
@@ -126,3 +158,5 @@
 		{/if}
 	</footer>
 </aside>
+
+<SiteDialog open={adding} onclose={() => (adding = false)} onsaved={opened} />

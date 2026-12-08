@@ -5,6 +5,7 @@ Application de bureau Windows qui réunit au même endroit les outils d'un étud
 - **Moodle** : cours, fichiers (avec synchronisation locale), devoirs, notifications et notes ;
 - **Extranet YNOV** : le site affiché tel quel dans la fenêtre de l'application ;
 - **Notes (Hyperplanning)** : la page Hyperplanning où l'étudiant consulte ses notes, affichée elle aussi dans la fenêtre ;
+- **Messagerie, Teams, OneDrive, Support** et les **sites ajoutés** par l'étudiant (bouton « + » de la barre latérale) : affichés de la même façon, chacun dans sa rubrique ;
 - **Calendrier** : échéances Moodle et abonnements iCal (emploi du temps Hyperplanning, etc.) dans une seule vue.
 
 L'application reste dans la zone de notification, peut se lancer au démarrage de Windows et se met à jour toute seule.
@@ -17,20 +18,31 @@ Elle se personnalise dans **Paramètres** : thème (Système / Clair / Sombre), 
 
 Version 0.1.0 : l'ossature est en place (fenêtre, navigation, réglages, mises à jour, base locale, coffre de secrets) ainsi que Moodle, le calendrier iCal et les sites intégrés (extranet, Hyperplanning). Voir le [CHANGELOG](CHANGELOG.md).
 
-### Sites intégrés (extranet, Hyperplanning)
+### Sites intégrés
 
-L'extranet et la page Hyperplanning des notes ne sont pas lus par l'application : ils s'affichent tels quels dans la zone de contenu de la fenêtre principale (rubriques **Extranet** et **Notes (Hyperplanning)**), et l'on s'y connecte sur le site lui-même (compte Microsoft YNOV).
+Les sites ne sont pas lus par l'application : ils s'affichent tels quels dans la zone de contenu de la fenêtre principale, chacun dans sa rubrique, et l'on s'y connecte sur le site lui-même (compte Microsoft YNOV).
 
+| Site                  | Rubrique         | Adresse par défaut                       | Icône         |
+| --------------------- | ---------------- | ---------------------------------------- | ------------- |
+| Notes (Hyperplanning) | `/grades`        | à coller dans la page                    | GraduationCap |
+| Extranet              | `/extranet`      | `https://extranet.ynov.com`              | Globe         |
+| Messagerie            | `/site/mail`     | `https://outlook.office.com/mail/`       | Mail          |
+| Teams                 | `/site/teams`    | `https://teams.microsoft.com/v2/`        | Users         |
+| OneDrive              | `/site/onedrive` | `https://www.office.com/launch/onedrive` | Cloud         |
+| Support               | `/site/support`  | à coller dans la page                    | Headset       |
+| Sites ajoutés         | `/site/custom-…` | choisie à l'ajout (`https://`)           | au choix      |
+
+- Chaque site a un identifiant (`extranet`, `hyperplanning`, `mail`, `teams`, `onedrive`, `support`, ou `custom-<aléatoire>` pour un site ajouté), lettres minuscules, chiffres et `-` ; sa webview s'appelle `portal-<id>` (l'extranet et Hyperplanning gardent ainsi leur libellé d'avant).
+- **Sites ajoutés** : bouton « + » en bas de la liste de la barre latérale ou **Paramètres → Sites** (nom de 1 à 40 caractères, adresse `https://`, icône parmi une vingtaine ; 20 sites au plus). Ils se modifient et se suppriment dans **Paramètres → Sites** (la suppression détruit leur webview et les retire de la barre latérale), se rangent et se masquent dans **Paramètres → Barre latérale** et peuvent servir de page de démarrage ; Ctrl+1…9 suivent l'ordre des rubriques affichées. Réglage `customSites`, validé par `settings::normalize` (entrées invalides et identifiants en double écartés, icône inconnue → Globe).
+- **Adresses** : celles de l'extranet et de Hyperplanning se règlent dans **Paramètres → Adresses des services** (comme avant) ou **Paramètres → Sites** ; celles de Messagerie, Teams, OneDrive et Support dans **Paramètres → Sites** (réglage `siteUrls`, « Réinitialiser » rend l'adresse par défaut). Tant qu'Hyperplanning ou Support n'a pas d'adresse, sa page propose de la coller.
 - Chaque site est une webview enfant de la fenêtre principale (`Window::add_child`, fonctionnalité `unstable` de Tauri). Une iframe ne convient pas : Microsoft et ces sites refusent d'être encadrés.
-- La webview est créée au premier affichage puis seulement masquée : la page reste en place quand on change de rubrique. Elle est aussi masquée quand la fenêtre est réduite dans la zone de notification.
-- Les deux sites partagent un dossier de données WebView2 persistant (`%LOCALAPPDATA%\com.ynovdesk.app\extranet-webview`) : la connexion est gardée d'un lancement à l'autre.
+- La webview est créée au premier affichage du site, jamais avant (un site jamais ouvert ne coûte rien), puis seulement masquée : la page reste en place quand on change de rubrique. Elle est aussi masquée quand la fenêtre est réduite dans la zone de notification.
+- Tous les sites partagent un dossier de données WebView2 persistant (`%LOCALAPPDATA%\com.ynovdesk.app\extranet-webview`) : la connexion est gardée d'un lancement à l'autre.
 - Les liens qui demandent une nouvelle fenêtre s'ouvrent dans la même webview (même site, connexion Microsoft) ou dans le navigateur par défaut ; aucune autre fenêtre n'est créée.
 - La webview passe au-dessus du HTML : les fenêtres modales (dont la recherche Ctrl+K) masquent le site tant qu'elles sont ouvertes (`portal.cover()`), et les notifications se rangent au-dessus de la barre latérale.
 - Les pages des sites sont distantes : elles n'ont accès à aucune commande de l'application. Quand le focus est dans un site, le clavier va au site (les raccourcis Ctrl+K, Ctrl+1…N reviennent après un clic dans Ynov Desk).
-- Connexion YNOV automatique : si un compte est enregistré dans **Paramètres → Compte YNOV** (Gestionnaire d'identification Windows, clé `ynov.sso`), la page de connexion `https://sso.ynov.com` est remplie et validée (adresse e-mail puis mot de passe), une seule fois par connexion ; les identifiants ne sont injectés sur aucun autre site (`portal/sso.rs`).
+- Connexion YNOV automatique : si un compte est enregistré dans **Paramètres → Compte YNOV** (Gestionnaire d'identification Windows, clé `ynov.sso`), la page de connexion `https://sso.ynov.com` est remplie et validée (adresse e-mail puis mot de passe), une seule fois par connexion, quel que soit le site qui y mène ; les identifiants ne sont injectés sur aucun autre hôte (`portal/sso.rs`).
 - Une fois un site affiché, la fenêtre principale a plusieurs webviews : côté Rust, `app.get_webview_window("main")` renvoie alors `None`, utiliser `app.get_window("main")`.
-
-L'adresse de l'extranet et celle de la page Hyperplanning se règlent dans **Paramètres → Adresses des services** ; tant que l'adresse Hyperplanning est vide, la rubrique Notes propose de la coller.
 
 ## Stack
 
@@ -113,11 +125,11 @@ L'application lit `https://github.com/Dyskolos-Dev/ynov-desk/releases/latest/dow
 │   │   │   └── index.ts          Une fonction typée par commande Tauri + événements
 │   │   ├── components/
 │   │   │   ├── layout/           Barre latérale, en-tête de page
-│   │   │   ├── portal/           PortalView : site intégré (extranet, Hyperplanning) et sa barre d'outils
+│   │   │   ├── portal/           PortalView (site intégré et sa barre d'outils), catalogue des sites (sites.ts), fenêtre SiteDialog
 │   │   │   └── ui/               Button, Card, Badge, Spinner, EmptyState, Skeleton, Switch, TextField
 │   │   ├── stores/               État partagé (runes) : session, réglages, sites intégrés
 │   │   └── theme.ts              Thème système / clair / sombre
-│   └── routes/                   Accueil, cours, devoirs, calendrier, notes, extranet, paramètres
+│   └── routes/                   Accueil, cours, devoirs, calendrier, notes, extranet, sites (site/[id]), paramètres
 ├── src-tauri/                    Backend Rust
 │   ├── tauri.conf.json           Configuration Tauri (fenêtre, bundle NSIS, updater, CSP)
 │   ├── capabilities/default.json Permissions des plugins pour la fenêtre principale
@@ -131,7 +143,7 @@ L'application lit `https://github.com/Dyskolos-Dev/ynov-desk/releases/latest/dow
 │       ├── settings.rs           Réglages + commandes get_settings / save_settings
 │       ├── auth/                 Connexion Moodle (SSO)
 │       ├── moodle/               Cours, fichiers, devoirs, notifications, notes
-│       ├── portal/               Sites intégrés : webviews enfants de l'extranet et d'Hyperplanning
+│       ├── portal/               Sites intégrés : webviews enfants (extranet, Hyperplanning, Messagerie, Teams, OneDrive, Support, sites ajoutés)
 │       ├── calendar/             Calendrier unifié et abonnements iCal
 │       └── updater/              Recherche et installation des mises à jour
 ├── static/                       Fichiers servis tels quels (favicon)

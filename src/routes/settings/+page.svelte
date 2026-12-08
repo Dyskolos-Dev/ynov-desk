@@ -6,6 +6,7 @@
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import AppearanceCard from '#lib/components/settings/AppearanceCard.svelte';
 	import SidebarCard from '#lib/components/settings/SidebarCard.svelte';
+	import SitesCard from '#lib/components/settings/SitesCard.svelte';
 	import ShortcutCard from '#lib/components/settings/ShortcutCard.svelte';
 	import YnovAccountCard from '#lib/components/settings/YnovAccountCard.svelte';
 	import {
@@ -91,7 +92,7 @@
 
 <PageHeader
 	title="Paramètres"
-	description="Apparence, barre latérale, raccourci clavier, démarrage, comptes et mises à jour."
+	description="Apparence, barre latérale, sites, raccourci clavier, démarrage, comptes et mises à jour."
 />
 
 {#if settings.current}
@@ -109,6 +110,8 @@
 		<AppearanceCard {current} />
 
 		<SidebarCard {current} />
+
+		<SitesCard {current} />
 
 		<ShortcutCard {current} />
 

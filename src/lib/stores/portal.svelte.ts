@@ -1,6 +1,7 @@
 /**
- * Sites intégrés (extranet, Hyperplanning) : des webviews posées par le backend au-dessus du
- * HTML de la fenêtre principale (voir `PortalView.svelte` et `src-tauri/src/portal/`).
+ * Sites intégrés (extranet, Hyperplanning, Messagerie, Teams, OneDrive, Support, sites ajoutés) :
+ * des webviews posées par le backend au-dessus du HTML de la fenêtre principale (voir
+ * `PortalView.svelte` et `src-tauri/src/portal/`).
  *
  * - Les appels au backend passent par une file : ils s'exécutent dans l'ordre d'envoi (un
  *   « masquer » ne peut pas doubler l'« afficher » qui le précède).
@@ -11,18 +12,15 @@
  */
 import { untrack } from 'svelte';
 
-import { onPortalPageLoad, portalHide } from '#lib/api/index.js';
-import type { PortalKind } from '#lib/api/types.js';
+import { onPortalPageLoad, portalHide, portalHideAll } from '#lib/api/index.js';
+import type { SiteId } from '#lib/api/types.js';
 import { subscribe } from '#lib/utils/events.js';
-
-export const PORTAL_KINDS: readonly PortalKind[] = ['extranet', 'hyperplanning'];
 
 class PortalStore {
 	/** Site dont la page Ynov Desk est ouverte (`PortalView` monté), sinon `null`. */
-	mounted = $state<PortalKind | null>(null);
+	mounted = $state<SiteId | null>(null);
 	/** Page en cours de chargement, par site (événement `portal-page-load`). */
-	loading = $state<Record<PortalKind, boolean>>({ extranet: false, hyperplanning: false });
-
+	loading = $state<Record<SiteId, boolean>>({});
 	#covers = $state(0);
 	/** `true` si quelque chose s'affiche par-dessus la zone des sites. */
 	covered = $derived(this.#covers > 0);
@@ -53,17 +51,15 @@ class PortalStore {
 	}
 
 	/** Masque le site (sans le fermer). Les erreurs sont journalisées. */
-	hide(kind: PortalKind): Promise<void> {
-		return this.run(() => portalHide(kind)).catch((error: unknown) => {
-			console.warn(`Site ${kind} non masqué`, error);
+	hide(site: SiteId): Promise<void> {
+		return this.run(() => portalHide(site)).catch((error: unknown) => {
+			console.warn(`Site ${site} non masqué`, error);
 		});
 	}
 
-	/** Masque tous les sites (sans les fermer). Les erreurs sont journalisées. */
+	/** Masque tous les sites déjà ouverts (sans les fermer). Les erreurs sont journalisées. */
 	hideAll(): Promise<void> {
-		return this.run(async () => {
-			await Promise.all(PORTAL_KINDS.map((kind) => portalHide(kind)));
-		}).catch((error: unknown) => {
+		return this.run(() => portalHideAll()).catch((error: unknown) => {
 			console.warn('Sites intégrés non masqués', error);
 		});
 	}
@@ -71,8 +67,8 @@ class PortalStore {
 	/** Suit le chargement des pages ; renvoie la fonction d'arrêt. */
 	start(): () => void {
 		return subscribe(
-			onPortalPageLoad(({ kind, loading }) => {
-				this.loading = { ...this.loading, [kind]: loading };
+			onPortalPageLoad(({ site, loading }) => {
+				this.loading = { ...this.loading, [site]: loading };
 			}),
 			'portal-page-load'
 		);

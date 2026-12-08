@@ -22,11 +22,11 @@ import type {
 	MoodleFile,
 	MoodleNotification,
 	PortalBounds,
-	PortalKind,
 	PortalPageLoad,
 	Session,
 	ShortcutStatus,
 	Settings,
+	SiteId,
 	SyncProgress,
 	SyncStatus,
 	UpdateInfo,
@@ -158,36 +158,42 @@ export function listGrades(courseId: number | null = null): Promise<Grade[]> {
 }
 
 // ---------------------------------------------------------------------------
-// Sites intégrés : extranet, Hyperplanning (src-tauri/src/portal)
+// Sites intégrés : extranet, Hyperplanning, Messagerie, Teams, OneDrive, Support, sites ajoutés
+// (src-tauri/src/portal)
 // ---------------------------------------------------------------------------
 
 /** Affiche le site dans `bounds` (pixels logiques), en le créant au premier appel. */
-export function portalShow(kind: PortalKind, bounds: PortalBounds): Promise<void> {
-	return call('portal_show', { kind, bounds });
+export function portalShow(site: SiteId, bounds: PortalBounds): Promise<void> {
+	return call('portal_show', { site, bounds });
 }
 
 /** Déplace ou redimensionne le site affiché. */
-export function portalSetBounds(kind: PortalKind, bounds: PortalBounds): Promise<void> {
-	return call('portal_set_bounds', { kind, bounds });
+export function portalSetBounds(site: SiteId, bounds: PortalBounds): Promise<void> {
+	return call('portal_set_bounds', { site, bounds });
 }
 
 /** Masque le site sans le fermer : sa page et sa session sont gardées. */
-export function portalHide(kind: PortalKind): Promise<void> {
-	return call('portal_hide', { kind });
+export function portalHide(site: SiteId): Promise<void> {
+	return call('portal_hide', { site });
 }
 
-export function portalReload(kind: PortalKind): Promise<void> {
-	return call('portal_reload', { kind });
+/** Masque tous les sites déjà ouverts, sans les fermer. */
+export function portalHideAll(): Promise<void> {
+	return call('portal_hide_all');
+}
+
+export function portalReload(site: SiteId): Promise<void> {
+	return call('portal_reload', { site });
 }
 
 /** Revient à la page d'accueil du site (adresse des réglages). */
-export function portalNavigateHome(kind: PortalKind): Promise<void> {
-	return call('portal_navigate_home', { kind });
+export function portalNavigateHome(site: SiteId): Promise<void> {
+	return call('portal_navigate_home', { site });
 }
 
 /** Ouvre la page affichée dans le navigateur par défaut. */
-export function portalOpenExternal(kind: PortalKind): Promise<void> {
-	return call('portal_open_external', { kind });
+export function portalOpenExternal(site: SiteId): Promise<void> {
+	return call('portal_open_external', { site });
 }
 
 /** Compte YNOV enregistré pour la connexion automatique (jamais le mot de passe). */
