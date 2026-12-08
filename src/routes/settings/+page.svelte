@@ -1,14 +1,11 @@
 <script lang="ts">
-	import type { LucideIcon } from '@lucide/svelte';
-	import Moon from '@lucide/svelte/icons/moon';
 	import LogOut from '@lucide/svelte/icons/log-out';
-	import Monitor from '@lucide/svelte/icons/monitor';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
-	import Sun from '@lucide/svelte/icons/sun';
 
-	import type { Theme } from '#lib/api/types.js';
 	import ServiceConnect from '#lib/components/auth/ServiceConnect.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
+	import AppearanceCard from '#lib/components/settings/AppearanceCard.svelte';
+	import SidebarCard from '#lib/components/settings/SidebarCard.svelte';
 	import YnovAccountCard from '#lib/components/settings/YnovAccountCard.svelte';
 	import {
 		Badge,
@@ -23,12 +20,6 @@
 	import { settings } from '#lib/stores/settings.svelte.js';
 	import { updates } from '#lib/stores/updates.svelte.js';
 	import { formatRelative, parseDate } from '#lib/utils/format.js';
-
-	const themes: { value: Theme; label: string; icon: LucideIcon }[] = [
-		{ value: 'system', label: 'Système', icon: Monitor },
-		{ value: 'light', label: 'Clair', icon: Sun },
-		{ value: 'dark', label: 'Sombre', icon: Moon }
-	];
 
 	// --- Adresses des services ------------------------------------------------
 
@@ -97,7 +88,10 @@
 	}
 </script>
 
-<PageHeader title="Paramètres" description="Apparence, démarrage, comptes et mises à jour." />
+<PageHeader
+	title="Paramètres"
+	description="Apparence, barre latérale, démarrage, comptes et mises à jour."
+/>
 
 {#if settings.current}
 	{@const current = settings.current}
@@ -111,36 +105,9 @@
 			</p>
 		{/if}
 
-		<Card
-			title="Apparence"
-			description="Le thème Système suit le mode clair ou sombre de Windows."
-		>
-			<div
-				class="inline-flex rounded-control border border-border bg-surface-muted p-1"
-				role="radiogroup"
-				aria-label="Thème"
-			>
-				{#each themes as theme (theme.value)}
-					{@const selected = current.theme === theme.value}
-					<button
-						type="button"
-						role="radio"
-						aria-checked={selected}
-						disabled={settings.saving}
-						onclick={() => void settings.update({ theme: theme.value })}
-						class={[
-							'flex items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors',
-							selected
-								? 'bg-surface text-foreground shadow-card'
-								: 'text-muted hover:text-foreground'
-						]}
-					>
-						<theme.icon size={16} aria-hidden="true" />
-						{theme.label}
-					</button>
-				{/each}
-			</div>
-		</Card>
+		<AppearanceCard {current} />
+
+		<SidebarCard {current} />
 
 		<Card title="Démarrage et fenêtre">
 			<div class="space-y-5">

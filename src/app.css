@@ -22,13 +22,8 @@
 	--sidebar: oklch(0.965 0.006 265);
 	--border: oklch(0.905 0.008 265);
 	--muted: oklch(0.52 0.02 265);
-	--ring: oklch(0.6 0.19 275);
-
-	--primary: oklch(0.55 0.21 275);
-	--primary-hover: oklch(0.5 0.21 275);
+	/* --ring et --primary* : voir « Couleur d'accent » plus bas. */
 	--primary-foreground: oklch(0.99 0 0);
-	--primary-soft: oklch(0.95 0.035 275);
-	--primary-soft-foreground: oklch(0.45 0.19 275);
 
 	--success: oklch(0.6 0.15 155);
 	--success-soft: oklch(0.95 0.045 155);
@@ -58,13 +53,7 @@
 	--sidebar: oklch(0.19 0.013 265);
 	--border: oklch(0.3 0.016 265);
 	--muted: oklch(0.7 0.018 265);
-	--ring: oklch(0.68 0.17 275);
-
-	--primary: oklch(0.65 0.18 275);
-	--primary-hover: oklch(0.7 0.17 275);
-	--primary-foreground: oklch(0.16 0.02 275);
-	--primary-soft: oklch(0.3 0.07 275);
-	--primary-soft-foreground: oklch(0.85 0.08 275);
+	/* --ring et --primary* : voir « Couleur d'accent » plus bas. */
 
 	--success: oklch(0.7 0.15 155);
 	--success-soft: oklch(0.3 0.06 155);
@@ -81,6 +70,169 @@
 	--info-soft-foreground: oklch(0.86 0.07 240);
 
 	--shadow-color: 265 40% 2%;
+}
+
+/*
+ * Couleur d'accent (Paramètres → Apparence) : attribut `data-accent` sur <html>, posé par
+ * src/lib/appearance.ts et, avant le premier rendu, par le script de src/app.html.
+ *
+ * Chaque palette garde la luminosité de chaque rôle (bouton, survol, badge doux, texte du
+ * badge, anneau de focus) en clair comme en sombre, avec une saturation ramenée dans le gamut
+ * sRGB : le contraste reste celui du violet d'origine (texte des boutons ≥ 4,5:1). Le vert et
+ * le cyan, plus lumineux à luminosité égale, sont un peu plus foncés en mode clair.
+ *
+ * Les sélecteurs `[data-accent]` s'appliquent aussi à un élément (pastilles de couleur des
+ * Paramètres), d'où les formes `.dark [data-accent]` en plus de `.dark[data-accent]`.
+ */
+:root,
+[data-accent='violet'] {
+	--ring: oklch(0.6 0.19 275);
+	--primary: oklch(0.55 0.21 275);
+	--primary-hover: oklch(0.5 0.21 275);
+	--primary-soft: oklch(0.95 0.035 275);
+	--primary-soft-foreground: oklch(0.45 0.19 275);
+}
+.dark,
+.dark[data-accent='violet'],
+.dark [data-accent='violet'] {
+	--ring: oklch(0.68 0.17 275);
+	--primary: oklch(0.65 0.18 275);
+	--primary-hover: oklch(0.7 0.17 275);
+	--primary-soft: oklch(0.3 0.07 275);
+	--primary-soft-foreground: oklch(0.85 0.08 275);
+	--primary-foreground: oklch(0.16 0.02 275);
+}
+[data-accent='blue'] {
+	--ring: oklch(0.6 0.19 255);
+	--primary: oklch(0.55 0.181 255);
+	--primary-hover: oklch(0.5 0.165 255);
+	--primary-soft: oklch(0.95 0.024 255);
+	--primary-soft-foreground: oklch(0.45 0.149 255);
+}
+.dark[data-accent='blue'],
+.dark [data-accent='blue'] {
+	--ring: oklch(0.68 0.17 255);
+	--primary: oklch(0.65 0.18 255);
+	--primary-hover: oklch(0.7 0.159 255);
+	--primary-soft: oklch(0.3 0.07 255);
+	--primary-soft-foreground: oklch(0.85 0.075 255);
+	--primary-foreground: oklch(0.16 0.02 255);
+}
+[data-accent='cyan'] {
+	--ring: oklch(0.58 0.102 215);
+	--primary: oklch(0.53 0.093 215);
+	--primary-hover: oklch(0.48 0.085 215);
+	--primary-soft: oklch(0.95 0.035 215);
+	--primary-soft-foreground: oklch(0.43 0.076 215);
+}
+.dark[data-accent='cyan'],
+.dark [data-accent='cyan'] {
+	--ring: oklch(0.68 0.12 215);
+	--primary: oklch(0.65 0.115 215);
+	--primary-hover: oklch(0.7 0.123 215);
+	--primary-soft: oklch(0.3 0.054 215);
+	--primary-soft-foreground: oklch(0.85 0.08 215);
+	--primary-foreground: oklch(0.16 0.02 215);
+}
+[data-accent='green'] {
+	--ring: oklch(0.57 0.157 150);
+	--primary: oklch(0.52 0.143 150);
+	--primary-hover: oklch(0.47 0.13 150);
+	--primary-soft: oklch(0.95 0.035 150);
+	--primary-soft-foreground: oklch(0.42 0.116 150);
+}
+.dark[data-accent='green'],
+.dark [data-accent='green'] {
+	--ring: oklch(0.68 0.17 150);
+	--primary: oklch(0.65 0.179 150);
+	--primary-hover: oklch(0.7 0.17 150);
+	--primary-soft: oklch(0.3 0.07 150);
+	--primary-soft-foreground: oklch(0.85 0.08 150);
+	--primary-foreground: oklch(0.16 0.02 150);
+}
+[data-accent='orange'] {
+	--ring: oklch(0.6 0.159 50);
+	--primary: oklch(0.55 0.146 50);
+	--primary-hover: oklch(0.5 0.132 50);
+	--primary-soft: oklch(0.95 0.028 50);
+	--primary-soft-foreground: oklch(0.45 0.119 50);
+}
+.dark[data-accent='orange'],
+.dark [data-accent='orange'] {
+	--ring: oklch(0.68 0.17 50);
+	--primary: oklch(0.65 0.172 50);
+	--primary-hover: oklch(0.7 0.17 50);
+	--primary-soft: oklch(0.3 0.07 50);
+	--primary-soft-foreground: oklch(0.85 0.08 50);
+	--primary-foreground: oklch(0.16 0.02 50);
+}
+[data-accent='rose'] {
+	--ring: oklch(0.6 0.19 350);
+	--primary: oklch(0.55 0.21 350);
+	--primary-hover: oklch(0.5 0.209 350);
+	--primary-soft: oklch(0.95 0.029 350);
+	--primary-soft-foreground: oklch(0.45 0.188 350);
+}
+.dark[data-accent='rose'],
+.dark [data-accent='rose'] {
+	--ring: oklch(0.68 0.17 350);
+	--primary: oklch(0.65 0.18 350);
+	--primary-hover: oklch(0.7 0.17 350);
+	--primary-soft: oklch(0.3 0.07 350);
+	--primary-soft-foreground: oklch(0.85 0.08 350);
+	--primary-foreground: oklch(0.16 0.02 350);
+}
+[data-accent='red'] {
+	--ring: oklch(0.6 0.19 25);
+	--primary: oklch(0.55 0.21 25);
+	--primary-hover: oklch(0.5 0.203 25);
+	--primary-soft: oklch(0.95 0.024 25);
+	--primary-soft-foreground: oklch(0.45 0.183 25);
+}
+.dark[data-accent='red'],
+.dark [data-accent='red'] {
+	--ring: oklch(0.68 0.17 25);
+	--primary: oklch(0.65 0.18 25);
+	--primary-hover: oklch(0.7 0.17 25);
+	--primary-soft: oklch(0.3 0.07 25);
+	--primary-soft-foreground: oklch(0.85 0.08 25);
+	--primary-foreground: oklch(0.16 0.02 25);
+}
+[data-accent='slate'] {
+	--ring: oklch(0.6 0.038 255);
+	--primary: oklch(0.55 0.042 255);
+	--primary-hover: oklch(0.5 0.042 255);
+	--primary-soft: oklch(0.95 0.007 255);
+	--primary-soft-foreground: oklch(0.45 0.038 255);
+}
+.dark[data-accent='slate'],
+.dark [data-accent='slate'] {
+	--ring: oklch(0.68 0.034 255);
+	--primary: oklch(0.65 0.036 255);
+	--primary-hover: oklch(0.7 0.034 255);
+	--primary-soft: oklch(0.3 0.014 255);
+	--primary-soft-foreground: oklch(0.85 0.016 255);
+	--primary-foreground: oklch(0.16 0.02 255);
+}
+
+/*
+ * Taille du texte (attribut `data-text-size`) : la taille de police racine change, et avec elle
+ * tout ce qui est en rem (textes, espacements et dimensions Tailwind).
+ */
+:root[data-text-size='small'] {
+	font-size: 93.75%;
+}
+:root[data-text-size='large'] {
+	font-size: 112.5%;
+}
+
+/*
+ * Densité compacte (attribut `data-density`) : l'unité d'espacement de Tailwind (`--spacing`,
+ * base de p-*, gap-*, space-*, h-*…) est réduite de 15 % ; marges des pages, cartes, listes et
+ * rubriques de la barre latérale se resserrent ensemble.
+ */
+:root[data-density='compact'] {
+	--spacing: 0.2125rem;
 }
 
 @theme inline {
@@ -136,7 +288,8 @@
 
 	body {
 		@apply bg-background font-sans text-foreground antialiased;
-		font-size: 14px;
+		/* 14 px à la taille Normale ; suit la taille du texte choisie (data-text-size). */
+		font-size: 0.875rem;
 		line-height: 1.5;
 		/* Une application de bureau : pas de sélection de texte accidentelle sur l'interface. */
 		user-select: none;
@@ -169,6 +322,29 @@
 	button:not(:disabled),
 	[role='button']:not([aria-disabled='true']) {
 		cursor: pointer;
+	}
+}
+
+/*
+ * Tailles de texte écrites en pixels dans les composants (`text-[13px]`…) : converties en rem,
+ * à valeur identique à la taille Normale, pour suivre elles aussi la taille du texte choisie.
+ * Même couche que les utilitaires générés, déclarée après eux : elle les remplace.
+ */
+@layer utilities {
+	.text-\[10px\] {
+		font-size: 0.625rem;
+	}
+	.text-\[11px\] {
+		font-size: 0.6875rem;
+	}
+	.text-\[12px\] {
+		font-size: 0.75rem;
+	}
+	.text-\[13px\] {
+		font-size: 0.8125rem;
+	}
+	.text-\[15px\] {
+		font-size: 0.9375rem;
 	}
 }
 

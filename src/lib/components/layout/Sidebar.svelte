@@ -5,9 +5,10 @@
 	import { page } from '$app/state';
 	import { Spinner } from '#lib/components/ui/index.js';
 	import { session } from '#lib/stores/session.svelte.js';
+	import { settings } from '#lib/stores/settings.svelte.js';
 	import { updates } from '#lib/stores/updates.svelte.js';
 
-	import { MAIN_NAV, SETTINGS_NAV, type NavItem, type NavRoute } from './nav.js';
+	import { SETTINGS_NAV, type NavItem, type NavRoute } from './nav.js';
 
 	interface Props {
 		/** Ouvre la recherche rapide (Ctrl+K). */
@@ -32,7 +33,9 @@
 	<a
 		href={resolve(item.route)}
 		aria-current={active ? 'page' : undefined}
-		aria-keyshortcuts="Control+{item.key === ',' ? 'Comma' : item.key}"
+		aria-keyshortcuts={item.key
+			? `Control+${item.key === ',' ? 'Comma' : item.key}`
+			: undefined}
 		class={[
 			'flex items-center gap-3 rounded-control px-3 py-2 text-sm font-medium transition-colors',
 			active
@@ -79,7 +82,7 @@
 	</div>
 
 	<nav class="flex flex-1 flex-col gap-1 px-3" aria-label="Navigation principale">
-		{#each MAIN_NAV as item (item.route)}
+		{#each settings.sidebar.visible as item (item.route)}
 			{@render navLink(item)}
 		{/each}
 		<div class="mt-auto pb-1">

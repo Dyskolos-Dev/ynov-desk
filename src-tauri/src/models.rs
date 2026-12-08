@@ -313,6 +313,59 @@ pub enum Theme {
     Dark,
 }
 
+/// Couleur d'accent de l'interface (boutons, liens, badges, anneau de focus).
+///
+/// Comme `TextSize` et `Density`, une valeur inconnue (réglages écrits par une version plus
+/// récente) redevient la valeur par défaut au chargement (voir [`unknown_as_default`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Accent {
+    #[default]
+    Violet,
+    Blue,
+    Cyan,
+    Green,
+    Orange,
+    Rose,
+    Red,
+    Slate,
+}
+
+/// Taille du texte de l'interface (échelle de la taille de police racine).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TextSize {
+    Small,
+    #[default]
+    Normal,
+    Large,
+}
+
+/// Densité de l'interface : marges et espacements.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Density {
+    #[default]
+    Comfortable,
+    Compact,
+}
+
+/// Rubriques principales de la barre latérale, dans l'ordre par défaut (miroir de `MAIN_NAV`
+/// dans `src/lib/components/layout/nav.ts`). Paramètres n'en fait pas partie : il reste
+/// toujours visible, en bas de la barre.
+pub const MAIN_NAV_ROUTES: [&str; 6] = [
+    "/",
+    "/courses",
+    "/assignments",
+    "/calendar",
+    "/grades",
+    "/extranet",
+];
+/// Rubrique Paramètres (ne peut pas être masquée).
+pub const SETTINGS_ROUTE: &str = "/settings";
+/// Page d'accueil, page de démarrage par défaut et de repli.
+pub const HOME_ROUTE: &str = "/";
+
 /// Réglages de l'application, persistés en base (voir `settings.rs`).
 ///
 /// Les champs absents à la désérialisation prennent leur valeur par défaut, ce qui
@@ -321,6 +374,18 @@ pub enum Theme {
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub theme: Theme,
+    #[serde(deserialize_with = "unknown_as_default")]
+    pub accent: Accent,
+    #[serde(deserialize_with = "unknown_as_default")]
+    pub text_size: TextSize,
+    #[serde(deserialize_with = "unknown_as_default")]
+    pub density: Density,
+    /// Ordre des rubriques principales de la barre latérale (routes de [`MAIN_NAV_ROUTES`]).
+    pub sidebar_order: Vec<String>,
+    /// Rubriques principales masquées dans la barre latérale (au moins une reste visible).
+    pub hidden_nav_items: Vec<String>,
+    /// Page ouverte au lancement : une rubrique visible ou Paramètres, sinon l'accueil (`/`).
+    pub start_page: String,
     /// Lancer l'application à l'ouverture de session Windows (réduite dans la zone de notification).
     pub launch_at_startup: bool,
     /// Fermer la fenêtre la réduit dans la zone de notification au lieu de quitter.
@@ -343,6 +408,15 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: Theme::System,
+            accent: Accent::Violet,
+            text_size: TextSize::Normal,
+            density: Density::Comfortable,
+            sidebar_order: MAIN_NAV_ROUTES
+                .iter()
+                .map(|&route| route.to_owned())
+                .collect(),
+            hidden_nav_items: Vec::new(),
+            start_page: HOME_ROUTE.to_owned(),
             launch_at_startup: false,
             close_to_tray: true,
             moodle_base_url: "https://moodle.learn.ynov.com".to_owned(),
@@ -353,6 +427,18 @@ impl Default for Settings {
             download_dir: None,
         }
     }
+}
+
+/// Lit une valeur de réglage d'apparence ; une valeur inconnue (réglages écrits par une version
+/// plus récente) donne la valeur par défaut au lieu de faire échouer le chargement de tous les
+/// réglages.
+fn unknown_as_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: serde::de::DeserializeOwned + Default,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(T::deserialize(value).unwrap_or_default())
 }
 
 /// État d'une synchronisation.
@@ -491,6 +577,57 @@ mod tests {
         assert_eq!(settings.hyperplanning_url, None);
         let json = serde_json::to_value(&settings).unwrap();
         assert!(json["hyperplanningUrl"].is_null());
+    }
+
+    #[test]
+    fn settings_saved_before_personalisation_get_default_appearance_and_sidebar() {
+        // Réglages enregistrés avant l'accent, la taille du texte, la densité et la barre latérale.
+        let saved = r#"{
+            "theme": "dark",
+            "launchAtStartup": false,
+            "closeToTray": true,
+            "moodleBaseUrl": "https://moodle.learn.ynov.com",
+            "extranetBaseUrl": "https://extranet.ynov.com",
+            "hyperplanningUrl": null,
+            "notificationsEnabled": true,
+            "syncIntervalMinutes": 30,
+            "downloadDir": null
+        }"#;
+        let settings: Settings = serde_json::from_str(saved).unwrap();
+        assert_eq!(settings.theme, Theme::Dark);
+        assert_eq!(settings.accent, Accent::Violet);
+        assert_eq!(settings.text_size, TextSize::Normal);
+        assert_eq!(settings.density, Density::Comfortable);
+        assert_eq!(settings.sidebar_order, MAIN_NAV_ROUTES);
+        assert!(settings.hidden_nav_items.is_empty());
+        assert_eq!(settings.start_page, "/");
+    }
+
+    #[test]
+    fn appearance_settings_use_camel_case_and_tolerate_unknown_values() {
+        let settings = Settings {
+            accent: Accent::Orange,
+            text_size: TextSize::Large,
+            density: Density::Compact,
+            ..Settings::default()
+        };
+        let json = serde_json::to_value(&settings).unwrap();
+        assert_eq!(json["accent"], "orange");
+        assert_eq!(json["textSize"], "large");
+        assert_eq!(json["density"], "compact");
+        assert_eq!(json["sidebarOrder"][1], "/courses");
+        assert_eq!(json["hiddenNavItems"], serde_json::json!([]));
+        assert_eq!(json["startPage"], "/");
+
+        // Valeurs écrites par une version plus récente : on retombe sur les valeurs par défaut
+        // au lieu de perdre tous les réglages.
+        let newer: Settings = serde_json::from_str(
+            r#"{"accent":"turquoise","textSize":"huge","density":"spacious"}"#,
+        )
+        .unwrap();
+        assert_eq!(newer.accent, Accent::Violet);
+        assert_eq!(newer.text_size, TextSize::Normal);
+        assert_eq!(newer.density, Density::Comfortable);
     }
 
     #[test]

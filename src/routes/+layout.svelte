@@ -8,7 +8,7 @@
 	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import CommandPalette from '#lib/components/layout/CommandPalette.svelte';
-	import { ALL_NAV, PORTAL_ROUTES } from '#lib/components/layout/nav.js';
+	import { PORTAL_ROUTES, SETTINGS_NAV } from '#lib/components/layout/nav.js';
 	import Sidebar from '#lib/components/layout/Sidebar.svelte';
 	import UpdateBanner from '#lib/components/layout/UpdateBanner.svelte';
 	import { Toaster } from '#lib/components/ui/index.js';
@@ -49,9 +49,10 @@
 	);
 
 	/**
-	 * Raccourcis globaux : Ctrl+K recherche, Ctrl+1…6 pages, Ctrl+, paramètres. Quand le focus
-	 * est dans un site intégré, le clavier va au site (webview séparée) : un clic dans Ynov Desk
-	 * (barre latérale, barre d'outils) les rend de nouveau disponibles.
+	 * Raccourcis globaux : Ctrl+K recherche, Ctrl+1…N rubriques visibles de la barre latérale
+	 * (dans son ordre), Ctrl+, paramètres. Quand le focus est dans un site intégré, le clavier va
+	 * au site (webview séparée) : un clic dans Ynov Desk (barre latérale, barre d'outils) les rend
+	 * de nouveau disponibles.
 	 */
 	function onkeydown(event: KeyboardEvent) {
 		if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
@@ -61,7 +62,7 @@
 			paletteOpen = !paletteOpen;
 			return;
 		}
-		const item = ALL_NAV.find((entry) => entry.key === key);
+		const item = [...settings.sidebar.visible, SETTINGS_NAV].find((entry) => entry.key === key);
 		if (item) {
 			event.preventDefault();
 			paletteOpen = false;

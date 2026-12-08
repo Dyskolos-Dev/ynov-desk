@@ -13,6 +13,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 - Réglage « Hyperplanning (notes) » (`hyperplanningUrl`) dans Paramètres → Adresses des services.
 - Section **Paramètres → Compte YNOV** : l'adresse e-mail et le mot de passe YNOV, rangés dans le Gestionnaire d'identification Windows, remplissent automatiquement la connexion `sso.ynov.com` de l'extranet et d'Hyperplanning (une seule tentative par connexion, aucun autre site).
 - La connexion à l'extranet et à Hyperplanning (compte Microsoft) est gardée d'un lancement à l'autre ; une connexion faite avec l'ancienne fenêtre de l'extranet est reprise.
+- **Paramètres → Apparence** : couleur d'accent au choix parmi huit (violet par défaut, bleu, cyan, vert, orange, rose, rouge, ardoise), lisible en mode clair comme en mode sombre.
+- **Paramètres → Apparence** : taille du texte Petit / Normal / Grand, qui met toute l'interface à l'échelle.
+- **Paramètres → Apparence** : densité Confortable / Compact, qui resserre les marges des pages, des cartes, des listes et de la barre latérale.
+- **Paramètres → Barre latérale** : ordre des rubriques (Monter / Descendre), rubriques masquées (Paramètres reste toujours affiché), page ouverte au lancement et bouton « Réinitialiser » ; les raccourcis Ctrl+1…N suivent l'ordre des rubriques affichées.
 
 ### Modifié
 
