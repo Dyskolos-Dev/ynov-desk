@@ -1,0 +1,14 @@
+{
+	"nom": "ParametresUtilisateur",
+	"session": 812345,
+	"numeroOrdre": "c0ffee00badc0de1",
+	"donneesSec": {
+		"nom": "ParametresUtilisateur",
+		"donnees": {
+			"ressource": { "L": "Étudiant Exemple", "N": "1#Ex0", "G": 4 },
+			"listeOnglets": { "_T": 24, "V": [{ "G": 198 }, { "G": 199 }, { "G": 16 }] },
+			"autorisations": { "consulterNotes": true, "consulterBulletins": true },
+			"listeServices": { "_T": 24, "V": [{ "L": "Algorithmique avancée", "N": "12#Aa1", "G": 12 }] }
+		}
+	}
+}

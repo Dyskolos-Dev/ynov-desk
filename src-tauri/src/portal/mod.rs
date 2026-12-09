@@ -30,6 +30,9 @@
 //! - Messagerie et Teams : leur nombre de messages non lus est lu dans la page (titre, dossier
 //!   Boîte de réception), affiché sur leur rubrique et sur l'icône de la barre des tâches
 //!   ([`unread`], [`badge`]).
+//! - Hyperplanning : ses notes sont lues dans la page (données déjà déchiffrées par
+//!   l'application Hyperplanning), dans sa webview, au besoin créée masquée ([`load_hidden`]) :
+//!   voir `crate::hyperplanning`.
 //!
 //! Les pages des sites sont distantes : elles n'ont accès à aucune commande de Ynov Desktop (les
 //! capacités de `capabilities/default.json` ne s'appliquent qu'aux pages de l'application).
@@ -252,6 +255,12 @@ impl PortalState {
         inner.suspended
     }
 
+    /// `true` si l'interface affiche le site (même fenêtre réduite dans la zone de notification :
+    /// l'étudiant le retrouvera tel qu'il l'a laissé).
+    pub fn is_shown(&self, site: &SiteId) -> bool {
+        self.inner().shown.contains(site)
+    }
+
     /// Note qu'aucun site n'est affiché.
     fn clear_shown(&self) {
         self.inner().shown.clear();
@@ -285,7 +294,7 @@ pub fn init(app: &AppHandle) -> AppResult<()> {
     Ok(())
 }
 
-fn webview<R: Runtime>(app: &AppHandle<R>, site: &SiteId) -> Option<Webview<R>> {
+pub(crate) fn webview<R: Runtime>(app: &AppHandle<R>, site: &SiteId) -> Option<Webview<R>> {
     app.get_webview(&label(site))
 }
 
@@ -346,6 +355,41 @@ pub async fn preload(app: &AppHandle, site: &SiteId) -> AppResult<()> {
     webview.hide()?;
     log::info!("site intégré {site} créé masqué (messages non lus)");
     Ok(())
+}
+
+/// Effet de [`load_hidden`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HiddenLoad {
+    /// Webview créée masquée, sur la page d'accueil du site.
+    Created,
+    /// Webview masquée rechargée sur la page d'accueil du site.
+    Reloaded,
+    /// Site affiché par l'interface : laissé tel quel (l'étudiant s'en sert).
+    Shown,
+}
+
+/// Charge la page d'accueil du site dans sa webview sans l'afficher : la crée masquée si elle
+/// n'existe pas, la recharge si elle est masquée, et n'y touche pas si l'interface l'affiche.
+/// Utilisé pour lire les notes d'Hyperplanning (`crate::hyperplanning`).
+pub async fn load_hidden(app: &AppHandle, site: &SiteId) -> AppResult<HiddenLoad> {
+    let state = app.state::<PortalState>();
+    let _guard = state.command_lock.lock().await;
+    let home = home_url(site, &app.state::<SettingsState>().get())?;
+    match webview(app, site) {
+        Some(_) if state.is_shown(site) => Ok(HiddenLoad::Shown),
+        Some(webview) => {
+            webview.navigate(home.clone())?;
+            state.set_home(site, home);
+            Ok(HiddenLoad::Reloaded)
+        }
+        None => {
+            let webview = create(app, site, &home, to_rect(PRELOAD_BOUNDS)?).await?;
+            state.set_home(site, home);
+            webview.hide()?;
+            log::info!("site intégré {site} créé masqué (lecture des notes)");
+            Ok(HiddenLoad::Created)
+        }
+    }
 }
 
 /// Déplace ou redimensionne le site (sans effet s'il n'a pas encore été affiché).
@@ -509,6 +553,12 @@ fn builder(app: &AppHandle, site: &SiteId, home: &Url) -> AppResult<WebviewBuild
         builder.on_document_title_changed(move |_webview, title| {
             unread::on_title_changed(&title_app, &title_site, &title);
         })
+    } else {
+        builder
+    };
+    // Hyperplanning : les notes que la page reçoit sont observées (lecture seule).
+    let builder = if site.as_str() == HYPERPLANNING_SITE {
+        builder.initialization_script(crate::hyperplanning::capture::CAPTURE_SCRIPT)
     } else {
         builder
     };
@@ -800,7 +850,10 @@ mod tests {
             (site("extranet"), site("hyperplanning"), site("teams"));
         let state = PortalState::default();
         assert!(!state.set_shown(&extranet, true));
+        assert!(state.is_shown(&extranet) && !state.is_shown(&hyperplanning));
         assert_eq!(state.set_suspended(true), vec![extranet.clone()]);
+        // Fenêtre réduite : le site reste « affiché » (la lecture des notes n'y touche pas).
+        assert!(state.is_shown(&extranet));
         // Pendant la suspension, un site demandé reste caché.
         assert!(state.set_shown(&hyperplanning, true));
         assert!(state.set_shown(&extranet, false));

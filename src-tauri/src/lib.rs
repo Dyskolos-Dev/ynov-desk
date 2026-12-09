@@ -3,7 +3,7 @@
 //! Ce fichier assemble l'application : plugins, état partagé (base SQLite, réglages),
 //! icône de la zone de notification et enregistrement de **toutes** les commandes IPC.
 //! Les fonctionnalités vivent dans leur dossier (`auth/`, `moodle/`, `portal/`,
-//! `calendar/`, `updater/`) et n'ont pas besoin de modifier ce fichier : leurs tables
+//! `hyperplanning/`, `calendar/`, `updater/`) et n'ont pas besoin de modifier ce fichier : leurs tables
 //! passent par `MIGRATIONS` et leur démarrage par `init` (voir chaque `mod.rs`).
 
 pub mod auth;
@@ -11,6 +11,7 @@ pub mod calendar;
 pub mod db;
 pub mod error;
 pub mod http;
+pub mod hyperplanning;
 pub mod models;
 pub mod moodle;
 pub mod portal;
@@ -87,6 +88,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     auth::init(&handle)?;
     moodle::init(&handle)?;
     portal::init(&handle)?;
+    hyperplanning::init(&handle)?;
     calendar::init(&handle)?;
     updater::init(&handle)?;
 
@@ -230,6 +232,8 @@ pub fn run() {
             portal::commands::ynov_sso_status,
             portal::commands::ynov_sso_save,
             portal::commands::ynov_sso_clear,
+            // Notes Hyperplanning
+            hyperplanning::commands::hyperplanning_grades,
             // Calendrier
             calendar::commands::list_events,
             calendar::commands::add_ical_subscription,

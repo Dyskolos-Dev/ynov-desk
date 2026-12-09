@@ -4,7 +4,7 @@ Application de bureau Windows qui réunit au même endroit les outils d'un étud
 
 - **Moodle** : cours, fichiers (avec synchronisation locale), devoirs, notifications et notes ;
 - **Extranet YNOV** : le site affiché tel quel dans la fenêtre de l'application ;
-- **Notes (Hyperplanning)** : la page Hyperplanning où l'étudiant consulte ses notes, affichée elle aussi dans la fenêtre ;
+- **Notes (Hyperplanning)** : les notes lues dans la page Hyperplanning de l'étudiant et affichées dans l'application (par matière avec les moyennes, ou les plus récentes d'abord), sur l'accueil et en notification Windows ; la page Hyperplanning elle-même reste à un clic (« Ouvrir Hyperplanning ») ;
 - **Messagerie, Teams, OneDrive** et les **sites ajoutés** par l'étudiant (bouton « + » de la barre latérale) : affichés de la même façon, chacun dans sa rubrique ;
 - **Calendrier** : échéances Moodle et abonnements iCal (emploi du temps Hyperplanning, etc.) dans une seule vue.
 
@@ -144,6 +144,7 @@ L'application lit `https://github.com/Dyskolos-Dev/ynov-desk/releases/latest/dow
 │       ├── settings.rs           Réglages + commandes get_settings / save_settings
 │       ├── auth/                 Connexion Moodle (SSO)
 │       ├── moodle/               Cours, fichiers, devoirs, notifications, notes
+│       ├── hyperplanning/        Notes Hyperplanning lues dans la page (capture, lecture pure et testée, notifications)
 │       ├── portal/               Sites intégrés : webviews enfants (extranet, Hyperplanning, Messagerie, Teams, OneDrive, sites ajoutés)
 │       ├── calendar/             Calendrier unifié et abonnements iCal
 │       └── updater/              Recherche et installation des mises à jour

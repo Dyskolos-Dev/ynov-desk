@@ -1,0 +1,32 @@
+{
+	"dataSec": {
+		"data": {
+			"listeNotes": [
+				{
+					"N": "7#a1",
+					"note": "12.5",
+					"baremeParDefaut": "20",
+					"date": "2026-12-01T00:00:00",
+					"matiere": "Réseaux et sécurité",
+					"libelle": "TP noté : pare-feu",
+					"coefficient": "1",
+					"estBonus": true
+				},
+				{
+					"N": "8#b2",
+					"note": "Abs",
+					"date": "2026-11-20T00:00:00",
+					"matiere": { "L": "Gestion de projet", "N": "2#g" },
+					"libelle": "Soutenance"
+				},
+				{
+					"N": "9#c3",
+					"note": "A",
+					"date": "2026-11-02T00:00:00",
+					"matiere": { "L": "Communication", "N": "3#c" },
+					"libelle": "Communication"
+				}
+			]
+		}
+	}
+}
