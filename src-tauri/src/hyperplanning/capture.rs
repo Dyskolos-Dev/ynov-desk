@@ -4,17 +4,17 @@
 //! - [`CAPTURE_SCRIPT`] (script d'initialisation de la webview, avant les scripts de la page) :
 //!   observe les données **déjà déchiffrées** par l'application Hyperplanning (`JSON.parse`,
 //!   `Response.json`, réponses XHR en JSON) et garde une copie de celles qui portent des notes
-//!   (`listeDevoirs`, `listeServices`, `moyGenerale`…), au plus [`MAX_CAPTURES`]. Rien n'est
+//!   (`listeDevoirs`, `listeServices`, `moyGenerale`…) ou la période affichée
+//!   (`periodeCourante`, message `PeriodeNotation`), au plus [`MAX_CAPTURES`]. Rien n'est
 //!   envoyé ni modifié : la page fonctionne exactement comme avant. Les noms des fonctions
-//!   appelées (« DernieresNotes »…) sont aussi notés, pour le journal quand aucune note n'est
-//!   reconnue.
+//!   appelées (« PageDernieresNotes »…) sont aussi notés, pour le journal quand aucune note
+//!   n'est reconnue.
 //! - [`PROBE_SCRIPT`] (toutes les secondes pendant une lecture) : renvoie l'hôte de la page, la
 //!   présence d'un champ mot de passe et **retire** les copies faites ([`PageProbe`]).
-//! - [`OPEN_NOTES_SCRIPT`] : ouvre la rubrique « Résultats » comme le ferait un clic de
-//!   l'étudiant (puis l'entrée « Notes »/« Dernières notes » si elle s'ouvre en menu) ; sans
-//!   rubrique « Résultats », la page « Dernières notes » ou le menu « Notes ». Seuls des éléments
-//!   dont le texte est exactement l'un de ces libellés sont cliqués : jamais un bouton de
-//!   formulaire ni un lien vers un autre site.
+//! - [`OPEN_NOTES_SCRIPT`] : ouvre « Dernières notes » dans la rubrique « Résultats » comme le
+//!   ferait un clic de l'étudiant ; sans rubrique « Résultats », la page « Dernières notes » ou
+//!   le menu « Notes ». Seuls des éléments dont le texte est exactement l'un de ces libellés sont
+//!   cliqués : jamais un bouton de formulaire ni un lien vers un autre site.
 
 use serde::Deserialize;
 
@@ -34,7 +34,7 @@ pub const CAPTURE_SCRIPT: &str = r#"(() => {
     const host = String(location.hostname || '').toLowerCase();
     const SIGN_IN = ['sso.ynov.com', 'login.microsoftonline.com', 'login.microsoft.com', 'login.live.com'];
     if (SIGN_IN.indexOf(host) !== -1) return;
-    const MARKERS = ['listeDevoirs', 'listeNotes', 'listeServices', 'listeMatieres', 'moyGenerale', 'moyenneGenerale'];
+    const MARKERS = ['listeDevoirs', 'listeNotes', 'listeServices', 'listeMatieres', 'moyGenerale', 'moyenneGenerale', 'periodeCourante'];
     const MAX_ITEMS = 6;
     const MAX_NAMES = 30;
     const MAX_LENGTH = 4000000;
@@ -142,10 +142,15 @@ pub const PROBE_SCRIPT: &str = r#"(() => {
   }
 })()"#;
 
-/// Script d'ouverture des notes : renvoie `"menu"` (rubrique « Résultats » ouverte, à défaut menu
-/// « Notes », puis l'entrée des notes cliquée si elle vient d'apparaître, comme un sous-menu),
-/// `"page"` (pas de rubrique « Résultats » : lien « Dernières notes » cliqué) ou `"none"` (rien
-/// trouvé).
+/// Script d'ouverture des notes : renvoie `"page"` (entrée « Dernières notes » cliquée : dans le
+/// sous-menu de la rubrique « Résultats », ou, sans cette rubrique, un lien de la page), `"menu"`
+/// (rubrique « Résultats », à défaut menu « Notes », ouverte, puis l'entrée des notes cliquée si
+/// elle vient d'apparaître) ou `"none"` (rien trouvé).
+///
+/// Dans Hyperplanning, « Résultats » (`li[role=menuitem].item-menu_niveau0`) contient son
+/// sous-menu (« Dernières notes », « Relevé de notes », « Bulletin »), présent et mesurable dans
+/// la page même replié : cliquer « Résultats » ne fait que le déplier, c'est l'entrée
+/// « Dernières notes » qu'il faut cliquer (`PeriodeNotation` puis `PageDernieresNotes`).
 pub const OPEN_NOTES_SCRIPT: &str = r#"(() => {
   try {
     // La rubrique « Résultats » d'abord : c'est elle que l'étudiant consulte pour ses notes.
@@ -176,17 +181,20 @@ pub const OPEN_NOTES_SCRIPT: &str = r#"(() => {
       }
       return true;
     };
-    const find = (labels) => {
+    // Élément dont le texte (ou l'aria-label) est l'un des libellés, le premier libellé l'emportant ;
+    // dans `root` (la page par défaut), visible si `shown`.
+    const find = (labels, root, shown) => {
       let best = null;
       let rank = labels.length;
-      if (!document.body) return null;
-      for (const el of document.body.querySelectorAll('*')) {
+      const scope = root || document.body;
+      if (!scope) return null;
+      for (const el of scope.querySelectorAll('*')) {
         const raw = el.textContent || '';
         if (raw.length > 60) continue;
         const aria = norm(el.getAttribute('aria-label'));
         let index = labels.indexOf(norm(raw));
         if (index === -1 && aria) index = labels.indexOf(aria);
-        if (index === -1 || index > rank || !visible(el) || !safe(el)) continue;
+        if (index === -1 || index > rank || (shown !== false && !visible(el)) || !safe(el)) continue;
         // Même libellé : l'élément le plus profond (le clic remonte vers ses parents).
         if (index < rank || (best && best.contains(el))) {
           best = el;
@@ -226,7 +234,17 @@ pub const OPEN_NOTES_SCRIPT: &str = r#"(() => {
       return 'menu';
     };
     const section = find(SECTIONS);
-    if (section) return openMenu(section);
+    if (section) {
+      // Sous-menu de la rubrique (Hyperplanning) : l'entrée des notes est cliquée directement,
+      // même repliée.
+      const item = section.closest('[role="menuitem"], li') || section.parentElement;
+      const entry = item ? find(PAGES, item, false) : null;
+      if (entry && entry !== section && !entry.contains(section)) {
+        click(entry);
+        return 'page';
+      }
+      return openMenu(section);
+    }
     const page = find(PAGES.filter((label) => !MENUS.includes(label)));
     if (page) {
       click(page);
@@ -439,5 +457,18 @@ mod tests {
         assert!(OPEN_NOTES_SCRIPT.contains("'resultats'"));
         assert!(OPEN_NOTES_SCRIPT.contains(r#"form button[type="submit"]"#));
         assert!(!OPEN_NOTES_SCRIPT.contains(".submit("));
+        // Hyperplanning : l'entrée « Dernières notes » est cherchée dans l'élément de menu de la
+        // rubrique (même repliée) et cliquée directement, avant tout dépliage de la rubrique.
+        let entry = OPEN_NOTES_SCRIPT
+            .find(r#"section.closest('[role="menuitem"], li')"#)
+            .unwrap();
+        let direct = OPEN_NOTES_SCRIPT.find("find(PAGES, item, false)").unwrap();
+        let unfold = OPEN_NOTES_SCRIPT.find("return openMenu(section)").unwrap();
+        assert!(sections < entry && entry < direct && direct < unfold);
+    }
+
+    #[test]
+    fn the_displayed_period_is_captured_too() {
+        assert!(CAPTURE_SCRIPT.contains("'periodeCourante'"));
     }
 }

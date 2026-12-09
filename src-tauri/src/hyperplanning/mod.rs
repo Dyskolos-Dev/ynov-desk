@@ -27,9 +27,12 @@
 //!    prend ce qu'elle a déjà reçu.
 //! 2. Toutes les 1,5 s, [`capture::PROBE_SCRIPT`] renvoie l'hôte de la page et les messages
 //!    copiés ; [`reading::Reading`] décide : attendre (connexion automatique en cours), ouvrir
-//!    « Résultats », ou conclure : pas connecté, page sans notes reconnues, Hyperplanning
-//!    injoignable (au plus une minute). Le relevé gardé est celui reçu par « Résultats » ; celui
-//!    de la page d'arrivée ne sert que si « Résultats » n'en envoie pas (rubrique déjà affichée).
+//!    « Résultats › Dernières notes », ou conclure : pas connecté, page sans notes reconnues,
+//!    Hyperplanning injoignable (au plus une minute). Le relevé gardé est celui reçu par
+//!    « Dernières notes » (période par défaut, « Annuel » sur l'Hyperplanning YNOV : toute
+//!    l'année) ; celui de la page d'arrivée ne sert que si la rubrique n'en envoie pas (déjà
+//!    affichée). Des notes illisibles sont décrites au journal (niveau debug) par leur forme,
+//!    sans aucune valeur ([`parse::describe_grades`]).
 //! 3. Le relevé lu ([`parse`], pur et testé sur des fixtures anonymes) est gardé en base (table
 //!    `cache`, clé [`CACHE_KEY`]) : la page Notes et l'accueil l'affichent hors ligne.
 //!

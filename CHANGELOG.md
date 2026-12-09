@@ -28,6 +28,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 - Interface plus soignée : gris plus calmes en couches discrètes, ombres douces, échelle typographique et chiffres alignés, champs et anneau de focus à la couleur d'accent, cartes de cours qui se soulèvent au survol, états vides et erreurs avec une pastille colorée, chargement avec reflet (immobile si les animations sont réduites) ; Cours, Devoirs, Notes et Calendrier mieux hiérarchisés (types d'activités colorés, urgence des devoirs, notes colorées). Contraste WCAG AA vérifié en clair et en sombre avec chaque accent ; le bouton « Supprimer » est lisible en sombre et les événements du calendrier gardent leur couleur (un indigo ne vire plus au rose).
 
+### Corrigé
+
+- **Notes Hyperplanning sur l'Hyperplanning YNOV** : la page Notes n'affichait que « Les notes n'ont pas été trouvées dans la page Hyperplanning ». La lecture ouvre maintenant « Résultats › Dernières notes » du premier coup et comprend le format de l'Hyperplanning YNOV : chaque note retrouve sa matière, avec les moyennes par matière, la moyenne générale et la période affichée (« Annuel »).
+
 ## [1.0.0] - 2026-12-08
 
 ### Modifié

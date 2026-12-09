@@ -2,14 +2,27 @@
 //! fixtures de `fixtures/`).
 //!
 //! Hyperplanning (Index Éducation, comme Pronote) échange avec son serveur des messages JSON
-//! (« appelfonction ») dont les données utiles sont dans `donneesSec.donnees` (`dataSec.data`
-//! dans les versions récentes). La page « Dernières notes » reçoit :
-//! - `listeDevoirs` : les notes, chacune avec `service` (matière), `note`, `bareme`, `date`,
-//!   `coefficient`, `commentaire` (intitulé), `moyenne`, `noteMin`, `noteMax` (classe),
-//!   `periode`, `estBonus`, `estFacultatif` ;
-//! - `listeServices` : les matières avec `moyEleve`, `baremeMoyEleve`, `moyClasse`, `moyMin`,
-//!   `moyMax`, `couleur` ;
-//! - `moyGenerale`, `baremeMoyGenerale`, `moyGeneraleClasse`.
+//! (« appelfonction ») dont les données utiles sont dans `data` (`donneesSec.donnees` dans les
+//! versions plus anciennes et dans Pronote).
+//!
+//! **Hyperplanning YNOV** (fixture `page_dernieres_notes.json`, relevée sur la vraie page puis
+//! anonymisée) : la page « Dernières notes » (`PageDernieresNotes`) reçoit
+//! - `listeDevoirs` : les notes, chacune avec `note`, `bareme`, `coefficient`, `date`,
+//!   `commentaire` (intitulé), `moyenne`, `noteMin`, `noteMax` (promotion), `estFacultatifBonus`,
+//!   `estFacultatifNote`, `estFacultatifSeuil`, et `service` qui ne porte **que l'identifiant**
+//!   (`N`) du service ;
+//! - `listeServices` : les services, chacun avec son identifiant `N`, `baremeService` et
+//!   `matiere` : nom (`L`), `couleur`, `moyenneEtudiant`, `moyenneClasse`, `moyenneMin`,
+//!   `moyenneMax`. La matière d'une note se lit donc dans le service de même `N` ;
+//! - `moyenneGeneraleEtudiant`, `moyenneGeneralePromo`.
+//!
+//! La période affichée vient d'un autre message, `PeriodeNotation` (`periodeCourante`, voir
+//! [`latest_period`]).
+//!
+//! **Format Pronote** (fixture `dernieres_notes.json`), gardé pour d'autres versions :
+//! `service` porte le nom de la matière, `listeServices` les moyennes (`moyEleve`, `moyClasse`,
+//! `moyMin`, `moyMax`, `baremeMoyEleve`), `moyGenerale`, `moyGeneraleClasse`, `periode`,
+//! `estBonus`, `estFacultatif`.
 //!
 //! Les valeurs sont souvent « typées » : `{"_T": 10, "V": "15,50"}` (voir [`plain`]). Les
 //! mentions sont codées `|1` (absent), `|2` (dispensé)… (voir [`parse_mark`]) ; les nombres sont
@@ -18,6 +31,8 @@
 //! La lecture est tolérante : une clé absente donne `None`, une note illisible est ignorée, et
 //! quelques variantes de noms sont acceptées (`listeNotes`, `matiere`…). Elle ne fait jamais
 //! confiance à la taille des données (pages distantes) : profondeur et nombre d'éléments bornés.
+//! Quand des notes sont illisibles, [`describe_grades`] donne leur forme, sans aucune valeur,
+//! pour le journal.
 
 use std::collections::HashMap;
 
@@ -41,11 +56,15 @@ const GRADE_LIST_KEYS: [&str; 2] = ["listeDevoirs", "listeNotes"];
 /// Listes de matières avec leurs moyennes.
 const SUBJECT_LIST_KEYS: [&str; 2] = ["listeServices", "listeMatieres"];
 /// Moyenne générale : sa seule présence signale un relevé.
-const OVERALL_KEYS: [&str; 2] = ["moyGenerale", "moyenneGenerale"];
+const OVERALL_KEYS: [&str; 3] = ["moyenneGeneraleEtudiant", "moyGenerale", "moyenneGenerale"];
+/// Moyenne générale de la classe (promotion).
+const OVERALL_CLASS_KEYS: [&str; 2] = ["moyenneGeneralePromo", "moyGeneraleClasse"];
 /// Clés de la matière d'une note.
 const SUBJECT_KEYS: [&str; 4] = ["service", "matiere", "ue", "enseignement"];
 /// Clés de l'intitulé d'une note.
 const DESCRIPTION_KEYS: [&str; 4] = ["commentaire", "libelle", "intitule", "devoir"];
+/// Matière d'une note dont le service n'est pas dans la liste des services.
+pub const UNKNOWN_SUBJECT: &str = "Matière non précisée";
 
 /// Barème par défaut d'une moyenne quand Hyperplanning n'en donne pas.
 pub const DEFAULT_OUT_OF: f64 = 20.0;
@@ -100,6 +119,14 @@ fn label(value: &Value) -> Option<String> {
 
 fn field<'a>(map: &'a Map<String, Value>, keys: &[&str]) -> Option<&'a Value> {
     keys.iter().find_map(|key| map.get(*key))
+}
+
+/// Identifiant d'une ressource (`N`), typée ou non : `{"_T": 24, "V": {"N": "12#ab"}}`.
+fn resource_id(value: &Value) -> Option<String> {
+    match plain(value) {
+        Value::Object(map) => map.get("N").and_then(text),
+        _ => None,
+    }
 }
 
 /// Nombre écrit à la française ou à l'anglaise : « 15,50 », « 15.5 », « 1 234,5 », « +2 ».
@@ -328,12 +355,21 @@ fn is_grade_data(map: &Map<String, Value>) -> bool {
             .and_then(|list| plain(list).as_array())
             .is_some_and(|items| {
                 items.iter().take(MAX_SUBJECTS).any(|item| {
-                    plain(item)
-                        .as_object()
-                        .is_some_and(|subject| subject.contains_key("moyEleve"))
+                    plain(item).as_object().is_some_and(|subject| {
+                        subject.contains_key("moyEleve")
+                            || subject_details(subject)
+                                .is_some_and(|details| details.contains_key("moyenneEtudiant"))
+                    })
                 })
             })
     })
+}
+
+/// Détails de la matière d'un service Hyperplanning (`matiere` : nom, couleur, moyennes).
+fn subject_details(service: &Map<String, Value>) -> Option<&Map<String, Value>> {
+    service
+        .get("matiere")
+        .and_then(|value| plain(value).as_object())
 }
 
 /// Objet qui porte les données de notes, cherché en profondeur (enveloppe `donneesSec`,
@@ -371,6 +407,24 @@ pub fn parse_report(value: &Value) -> Result<Option<HyperplanningReport>, ParseE
         return Ok(None);
     };
 
+    // Les matières d'abord : les notes d'Hyperplanning n'en portent que l'identifiant.
+    let mut subjects = Vec::new();
+    let mut services: HashMap<String, String> = HashMap::new();
+    if let Some((key, list)) = SUBJECT_LIST_KEYS
+        .iter()
+        .find_map(|key| data.get(*key).map(|list| (*key, list)))
+    {
+        for item in list_items(list, key)?.iter().take(MAX_SUBJECTS) {
+            let Some(subject) = parse_subject(item) else {
+                continue;
+            };
+            if let Some(id) = plain(item).get("N").and_then(text) {
+                services.insert(id, subject.name.clone());
+            }
+            subjects.push(subject);
+        }
+    }
+
     let mut grades = Vec::new();
     if let Some((key, list)) = GRADE_LIST_KEYS
         .iter()
@@ -379,7 +433,7 @@ pub fn parse_report(value: &Value) -> Result<Option<HyperplanningReport>, ParseE
         let items = list_items(list, key)?;
         let mut unreadable = 0usize;
         for item in items.iter().take(MAX_GRADES) {
-            match parse_grade(item) {
+            match parse_grade(item, &services) {
                 Some(grade) => grades.push(grade),
                 None => unreadable += 1,
             }
@@ -391,23 +445,10 @@ pub fn parse_report(value: &Value) -> Result<Option<HyperplanningReport>, ParseE
         }
     }
 
-    let mut subjects = Vec::new();
-    if let Some((key, list)) = SUBJECT_LIST_KEYS
-        .iter()
-        .find_map(|key| data.get(*key).map(|list| (*key, list)))
-    {
-        subjects = list_items(list, key)?
-            .iter()
-            .take(MAX_SUBJECTS)
-            .filter_map(parse_subject)
-            .collect();
-    }
-
     assign_ids(&mut grades);
     // Les plus récentes d'abord ; à date égale (ou sans date), l'ordre d'Hyperplanning.
     grades.sort_by_key(|grade| std::cmp::Reverse(grade.date));
 
-    let overall = field(data, &OVERALL_KEYS);
     let period = data
         .get("periode")
         .and_then(label)
@@ -416,10 +457,28 @@ pub fn parse_report(value: &Value) -> Result<Option<HyperplanningReport>, ParseE
         period,
         grades,
         subjects,
-        overall_average: statistic(overall),
+        overall_average: statistic(field(data, &OVERALL_KEYS)),
         overall_out_of: out_of(data.get("baremeMoyGenerale")),
-        overall_class_average: statistic(data.get("moyGeneraleClasse")),
+        overall_class_average: statistic(field(data, &OVERALL_CLASS_KEYS)),
     }))
+}
+
+/// Période de notation affichée par Hyperplanning (« Annuel », « Semestre 1 »…), lue dans le
+/// message `PeriodeNotation` le plus récent (`periodeCourante`). `None` sans ce message.
+pub fn latest_period(messages: &[Value]) -> Option<String> {
+    fn search(value: &Value, depth: usize) -> Option<String> {
+        let Value::Object(map) = plain(value) else {
+            return None;
+        };
+        if let Some(current) = map.get("periodeCourante") {
+            return label(current);
+        }
+        if depth >= MAX_DEPTH {
+            return None;
+        }
+        map.values().find_map(|child| search(child, depth + 1))
+    }
+    messages.iter().rev().find_map(|message| search(message, 0))
 }
 
 fn most_common<'a>(values: impl Iterator<Item = &'a str>) -> Option<String> {
@@ -440,13 +499,31 @@ fn most_common<'a>(values: impl Iterator<Item = &'a str>) -> Option<String> {
     best.map(|(value, _)| value.to_owned())
 }
 
-/// Note d'un élément de `listeDevoirs` ; `None` sans note ni matière.
-fn parse_grade(item: &Value) -> Option<HyperplanningGrade> {
+/// Matière d'une note : son nom (format Pronote), sinon le service de même identifiant dans
+/// `services` (Hyperplanning), sinon [`UNKNOWN_SUBJECT`] pour un service inconnu. `None` sans
+/// aucune matière.
+fn grade_subject(map: &Map<String, Value>, services: &HashMap<String, String>) -> Option<String> {
+    let value = field(map, &SUBJECT_KEYS)?;
+    if let Some(name) = label(value) {
+        return Some(name);
+    }
+    let id = resource_id(value)?;
+    Some(
+        services
+            .get(&id)
+            .cloned()
+            .unwrap_or_else(|| UNKNOWN_SUBJECT.to_owned()),
+    )
+}
+
+/// Note d'un élément de `listeDevoirs` ; `None` sans note ni matière. `services` : nom de la
+/// matière de chaque service, par identifiant.
+fn parse_grade(item: &Value, services: &HashMap<String, String>) -> Option<HyperplanningGrade> {
     let Value::Object(map) = plain(item) else {
         return None;
     };
     let mark = map.get("note").and_then(parse_mark)?;
-    let subject = field(map, &SUBJECT_KEYS).and_then(label)?;
+    let subject = grade_subject(map, services)?;
     let description = field(map, &DESCRIPTION_KEYS)
         .and_then(text)
         .filter(|description| description != &subject);
@@ -468,29 +545,41 @@ fn parse_grade(item: &Value) -> Option<HyperplanningGrade> {
         class_average: statistic(field(map, &["moyenne", "moyenneClasse"])),
         class_min: statistic(map.get("noteMin")),
         class_max: statistic(map.get("noteMax")),
-        is_bonus: flag(map.get("estBonus")),
-        is_optional: flag(map.get("estFacultatif")),
+        // Hyperplanning : facultative « comme un bonus », « comme une note » ou « comme un
+        // seuil » (comptée seulement au-dessus de la moyenne, si elle l'augmente…).
+        is_bonus: flag(map.get("estBonus")) || flag(map.get("estFacultatifBonus")),
+        is_optional: ["estFacultatif", "estFacultatifNote", "estFacultatifSeuil"]
+            .iter()
+            .any(|key| flag(map.get(*key))),
     })
 }
 
-/// Moyenne d'un élément de `listeServices` ; `None` sans nom.
+/// Moyenne d'un élément de `listeServices` ; `None` sans nom. Format Pronote : nom et
+/// moyennes dans le service ; Hyperplanning : dans sa `matiere`.
 fn parse_subject(item: &Value) -> Option<HyperplanningSubject> {
     let Value::Object(map) = plain(item) else {
         return None;
     };
-    let name = label(item)?;
+    let details = subject_details(map);
+    // Une clé du service, sinon de sa matière.
+    let get = |service_keys: &[&str], details_keys: &[&str]| {
+        field(map, service_keys)
+            .or_else(|| details.and_then(|details| field(details, details_keys)))
+    };
+    let name = label(item).or_else(|| map.get("matiere").and_then(label))?;
     Some(HyperplanningSubject {
         name,
-        color: map
-            .get("couleur")
+        color: get(&["couleur"], &["couleur"])
             .and_then(text)
             .filter(|color| is_css_color(color)),
-        average: statistic(field(map, &["moyEleve", "moyenne"])),
-        out_of: out_of(map.get("baremeMoyEleve"))
-            .or_else(|| out_of(map.get("baremeMoyEleveParDefaut"))),
-        class_average: statistic(map.get("moyClasse")),
-        class_min: statistic(map.get("moyMin")),
-        class_max: statistic(map.get("moyMax")),
+        average: statistic(get(&["moyEleve", "moyenne"], &["moyenneEtudiant"])),
+        out_of: out_of(get(
+            &["baremeMoyEleve", "baremeMoyEleveParDefaut", "baremeService"],
+            &["bareme"],
+        )),
+        class_average: statistic(get(&["moyClasse"], &["moyenneClasse"])),
+        class_min: statistic(get(&["moyMin"], &["moyenneMin"])),
+        class_max: statistic(get(&["moyMax"], &["moyenneMax"])),
     })
 }
 
@@ -532,6 +621,128 @@ fn fnv1a(bytes: &[u8]) -> u64 {
     })
 }
 
+// ---------------------------------------------------------------------------
+// Diagnostic
+// ---------------------------------------------------------------------------
+
+/// Profondeur, nombre de champs et longueur de texte montrés par [`shape`].
+const SHAPE_DEPTH: usize = 4;
+const SHAPE_FIELDS: usize = 40;
+const SHAPE_TEXT_CHARS: usize = 24;
+/// Notes décrites par [`describe_grades`].
+const SHAPE_GRADES: usize = 3;
+
+/// Texte masqué : chiffres → `9`, lettres → `x`, le reste (ponctuation, espaces) gardé, tronqué à
+/// [`SHAPE_TEXT_CHARS`] et suivi de sa longueur s'il est plus long.
+fn masked(raw: &str) -> String {
+    let mut text: String = raw
+        .chars()
+        .take(SHAPE_TEXT_CHARS)
+        .map(|c| {
+            if c.is_numeric() {
+                '9'
+            } else if c.is_alphabetic() {
+                'x'
+            } else if c.is_control() {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    let length = raw.chars().count();
+    if length > SHAPE_TEXT_CHARS {
+        text.push_str(&format!("…({length})"));
+    }
+    text
+}
+
+/// Forme d'une valeur, **sans aucune donnée réelle**, pour le journal de diagnostic : clés,
+/// types Index Éducation (`_T`, `G`), sortes de valeurs, textes et nombres masqués
+/// (`"99/99/9999"`, `"xxxxx xx xxxxx…(31)"`). Une liste montre sa taille et son premier élément.
+pub fn shape(value: &Value) -> String {
+    fn walk(value: &Value, depth: usize, out: &mut String) {
+        match value {
+            Value::Null => out.push_str("null"),
+            Value::Bool(_) => out.push_str("bool"),
+            Value::Number(number) => out.push_str(&masked(&number.to_string())),
+            Value::String(text) => {
+                out.push('"');
+                out.push_str(&masked(text));
+                out.push('"');
+            }
+            Value::Array(items) => {
+                out.push_str(&format!("[{}", items.len()));
+                if let Some(first) = items.first() {
+                    out.push_str(": ");
+                    if depth >= SHAPE_DEPTH {
+                        out.push('…');
+                    } else {
+                        walk(first, depth + 1, out);
+                    }
+                }
+                out.push(']');
+            }
+            Value::Object(map) => {
+                if depth >= SHAPE_DEPTH {
+                    out.push_str(&format!("{{…{}}}", map.len()));
+                    return;
+                }
+                out.push('{');
+                for (index, (key, child)) in map.iter().enumerate() {
+                    if index == SHAPE_FIELDS {
+                        out.push_str(&format!(", …{}", map.len() - SHAPE_FIELDS));
+                        break;
+                    }
+                    if index > 0 {
+                        out.push_str(", ");
+                    }
+                    // Les clés sont des noms de champs du protocole ; bornées par prudence.
+                    out.extend(key.chars().take(40).filter(|c| !c.is_control()));
+                    out.push(':');
+                    // Types d'Index Éducation : de petits codes, gardés tels quels.
+                    match child {
+                        Value::Number(number)
+                            if matches!(key.as_str(), "_T" | "G")
+                                && number.as_u64().is_some_and(|code| code < 1_000) =>
+                        {
+                            out.push_str(&number.to_string());
+                        }
+                        _ => walk(child, depth + 1, out),
+                    }
+                }
+                out.push('}');
+            }
+        }
+    }
+    let mut out = String::new();
+    walk(value, 0, &mut out);
+    out
+}
+
+/// Forme des données de notes d'un message (clés du relevé, puis les premières notes), pour le
+/// journal quand elles sont illisibles. `None` si le message ne porte pas de notes.
+pub fn describe_grades(value: &Value) -> Option<String> {
+    let data = find_grade_data(value)?;
+    let keys: Vec<&str> = data.keys().map(String::as_str).take(SHAPE_FIELDS).collect();
+    let mut out = format!("clés : {}", keys.join(", "));
+    if let Some((key, list)) = GRADE_LIST_KEYS
+        .iter()
+        .find_map(|key| data.get(*key).map(|list| (*key, list)))
+    {
+        match plain(list) {
+            Value::Array(items) => {
+                out.push_str(&format!(" ; {key} : {} élément(s)", items.len()));
+                for (index, item) in items.iter().take(SHAPE_GRADES).enumerate() {
+                    out.push_str(&format!(" ; [{index}] {}", shape(item)));
+                }
+            }
+            other => out.push_str(&format!(" ; {key} : {}", shape(other))),
+        }
+    }
+    Some(out)
+}
+
 /// Relevé le plus récent parmi des messages capturés (du plus ancien au plus récent) : le
 /// dernier message qui porte des notes l'emporte. L'erreur n'est rendue que si aucun relevé
 /// n'a pu être lu.
@@ -562,6 +773,8 @@ mod tests {
             "dernieres_notes" => include_str!("fixtures/dernieres_notes.json"),
             "dernieres_notes_data" => include_str!("fixtures/dernieres_notes_data.json"),
             "parametres_utilisateur" => include_str!("fixtures/parametres_utilisateur.json"),
+            "page_dernieres_notes" => include_str!("fixtures/page_dernieres_notes.json"),
+            "periode_notation" => include_str!("fixtures/periode_notation.json"),
             other => panic!("fixture inconnue : {other}"),
         };
         serde_json::from_str(raw).unwrap()
@@ -784,6 +997,205 @@ mod tests {
         assert_eq!(report.subjects[2].color, None);
     }
 
+    /// Format relevé sur le vrai Hyperplanning YNOV (`PageDernieresNotes`, anonymisé) : la note ne
+    /// porte que l'identifiant de son service, la matière est dans `listeServices`.
+    #[test]
+    fn ynov_hyperplanning_latest_grades_are_read_in_full() {
+        let report = parse_report(&fixture("page_dernieres_notes"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(report.period, None, "la période vient de PeriodeNotation");
+        assert_eq!(report.overall_average, Some(13.42));
+        assert_eq!(report.overall_class_average, Some(12.1));
+        assert_eq!(report.overall_out_of, None);
+
+        // Les plus récentes d'abord ; à date égale, l'ordre d'Hyperplanning.
+        let summary: Vec<(&str, Option<&str>, &str, Option<NaiveDate>)> = report
+            .grades
+            .iter()
+            .map(|grade| {
+                (
+                    grade.subject.as_str(),
+                    grade.description.as_deref(),
+                    grade.display_value.as_str(),
+                    grade.date,
+                )
+            })
+            .collect();
+        assert_eq!(
+            summary,
+            [
+                (
+                    "Anglais.pro & communication",
+                    Some("Quiz"),
+                    "Disp",
+                    date(2026, 12, 4)
+                ),
+                (UNKNOWN_SUBJECT, Some("Soutenance"), "14", date(2026, 12, 4)),
+                (
+                    "Anglais.pro & communication",
+                    Some("Oral"),
+                    "8,5",
+                    date(2026, 12, 2)
+                ),
+                (
+                    "Réseaux & sécurité",
+                    Some("TP noté"),
+                    "Abs",
+                    date(2026, 11, 27)
+                ),
+                (
+                    "Réseaux & sécurité",
+                    Some("Partiel réseau"),
+                    "13,5",
+                    date(2026, 11, 20)
+                ),
+                (
+                    "Développement web",
+                    Some("Projet"),
+                    "12",
+                    date(2026, 10, 13)
+                ),
+                ("Développement web", None, "15", date(2026, 10, 6)),
+            ]
+        );
+
+        let first = &report.grades[6];
+        assert_eq!(first.kind, HyperplanningMarkKind::Grade);
+        assert_eq!(first.value, Some(15.0));
+        assert_eq!(first.out_of, Some(20.0));
+        assert_eq!(first.coefficient, Some(1.0));
+        assert_eq!(first.class_average, Some(12.35));
+        assert_eq!(first.class_min, Some(6.0));
+        assert_eq!(first.class_max, Some(18.0));
+        assert_eq!(first.period, None);
+        assert!(!first.is_bonus && !first.is_optional);
+
+        // Coefficient décimal à la française.
+        assert_eq!(report.grades[4].coefficient, Some(1.5));
+        assert_eq!(report.grades[4].class_min, Some(4.5));
+
+        // Barème sur 10, facultative « comme une note ».
+        let oral = &report.grades[2];
+        assert_eq!(oral.value, Some(8.5));
+        assert_eq!(oral.out_of, Some(10.0));
+        assert_eq!(oral.class_average, Some(7.5));
+        assert!(oral.is_optional && !oral.is_bonus);
+
+        // Absent : pas de valeur, mais les statistiques de la promotion.
+        let absent = &report.grades[3];
+        assert_eq!(absent.kind, HyperplanningMarkKind::Absent);
+        assert_eq!(absent.value, None);
+        assert_eq!(absent.class_max, Some(16.25));
+
+        // Dispensé, facultative « comme un bonus », statistiques vides.
+        let quiz = &report.grades[0];
+        assert_eq!(quiz.kind, HyperplanningMarkKind::Exempted);
+        assert_eq!(quiz.coefficient, Some(0.5));
+        assert!(quiz.is_bonus && !quiz.is_optional);
+        assert_eq!(
+            (quiz.class_average, quiz.class_min, quiz.class_max),
+            (None, None, None)
+        );
+
+        // Service absent de listeServices : la note est gardée, facultative « comme un seuil ».
+        assert!(report.grades[1].is_optional);
+
+        /// Nom, couleur, moyenne, moyenne de la promotion.
+        type SubjectRow<'a> = (&'a str, Option<&'a str>, Option<f64>, Option<f64>);
+        let subjects: Vec<SubjectRow> = report
+            .subjects
+            .iter()
+            .map(|subject| {
+                (
+                    subject.name.as_str(),
+                    subject.color.as_deref(),
+                    subject.average,
+                    subject.class_average,
+                )
+            })
+            .collect();
+        assert_eq!(
+            subjects,
+            [
+                (
+                    "Développement web",
+                    Some("#3f8fd2"),
+                    Some(13.2),
+                    Some(12.71)
+                ),
+                (
+                    "Réseaux & sécurité",
+                    Some("#a1c349"),
+                    Some(13.5),
+                    Some(10.8)
+                ),
+                // Couleur douteuse ignorée, moyenne vide.
+                ("Anglais.pro & communication", None, None, Some(15.0)),
+            ]
+        );
+        let web = &report.subjects[0];
+        assert_eq!(web.out_of, Some(20.0));
+        assert_eq!((web.class_min, web.class_max), (Some(8.25), Some(17.5)));
+
+        // Identifiants stables et distincts, même à date égale.
+        let ids: std::collections::HashSet<&str> = report
+            .grades
+            .iter()
+            .map(|grade| grade.id.as_str())
+            .collect();
+        assert_eq!(ids.len(), report.grades.len());
+    }
+
+    #[test]
+    fn grades_whose_service_is_unknown_keep_a_subject() {
+        let services = HashMap::from([("1#a".to_owned(), "Maths".to_owned())]);
+        let grade = |service: Value| {
+            parse_grade(&json!({"note": "12", "service": service}), &services)
+                .map(|grade| grade.subject)
+        };
+        assert_eq!(
+            grade(json!({"_T": 24, "V": {"N": "1#a"}})).as_deref(),
+            Some("Maths")
+        );
+        assert_eq!(
+            grade(json!({"_T": 24, "V": {"N": "2#b"}})).as_deref(),
+            Some(UNKNOWN_SUBJECT)
+        );
+        // Un nom l'emporte sur l'identifiant.
+        assert_eq!(
+            grade(json!({"_T": 24, "V": {"N": "1#a", "L": "Physique"}})).as_deref(),
+            Some("Physique")
+        );
+        // Ni nom ni identifiant : illisible.
+        assert_eq!(grade(json!({"_T": 24, "V": {}})), None);
+        assert_eq!(grade(json!(null)), None);
+    }
+
+    #[test]
+    fn the_displayed_period_comes_from_periode_notation() {
+        let period = fixture("periode_notation");
+        let grades = fixture("page_dernieres_notes");
+        assert_eq!(parse_report(&period), Ok(None));
+        assert_eq!(
+            latest_period(&[period.clone(), grades.clone()]).as_deref(),
+            Some("Annuel")
+        );
+        assert_eq!(latest_period(std::slice::from_ref(&grades)), None);
+        assert_eq!(latest_period(&[]), None);
+        let older = json!({"data": {"periodeCourante": {"L": "Semestre 1"}}});
+        assert_eq!(
+            latest_period(&[older, period]).as_deref(),
+            Some("Annuel"),
+            "le plus récent l'emporte"
+        );
+        // Le relevé reste celui de PageDernieresNotes, même suivi de PeriodeNotation.
+        let report = latest_report(&[grades, fixture("periode_notation")])
+            .unwrap()
+            .unwrap();
+        assert_eq!(report.grades.len(), 7);
+    }
+
     #[test]
     fn newer_envelope_and_name_variants_are_read() {
         let report = parse_report(&fixture("dernieres_notes_data"))
@@ -906,6 +1318,68 @@ mod tests {
         assert!(latest_report(&[broken.clone(), other]).is_err());
         // Une erreur n'empêche pas un relevé lisible.
         assert!(latest_report(&[older, broken]).unwrap().is_some());
+    }
+
+    #[test]
+    fn shapes_never_show_real_values() {
+        let item = json!({
+            "N": "41#Zk8sQ1x",
+            "G": 60,
+            "_T": 24,
+            "note": {"_T": 10, "V": "14,50"},
+            "date": {"_T": 7, "V": "02/10/2026"},
+            "matiere": {"_T": 24, "V": {"L": "Algorithmique avancée", "N": "12#Aa1"}},
+            "commentaire": "Un intitulé bien plus long que vingt-quatre caractères",
+            "coefficient": 1.5,
+            "estBonus": false,
+            "liste": [{"L": "Élève"}, {"L": "autre"}],
+            "vide": null,
+        });
+        let described_item = shape(&item);
+        assert_eq!(
+            described_item,
+            concat!(
+                r#"{G:60, N:"99#xx9xx9x", _T:24, coefficient:9.9, "#,
+                r#"commentaire:"xx xxxxxxxx xxxx xxxx xx…(54)", date:{V:"99/99/9999", _T:7}, "#,
+                r#"estBonus:bool, liste:[2: {L:"xxxxx"}], "#,
+                r#"matiere:{V:{L:"xxxxxxxxxxxxx xxxxxxx", N:"99#xx9"}, _T:24}, "#,
+                r#"note:{V:"99,99", _T:10}, vide:null}"#
+            )
+        );
+        for real in [
+            "Zk8sQ",
+            "Algorithmique",
+            "14,50",
+            "2026",
+            "intitulé",
+            "Élève",
+        ] {
+            assert!(!described_item.contains(real), "{real}");
+        }
+
+        let report = fixture("dernieres_notes");
+        let described = describe_grades(&report).unwrap();
+        assert!(
+            described.starts_with("clés : baremeMoyGenerale, listeDevoirs, listeServices"),
+            "{described}"
+        );
+        assert!(
+            described.contains("listeDevoirs : 6 élément(s)"),
+            "{described}"
+        );
+        assert!(described.contains("[2] {"), "{described}");
+        assert!(!described.contains("[3] {"), "{described}");
+        assert!(!described.contains("Algorithmique"), "{described}");
+        assert_eq!(describe_grades(&fixture("parametres_utilisateur")), None);
+
+        // Profondeur et largeur bornées.
+        let mut deep = json!("x");
+        for _ in 0..10 {
+            deep = json!({ "a": deep });
+        }
+        assert_eq!(shape(&deep), "{a:{a:{a:{a:{…1}}}}}");
+        let wide: Map<String, Value> = (0..60).map(|i| (format!("k{i:02}"), json!(i))).collect();
+        assert!(shape(&Value::Object(wide)).ends_with(", …20}"));
     }
 
     #[test]
