@@ -23,6 +23,7 @@ import type {
 	MoodleNotification,
 	PortalBounds,
 	PortalPageLoad,
+	PortalUnread,
 	Session,
 	ShortcutStatus,
 	Settings,
@@ -196,6 +197,11 @@ export function portalOpenExternal(site: SiteId): Promise<void> {
 	return call('portal_open_external', { site });
 }
 
+/** Messages non lus de Messagerie et Teams connus à cet instant (ensuite : `onPortalUnread`). */
+export function portalUnreadCounts(): Promise<PortalUnread> {
+	return call('portal_unread_counts');
+}
+
 /** Compte YNOV enregistré pour la connexion automatique (jamais le mot de passe). */
 export function ynovSsoStatus(): Promise<YnovSsoStatus> {
 	return call('ynov_sso_status');
@@ -293,7 +299,9 @@ export const EVENTS = {
 	/** Charge utile : `SyncProgress` (téléchargement / synchronisation des fichiers d'un cours). */
 	syncProgress: 'sync-progress',
 	/** Charge utile : `PortalPageLoad` (début et fin du chargement d'une page d'un site intégré). */
-	portalPageLoad: 'portal-page-load'
+	portalPageLoad: 'portal-page-load',
+	/** Charge utile : `PortalUnread` (un nombre de messages non lus de Messagerie ou Teams a changé). */
+	portalUnread: 'portal-unread'
 } as const;
 
 export function onUpdateAvailable(handler: (info: UpdateInfo) => void): Promise<UnlistenFn> {
@@ -318,4 +326,8 @@ export function onUpdateProgress(handler: (progress: UpdateProgress) => void): P
 
 export function onPortalPageLoad(handler: (load: PortalPageLoad) => void): Promise<UnlistenFn> {
 	return listen<PortalPageLoad>(EVENTS.portalPageLoad, (event) => handler(event.payload));
+}
+
+export function onPortalUnread(handler: (unread: PortalUnread) => void): Promise<UnlistenFn> {
+	return listen<PortalUnread>(EVENTS.portalUnread, (event) => handler(event.payload));
 }

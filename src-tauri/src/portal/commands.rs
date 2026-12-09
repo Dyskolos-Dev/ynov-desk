@@ -10,9 +10,11 @@
 
 use tauri::AppHandle;
 
-use super::{parse_site, sso};
+use tauri::Manager;
+
+use super::{parse_site, sso, unread, PortalState};
 use crate::error::AppResult;
-use crate::models::{PortalBounds, YnovSsoStatus};
+use crate::models::{PortalBounds, PortalUnread, YnovSsoStatus};
 
 /// Affiche le site dans `bounds` (pixels logiques), en le créant au premier appel.
 #[tauri::command]
@@ -60,6 +62,13 @@ pub async fn portal_open_external(app: AppHandle, site: String) -> AppResult<()>
     super::open_external(&app, &parse_site(&site)?).await
 }
 
+/// Messages non lus de Messagerie et Teams connus à cet instant (ensuite : événement
+/// `portal-unread`).
+#[tauri::command]
+pub fn portal_unread_counts(app: AppHandle) -> PortalUnread {
+    app.state::<PortalState>().unread()
+}
+
 /// Compte YNOV enregistré pour la connexion automatique (`sso.ynov.com`) : adresse e-mail
 /// et présence d'un mot de passe, jamais le mot de passe lui-même.
 #[tauri::command]
@@ -68,10 +77,18 @@ pub async fn ynov_sso_status() -> AppResult<YnovSsoStatus> {
 }
 
 /// Enregistre le compte YNOV dans le coffre de secrets ; un mot de passe vide garde celui
-/// déjà enregistré.
+/// déjà enregistré. Messagerie et Teams sont ensuite créés masqués pour compter leurs non-lus
+/// (voir [`unread`]).
 #[tauri::command]
-pub async fn ynov_sso_save(email: String, password: String) -> AppResult<YnovSsoStatus> {
-    tauri::async_runtime::spawn_blocking(move || sso::save(&email, &password)).await?
+pub async fn ynov_sso_save(
+    app: AppHandle,
+    email: String,
+    password: String,
+) -> AppResult<YnovSsoStatus> {
+    let status =
+        tauri::async_runtime::spawn_blocking(move || sso::save(&email, &password)).await??;
+    unread::preload_later(&app);
+    Ok(status)
 }
 
 /// Oublie le compte YNOV : la connexion n'est plus remplie automatiquement.

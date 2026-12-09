@@ -11,7 +11,9 @@
 //!   refusent d'être encadrés). Elle est créée au premier affichage, jamais avant (un site jamais
 //!   ouvert ne coûte rien), puis **jamais détruite** : masquer un site le cache, sa page et sa
 //!   session restent en place. Seule la suppression d'un site ajouté détruit sa webview
-//!   ([`forget_removed_sites`]).
+//!   ([`forget_removed_sites`]). Exception : avec un compte YNOV enregistré, Messagerie et Teams
+//!   sont créés masqués peu après le lancement ([`preload`]) pour compter leurs messages non lus
+//!   ([`unread`], qui détaille ce choix et son coût mémoire).
 //! - L'interface (`PortalView.svelte`) mesure la zone réservée au site et la transmet en pixels
 //!   logiques ([`PortalBounds`]) ; la webview se place au-dessus du HTML de la fenêtre.
 //! - Tous les sites partagent un dossier de données WebView2 persistant ([`webview_data_dir`],
@@ -25,6 +27,9 @@
 //!   paramètres, l'adresse e-mail et le mot de passe y sont saisis automatiquement, quel que soit
 //!   le site qui y mène. La connexion Microsoft (`login.microsoftonline.com`) de Messagerie,
 //!   Teams et OneDrive l'est aussi avec le même compte ([`sso`]).
+//! - Messagerie et Teams : leur nombre de messages non lus est lu dans la page (titre, dossier
+//!   Boîte de réception), affiché sur leur rubrique et sur l'icône de la barre des tâches
+//!   ([`unread`], [`badge`]).
 //!
 //! Les pages des sites sont distantes : elles n'ont accès à aucune commande de Ynov Desktop (les
 //! capacités de `capabilities/default.json` ne s'appliquent qu'aux pages de l'application).
@@ -32,11 +37,13 @@
 //! Attention : dès qu'un site est affiché, `get_webview_window("main")` renvoie `None` (la
 //! fenêtre a plusieurs webviews) ; utiliser `get_window(MAIN_WINDOW)`.
 
+pub mod badge;
 pub mod commands;
 pub mod links;
 pub mod sso;
+pub mod unread;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
@@ -70,6 +77,20 @@ const DATA_DIR_NAME: &str = "extranet-webview";
 
 /// Coordonnée maximale acceptée (pixels logiques) : au-delà, la zone est forcément fausse.
 const MAX_COORDINATE: f64 = 100_000.0;
+
+/// Zone d'un site créé masqué ([`preload`]), en pixels logiques : hors de la fenêtre (rien ne
+/// s'affiche avant qu'il soit masqué), à une taille de bureau pour que la page prenne sa mise en
+/// page complète (la liste des dossiers d'Outlook, où se lit le nombre de non-lus).
+const PRELOAD_BOUNDS: PortalBounds = PortalBounds {
+    x: -20_000.0,
+    y: -20_000.0,
+    width: 1280.0,
+    height: 800.0,
+};
+// Entièrement hors de la fenêtre.
+const _: () = assert!(
+    PRELOAD_BOUNDS.x + PRELOAD_BOUNDS.width < 0.0 && PRELOAD_BOUNDS.y + PRELOAD_BOUNDS.height < 0.0
+);
 
 /// Libellé de la webview du site : `portal-<id>`.
 pub fn label(site: &SiteId) -> String {
@@ -194,6 +215,8 @@ struct Inner {
     shown: HashSet<SiteId>,
     /// Fenêtre principale réduite dans la zone de notification.
     suspended: bool,
+    /// Messages non lus par site, absents à 0 (voir [`unread`]).
+    unread: BTreeMap<SiteId, u32>,
 }
 
 impl PortalState {
@@ -258,6 +281,7 @@ impl PortalState {
 pub fn init(app: &AppHandle) -> AppResult<()> {
     app.manage(PortalState::default());
     forget_legacy_extranet_session(app);
+    unread::start(app);
     Ok(())
 }
 
@@ -305,6 +329,22 @@ pub async fn show(app: &AppHandle, site: &SiteId, bounds: PortalBounds) -> AppRe
     } else {
         webview.show()?;
     }
+    Ok(())
+}
+
+/// Crée la webview du site, masquée, s'il n'a pas encore été créé : la page se charge (et se
+/// connecte, voir [`sso`]) sans être montrée. Utilisé par [`unread`] pour Messagerie et Teams.
+pub async fn preload(app: &AppHandle, site: &SiteId) -> AppResult<()> {
+    let state = app.state::<PortalState>();
+    let _guard = state.command_lock.lock().await;
+    if webview(app, site).is_some() {
+        return Ok(());
+    }
+    let home = home_url(site, &app.state::<SettingsState>().get())?;
+    let webview = create(app, site, &home, to_rect(PRELOAD_BOUNDS)?).await?;
+    state.set_home(site, home);
+    webview.hide()?;
+    log::info!("site intégré {site} créé masqué (messages non lus)");
     Ok(())
 }
 
@@ -461,32 +501,41 @@ fn builder(app: &AppHandle, site: &SiteId, home: &Url) -> AppResult<WebviewBuild
     let popup_site = site.clone();
     let load_app = app.clone();
     let load_site = site.clone();
-    Ok(
-        WebviewBuilder::new(label(site), WebviewUrl::External(home.clone()))
-            .data_directory(webview_data_dir(app)?)
-            .focused(false)
-            .on_new_window(move |url, _features| {
-                open_new_window_request(&popup_app, &popup_site, url);
-                NewWindowResponse::Deny
-            })
-            .on_page_load(move |webview, payload| {
-                sso::on_page_load(
-                    &load_app,
-                    webview,
-                    &load_site,
-                    payload.event(),
-                    payload.url(),
-                );
-                let event = PortalPageLoad {
-                    site: load_site.clone(),
-                    url: payload.url().to_string(),
-                    loading: payload.event() == PageLoadEvent::Started,
-                };
-                if let Err(err) = load_app.emit(PAGE_LOAD_EVENT, event) {
-                    log::warn!("émission de {PAGE_LOAD_EVENT} impossible : {err}");
-                }
-            }),
-    )
+    let builder = WebviewBuilder::new(label(site), WebviewUrl::External(home.clone()));
+    // Messagerie et Teams : le titre de la page peut porter le nombre de non-lus.
+    let builder = if unread::counter(site).is_some() {
+        let title_app = app.clone();
+        let title_site = site.clone();
+        builder.on_document_title_changed(move |_webview, title| {
+            unread::on_title_changed(&title_app, &title_site, &title);
+        })
+    } else {
+        builder
+    };
+    Ok(builder
+        .data_directory(webview_data_dir(app)?)
+        .focused(false)
+        .on_new_window(move |url, _features| {
+            open_new_window_request(&popup_app, &popup_site, url);
+            NewWindowResponse::Deny
+        })
+        .on_page_load(move |webview, payload| {
+            sso::on_page_load(
+                &load_app,
+                webview,
+                &load_site,
+                payload.event(),
+                payload.url(),
+            );
+            let event = PortalPageLoad {
+                site: load_site.clone(),
+                url: payload.url().to_string(),
+                loading: payload.event() == PageLoadEvent::Started,
+            };
+            if let Err(err) = load_app.emit(PAGE_LOAD_EVENT, event) {
+                log::warn!("émission de {PAGE_LOAD_EVENT} impossible : {err}");
+            }
+        }))
 }
 
 /// Demande de nouvelle fenêtre (refusée) : la page s'ouvre dans la même webview ou dans le
@@ -733,6 +782,8 @@ mod tests {
             tauri::Size::Logical(LogicalSize::new(960.0, 640.0))
         );
         assert!(to_rect(bounds(0.0, 0.0, 0.0, 0.0)).is_ok());
+        // Zone des sites créés masqués : valide (et hors de la fenêtre, vérifié à la compilation).
+        assert!(to_rect(PRELOAD_BOUNDS).is_ok());
         for invalid in [
             bounds(f64::NAN, 0.0, 10.0, 10.0),
             bounds(0.0, 0.0, f64::INFINITY, 10.0),

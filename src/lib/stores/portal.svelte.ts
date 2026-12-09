@@ -9,10 +9,18 @@
  *   d'un site (fenêtres modales, recherche Ctrl+K…) appelle `cover()`, et le site est masqué
  *   tant qu'il reste une couverture. Les notifications, elles, se rangent hors de la zone des
  *   sites (au-dessus de la barre latérale) quand un site est à l'écran (`mounted`).
+ * - Messagerie et Teams : leur nombre de messages non lus (`unread`) est lu par le backend dans
+ *   leur page, même masquée (voir `src-tauri/src/portal/unread.rs`).
  */
 import { untrack } from 'svelte';
 
-import { onPortalPageLoad, portalHide, portalHideAll } from '#lib/api/index.js';
+import {
+	onPortalPageLoad,
+	onPortalUnread,
+	portalHide,
+	portalHideAll,
+	portalUnreadCounts
+} from '#lib/api/index.js';
 import type { SiteId } from '#lib/api/types.js';
 import { subscribe } from '#lib/utils/events.js';
 
@@ -21,6 +29,10 @@ class PortalStore {
 	mounted = $state<SiteId | null>(null);
 	/** Page en cours de chargement, par site (événement `portal-page-load`). */
 	loading = $state<Record<SiteId, boolean>>({});
+	/** Messages non lus par site (Messagerie, Teams) ; absent : aucun (événement `portal-unread`). */
+	unread = $state<Partial<Record<SiteId, number>>>({});
+	/** Nombre d'événements `portal-unread` reçus : une réponse plus ancienne ne les écrase pas. */
+	#unreadEvents = 0;
 	#covers = $state(0);
 	/** `true` si quelque chose s'affiche par-dessus la zone des sites. */
 	covered = $derived(this.#covers > 0);
@@ -64,14 +76,41 @@ class PortalStore {
 		});
 	}
 
-	/** Suit le chargement des pages ; renvoie la fonction d'arrêt. */
+	/** Nombre de messages non lus du site (0 s'il n'en a pas ou n'est pas compté). */
+	unreadCount(site: SiteId): number {
+		return this.unread[site] ?? 0;
+	}
+
+	/** Suit le chargement des pages et les messages non lus ; renvoie la fonction d'arrêt. */
 	start(): () => void {
-		return subscribe(
-			onPortalPageLoad(({ site, loading }) => {
-				this.loading = { ...this.loading, [site]: loading };
-			}),
-			'portal-page-load'
-		);
+		const stops = [
+			subscribe(
+				onPortalPageLoad(({ site, loading }) => {
+					this.loading = { ...this.loading, [site]: loading };
+				}),
+				'portal-page-load'
+			),
+			subscribe(
+				onPortalUnread(({ counts }) => {
+					this.#unreadEvents += 1;
+					this.unread = counts;
+				}),
+				'portal-unread'
+			)
+		];
+		// Nombres déjà lus (rechargement de l'interface) ; un événement reçu entre-temps est plus
+		// récent que cette réponse.
+		const events = this.#unreadEvents;
+		portalUnreadCounts()
+			.then(({ counts }) => {
+				if (this.#unreadEvents === events) this.unread = counts;
+			})
+			.catch((error: unknown) =>
+				console.warn('Nombres de messages non lus indisponibles', error)
+			);
+		return () => {
+			for (const stop of stops) stop();
+		};
 	}
 }
 

@@ -9,11 +9,20 @@
 	import SiteDialog from '#lib/components/portal/SiteDialog.svelte';
 	import { MAX_CUSTOM_SITES, siteRoute } from '#lib/components/portal/sites.js';
 	import { Spinner } from '#lib/components/ui/index.js';
+	import { portal } from '#lib/stores/portal.svelte.js';
 	import { session } from '#lib/stores/session.svelte.js';
 	import { settings } from '#lib/stores/settings.svelte.js';
 	import { updates } from '#lib/stores/updates.svelte.js';
 
-	import { SETTINGS_NAV, navHref, type NavItem, type NavRoute } from './nav.js';
+	import {
+		SETTINGS_NAV,
+		navHref,
+		routeSite,
+		unreadBadge,
+		unreadLabel,
+		type NavItem,
+		type NavRoute
+	} from './nav.js';
 
 	interface Props {
 		/** Ouvre la recherche rapide (Ctrl+K). */
@@ -42,10 +51,18 @@
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- navHref() appelle resolve()
 		void goto(navHref(siteRoute(id)));
 	}
+
+	/** Messages non lus du site de la rubrique (Messagerie, Teams), lus même site masqué. */
+	function unreadOf(route: NavRoute): number {
+		const site = routeSite(route);
+		return site === null ? 0 : portal.unreadCount(site);
+	}
 </script>
 
 {#snippet navLink(item: NavItem)}
 	{@const active = isActive(item.route)}
+	{@const unread = unreadOf(item.route)}
+	{@const badge = unreadBadge(unread)}
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- navHref() appelle resolve() -->
 	<a
 		href={navHref(item.route)}
@@ -67,6 +84,16 @@
 			aria-hidden="true"
 		/>
 		{item.label}
+		{#if badge}
+			<span
+				class="ml-auto min-w-5 rounded-full bg-danger px-1.5 text-center text-[11px] leading-5 font-semibold text-danger-foreground tabular-nums"
+				title={unreadLabel(unread)}
+				aria-hidden="true"
+			>
+				{badge}
+			</span>
+			<span class="sr-only">, {unreadLabel(unread)}</span>
+		{/if}
 	</a>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/snippet}

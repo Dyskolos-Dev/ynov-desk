@@ -268,6 +268,18 @@ export interface PortalPageLoad {
 }
 
 /**
+ * Messages non lus de Messagerie et Teams, lus dans leur page (miroir de `models::PortalUnread`,
+ * voir `src-tauri/src/portal/unread.rs`) : charge utile de `portal-unread` et réponse de
+ * `portal_unread_counts`.
+ */
+export interface PortalUnread {
+	/** Nombre de non-lus par site ; un site sans non-lu (ou jamais lu) est absent. */
+	counts: Partial<Record<SiteId, number>>;
+	/** Somme des nombres (pastille de la barre des tâches). */
+	total: number;
+}
+
+/**
  * Compte YNOV enregistré pour remplir la connexion `sso.ynov.com` des sites intégrés (miroir de
  * `models::YnovSsoStatus`). Le mot de passe n'est jamais renvoyé.
  */

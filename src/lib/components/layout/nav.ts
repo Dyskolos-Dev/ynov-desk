@@ -6,7 +6,7 @@ import House from '@lucide/svelte/icons/house';
 import Settings from '@lucide/svelte/icons/settings';
 
 import { resolve } from '$app/paths';
-import type { CustomSite } from '#lib/api/types.js';
+import type { CustomSite, SiteId } from '#lib/api/types.js';
 import {
 	PRESET_SITES,
 	SITE_ROUTE_PREFIX,
@@ -38,6 +38,25 @@ export const HOME_ROUTE: PageRoute = '/';
 
 export function isSiteRoute(route: string): route is SiteRoute {
 	return route.startsWith(SITE_ROUTE_PREFIX) && route.length > SITE_ROUTE_PREFIX.length;
+}
+
+/** Site d'une rubrique `/site/<id>` (Messagerie, Teams, sites ajoutés…), sinon `null`. */
+export function routeSite(route: NavRoute): SiteId | null {
+	return isSiteRoute(route) ? route.slice(SITE_ROUTE_PREFIX.length) : null;
+}
+
+/** Plus grand nombre de messages non lus écrit en entier sur une rubrique (au-delà : « 99+ »). */
+export const UNREAD_BADGE_MAX = 99;
+
+/** Texte de la pastille des messages non lus : « 3 », « 99+ » au-delà de 99 ; `null` à 0. */
+export function unreadBadge(count: number): string | null {
+	if (!Number.isFinite(count) || count < 1) return null;
+	return count > UNREAD_BADGE_MAX ? `${UNREAD_BADGE_MAX}+` : String(Math.floor(count));
+}
+
+/** Nombre de messages non lus en toutes lettres : « 1 message non lu », « 3 messages non lus ». */
+export function unreadLabel(count: number): string {
+	return count > 1 ? `${count} messages non lus` : `${count} message non lu`;
 }
 
 /** Adresse d'une rubrique dans l'application (chemin de base compris). */
