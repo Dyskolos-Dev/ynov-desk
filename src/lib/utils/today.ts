@@ -8,8 +8,8 @@ import { differenceInCalendarDays } from 'date-fns';
 import type { Assignment, Grade } from '#lib/api/types.js';
 
 import { isSubmitted } from './assignments.js';
-import type { DisplayEvent } from './calendar.js';
-import { parseDate } from './format.js';
+import { overlapsDay, type DisplayEvent } from './calendar.js';
+import { parseDate, startOfDay } from './format.js';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -19,6 +19,63 @@ export const WEEK_WINDOW_DAYS = 7;
 
 /** Nombre de notes affichées par « Dernières notes ». */
 export const LATEST_GRADES_COUNT = 5;
+
+// ---------------------------------------------------------------------------
+// Salutation
+// ---------------------------------------------------------------------------
+
+/** Moment de la journée, pour la salutation et son icône. */
+export type DayPeriod = 'morning' | 'noon' | 'afternoon' | 'evening' | 'night';
+
+export interface Greeting {
+	period: DayPeriod;
+	/** « Bonjour » ou « Bonsoir ». */
+	hello: string;
+	/** Phrase d'accompagnement : « Bonne matinée ! », « Bonne soirée ! »… */
+	line: string;
+}
+
+/** Tranches horaires : 5 h, 12 h, 14 h, 18 h, 22 h. */
+export function dayPeriod(now: Date): DayPeriod {
+	const hour = now.getHours();
+	if (hour >= 5 && hour < 12) return 'morning';
+	if (hour >= 12 && hour < 14) return 'noon';
+	if (hour >= 14 && hour < 18) return 'afternoon';
+	if (hour >= 18 && hour < 22) return 'evening';
+	return 'night';
+}
+
+/** Samedi ou dimanche. */
+export function isWeekend(date: Date): boolean {
+	const day = date.getDay();
+	return day === 0 || day === 6;
+}
+
+/** Salutation selon l'heure (et le week-end, le jour). */
+export function greeting(now: Date): Greeting {
+	const period = dayPeriod(now);
+	const weekend = isWeekend(now);
+	switch (period) {
+		case 'morning':
+			return {
+				period,
+				hello: 'Bonjour',
+				line: weekend ? 'Bon week-end !' : 'Bonne matinée !'
+			};
+		case 'noon':
+			return { period, hello: 'Bonjour', line: 'Bon appétit !' };
+		case 'afternoon':
+			return {
+				period,
+				hello: 'Bonjour',
+				line: weekend ? 'Bon week-end !' : 'Bon après-midi !'
+			};
+		case 'evening':
+			return { period, hello: 'Bonsoir', line: 'Bonne soirée !' };
+		case 'night':
+			return { period, hello: 'Bonsoir', line: 'Il se fait tard, pense à te reposer.' };
+	}
+}
 
 // ---------------------------------------------------------------------------
 // Prochain cours
@@ -68,23 +125,81 @@ export function formatClock(date: Date): string {
 }
 
 /** « 25 min », « 1 h 05 », « 2 h » pour une durée en minutes entières (≥ 1). */
-function formatLead(minutes: number): string {
+export function formatLead(minutes: number): string {
 	if (minutes < 60) return `${minutes} min`;
 	const hours = Math.floor(minutes / 60);
 	const rest = minutes % 60;
 	return rest === 0 ? `${hours} h` : `${hours} h ${String(rest).padStart(2, '0')}`;
 }
 
+/** Compte à rebours découpé pour l'affichage : petite amorce, grande valeur, précision. */
+export interface Countdown {
+	/** « Se termine dans », « Commence dans », « Demain à ». */
+	lead: string;
+	/** « 25 min », « 1 h 05 », « 8 h 30 ». */
+	value: string;
+	/** « fin à 11 h 30 », « à 14 h » ; absent pour demain. */
+	detail: string | null;
+}
+
 /**
- * Compte à rebours : « en cours, fin à 11 h 30 », « dans 25 min », « dans 1 h 05 »,
- * « demain à 8 h 30 ».
+ * Minutes entières de `now` à `target`, arrondies à la minute supérieure : « dans 1 min »
+ * jusqu'à l'heure exacte.
  */
-export function countdownText(next: NextCourse, now: Date): string {
-	if (next.phase === 'current') return `en cours, fin à ${formatClock(next.item.end)}`;
-	if (next.day === 'tomorrow') return `demain à ${formatClock(next.item.start)}`;
-	// Arrondi à la minute supérieure : « dans 1 min » jusqu'à l'heure exacte.
-	const minutes = Math.max(1, Math.ceil((next.item.start.getTime() - now.getTime()) / MINUTE));
-	return `dans ${formatLead(minutes)}`;
+function minutesUntil(target: Date, now: Date): number {
+	return Math.max(1, Math.ceil((target.getTime() - now.getTime()) / MINUTE));
+}
+
+/**
+ * Compte à rebours : « Se termine dans 42 min », « Commence dans 1 h 05 », « Demain à 8 h 30 ».
+ */
+export function countdownParts(next: NextCourse, now: Date): Countdown {
+	const { start, end } = next.item;
+	if (next.phase === 'current') {
+		return {
+			lead: 'Se termine dans',
+			value: formatLead(minutesUntil(end, now)),
+			detail: `fin à ${formatClock(end)}`
+		};
+	}
+	if (next.day === 'tomorrow') {
+		return { lead: 'Demain à', value: formatClock(start), detail: null };
+	}
+	return {
+		lead: 'Commence dans',
+		value: formatLead(minutesUntil(start, now)),
+		detail: `à ${formatClock(start)}`
+	};
+}
+
+/** Avancement d'un événement en pour cent (0 avant le début, 100 après la fin). */
+export function progressPercent(item: DisplayEvent, now: Date): number {
+	const total = item.end.getTime() - item.start.getTime();
+	if (total <= 0) return 100;
+	const elapsed = now.getTime() - item.start.getTime();
+	return Math.max(0, Math.min(100, (elapsed / total) * 100));
+}
+
+/** Cours suivant celui mis en avant, le même jour : « Ensuite : … ». */
+export function courseAfter(items: DisplayEvent[], next: NextCourse): DisplayEvent | null {
+	const ref = next.item;
+	return (
+		items
+			.filter(
+				(item) =>
+					isCourse(item) &&
+					item.key !== ref.key &&
+					item.start.getTime() >= ref.end.getTime() &&
+					differenceInCalendarDays(item.start, ref.start) === 0
+			)
+			.sort((a, b) => a.start.getTime() - b.start.getTime())[0] ?? null
+	);
+}
+
+/** Cours (au sens de `isCourse`) qui touchent la journée de `now`. */
+export function coursesOfDay(items: DisplayEvent[], now: Date): DisplayEvent[] {
+	const day = startOfDay(now);
+	return items.filter((item) => isCourse(item) && overlapsDay(item, day));
 }
 
 // ---------------------------------------------------------------------------
@@ -119,6 +234,23 @@ export function dueThisWeek(
 		items.push({ assignment, due, overdue: delta < 0 });
 	}
 	return items.sort((a, b) => a.due.getTime() - b.due.getTime());
+}
+
+/** Urgence d'un devoir : en retard, pour aujourd'hui, ou plus tard dans la semaine. */
+export type DueUrgency = 'overdue' | 'today' | 'week';
+
+export function dueUrgency(item: DueItem, now: Date): DueUrgency {
+	if (item.overdue) return 'overdue';
+	return differenceInCalendarDays(item.due, now) <= 0 ? 'today' : 'week';
+}
+
+/** Étiquette courte de l'urgence : « En retard », « Aujourd'hui », « Demain », « Dans 3 jours ». */
+export function dueLabel(item: DueItem, now: Date): string {
+	const urgency = dueUrgency(item, now);
+	if (urgency === 'overdue') return 'En retard';
+	if (urgency === 'today') return "Aujourd'hui";
+	const days = differenceInCalendarDays(item.due, now);
+	return days === 1 ? 'Demain' : `Dans ${days} jours`;
 }
 
 // ---------------------------------------------------------------------------
