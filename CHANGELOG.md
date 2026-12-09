@@ -6,6 +6,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-09
+
 ### Ajouté
 
 - **Notes Hyperplanning dans l'application** : la page Notes affiche vos notes Hyperplanning (matière, intitulé, date, note avec son barème, « Abs », « Disp »…, coefficient, moyenne, plus basse et plus haute note de la classe, moyennes par matière et moyenne générale quand Hyperplanning les donne), par matière ou les plus récentes d'abord ; les notes Moodle restent dans le second onglet et la page Hyperplanning à un clic (« Ouvrir Hyperplanning »). Les notes sont lues dans la page Hyperplanning déjà connectée (même session, connexion YNOV automatique), sans autre identifiant ni rien envoyer à Hyperplanning, et gardées pour être consultables hors ligne. États clairs : adresse à renseigner, connexion à refaire (bouton pour ouvrir Hyperplanning), notes introuvables.
