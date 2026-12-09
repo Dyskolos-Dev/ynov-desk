@@ -6,6 +6,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Ajouté
+
+- **Accueil « Aujourd'hui »** : le prochain cours en tête de page (salle et compte à rebours : « dans 25 min », « en cours, fin à 11 h 30 », sinon le premier cours de demain), les devoirs Moodle à rendre cette semaine (retards signalés, un clic ouvre le devoir) et les 5 dernières notes, au-dessus de la frise du jour et des notifications.
+
 ## [1.0.0] - 2026-12-08
 
 ### Modifié
