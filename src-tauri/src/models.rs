@@ -616,6 +616,10 @@ pub struct Settings {
     pub sync_interval_minutes: u32,
     /// Dossier de téléchargement des fichiers de cours ; `null` = dossier par défaut.
     pub download_dir: Option<String>,
+    /// L'assistant de configuration du premier lancement a été terminé (ou passé). Absent des
+    /// réglages d'une version précédente : `false`, puis `true` au chargement si une session
+    /// Moodle ou un compte YNOV est déjà enregistré (voir `SettingsState::load`).
+    pub onboarding_completed: bool,
 }
 
 impl Default for Settings {
@@ -643,6 +647,7 @@ impl Default for Settings {
             notifications: crate::settings::NotificationSettings::default(),
             sync_interval_minutes: 30,
             download_dir: None,
+            onboarding_completed: false,
         }
     }
 }
