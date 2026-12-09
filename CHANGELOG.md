@@ -6,6 +6,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-09
+
 ### Ajouté
 
 - Crédit « Made with ❤ by Dyskolos_ » (lien vers dyskolos.fr) en bas de **Paramètres** et à côté du numéro de version, en bas de la barre latérale.
