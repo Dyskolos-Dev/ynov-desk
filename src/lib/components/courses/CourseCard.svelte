@@ -27,30 +27,33 @@
 
 <a
 	href={resolve('/courses/[id]', { id: String(course.id) })}
-	class="group flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card transition-[box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-raised"
+	class="group flex card-interactive flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card"
 >
-	<div class="relative h-24 shrink-0 overflow-hidden" aria-hidden="true">
+	<div class="relative h-28 shrink-0 overflow-hidden" aria-hidden="true">
 		{#if course.imageUrl && !imageFailed}
 			<img
 				src={course.imageUrl}
 				alt=""
 				loading="lazy"
-				class="size-full object-cover"
+				class="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
 				onerror={() => (imageFailed = true)}
 			/>
 		{:else}
 			<div
 				class="flex size-full items-center justify-center"
-				style:background="linear-gradient(135deg, oklch(0.62 0.13 {hue}), oklch(0.5 0.15 {(hue +
+				style:background="radial-gradient(120% 90% at 100% 0%, oklch(1 0 0 / 0.16),
+				transparent 60%), linear-gradient(135deg, oklch(0.64 0.12 {hue}), oklch(0.5 0.14 {(hue +
 					40) %
 					360}))"
 			>
-				<span class="font-display text-2xl font-semibold text-white/90">{initials}</span>
+				<span class="font-display text-3xl font-semibold tracking-tight text-white/90">
+					{initials}
+				</span>
 			</div>
 		{/if}
 		{#if course.isFavourite}
 			<span
-				class="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm"
+				class="absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full bg-black/40 text-amber-300 ring-1 ring-white/15 backdrop-blur-sm"
 			>
 				<Star size={14} class="fill-current" />
 			</span>
@@ -58,20 +61,22 @@
 	</div>
 	<div class="flex flex-1 flex-col p-4">
 		{#if course.categoryName}
-			<p class="truncate text-[12px] font-medium text-muted">{course.categoryName}</p>
+			<p class="truncate text-xs font-medium text-muted">{course.categoryName}</p>
 		{/if}
-		<h3 class="mt-0.5 line-clamp-2 text-sm font-semibold group-hover:text-primary">
+		<h3
+			class="mt-0.5 line-clamp-2 text-sm leading-snug font-semibold transition-colors group-hover:text-primary"
+		>
 			{course.fullName}
 		</h3>
 		{#if course.isFavourite}<span class="sr-only">(favori)</span>{/if}
 		{#if course.progress !== null}
-			<div class="mt-auto flex items-center gap-2 pt-3">
+			<div class="mt-auto flex items-center gap-2.5 pt-4">
 				<ProgressBar
 					value={course.progress}
 					label="Progression dans {course.fullName}"
 					class="flex-1"
 				/>
-				<span class="text-[12px] text-muted tabular-nums">
+				<span class="text-xs font-medium text-muted tabular-nums">
 					{Math.round(course.progress)} %
 				</span>
 			</div>

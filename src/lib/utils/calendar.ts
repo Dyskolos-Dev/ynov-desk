@@ -159,7 +159,11 @@ export function layoutDay(items: DisplayEvent[], day: Date): PositionedEvent[] {
 	return positioned;
 }
 
-/** Fond teinté d'un événement : sa couleur mélangée à la surface (clair comme sombre). */
+/**
+ * Fond teinté d'un événement : sa couleur mélangée à la surface (clair comme sombre). Mélange
+ * en OKLab, sans interpolation de teinte : en OKLCH, le blanc (teinte 0) tirait un indigo vers
+ * le rose.
+ */
 export function eventBackground(color: string, strength = 18): string {
-	return `color-mix(in oklch, ${color} ${strength}%, var(--surface))`;
+	return `color-mix(in oklab, ${color} ${strength}%, var(--surface))`;
 }

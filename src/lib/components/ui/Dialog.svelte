@@ -61,7 +61,7 @@
 	}}
 	{onclick}
 	class={[
-		'm-auto w-full max-w-lg rounded-card border border-border bg-surface p-0 text-foreground shadow-raised backdrop:bg-black/40',
+		'm-auto w-full max-w-lg rounded-card border border-border bg-surface-raised p-0 text-foreground shadow-overlay backdrop:bg-black/45 backdrop:backdrop-blur-[2px]',
 		className
 	]}
 >
@@ -74,9 +74,9 @@
 				]}
 			>
 				<div class="min-w-0">
-					<h2 id="{id}-title" class="text-[15px] font-semibold">{title}</h2>
+					<h2 id="{id}-title" class="text-heading font-semibold">{title}</h2>
 					{#if description}
-						<p id="{id}-description" class="mt-0.5 text-[13px] text-muted">
+						<p id="{id}-description" class="mt-0.5 text-caption text-muted">
 							{description}
 						</p>
 					{/if}
@@ -94,7 +94,9 @@
 				{@render children()}
 			</div>
 			{#if footer}
-				<footer class="flex justify-end gap-2 border-t border-border px-5 py-3">
+				<footer
+					class="flex justify-end gap-2 rounded-b-card border-t border-border bg-surface-muted/60 px-5 py-3"
+				>
 					{@render footer()}
 				</footer>
 			{/if}
@@ -104,7 +106,7 @@
 
 <style>
 	dialog[open] {
-		animation: dialog-in 140ms ease-out;
+		animation: dialog-in 180ms cubic-bezier(0.2, 0, 0, 1);
 	}
 
 	dialog[open]::backdrop {

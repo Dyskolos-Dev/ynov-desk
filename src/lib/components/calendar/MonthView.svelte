@@ -30,7 +30,7 @@
 <div class="overflow-hidden rounded-card border border-border bg-surface shadow-card">
 	<div class="grid grid-cols-7 border-b border-border">
 		{#each weekdays as weekday (weekday)}
-			<div class="px-2 py-2 text-center text-[11px] font-medium text-muted uppercase">
+			<div class="px-2 py-2 text-center eyebrow text-muted">
 				{weekday}
 			</div>
 		{/each}
@@ -50,8 +50,9 @@
 				<button
 					type="button"
 					class={[
-						'mb-1 flex size-6 items-center justify-center rounded-full text-[12px] font-medium hover:bg-surface-hover',
-						isToday && 'bg-primary text-primary-foreground hover:bg-primary-hover',
+						'mb-1 flex size-6 items-center justify-center rounded-full text-xs font-medium tabular-nums transition-colors hover:bg-surface-hover',
+						isToday &&
+							'bg-primary text-primary-foreground shadow-xs hover:bg-primary-hover',
 						!inMonth && !isToday && 'text-muted'
 					]}
 					aria-label="{formatDay(day)} : voir la semaine"
@@ -64,7 +65,7 @@
 					{#each events.slice(0, MAX_VISIBLE) as item (item.key)}
 						<button
 							type="button"
-							class="flex w-full items-center gap-1 truncate rounded px-1 py-px text-left text-[11px] hover:brightness-95"
+							class="flex w-full items-center gap-1 truncate rounded px-1 py-px text-left text-[11px] transition-[filter] hover:brightness-95 dark:hover:brightness-110"
 							style:background={eventBackground(item.color, 20)}
 							onclick={(event) => onselect(item, event.currentTarget)}
 						>
@@ -73,7 +74,7 @@
 								style:background={item.color}
 							></span>
 							{#if !item.event.allDay}
-								<span class="shrink-0 tabular-nums opacity-70">
+								<span class="shrink-0 tabular-nums">
 									{formatTime(item.start)}
 								</span>
 							{/if}

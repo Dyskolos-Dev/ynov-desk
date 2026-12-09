@@ -32,13 +32,13 @@
 		aria-label={label}
 		autocomplete="off"
 		spellcheck={false}
-		class="h-9 w-full rounded-control border border-border bg-surface pr-8 pl-9 text-sm shadow-card transition-colors outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden"
+		class="h-9 w-full rounded-control border border-border-strong/70 bg-surface pr-8 pl-9 text-sm shadow-xs transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-muted hover:border-border-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
 		{...rest}
 	/>
 	{#if value}
 		<button
 			type="button"
-			class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-md p-1 text-muted hover:bg-surface-hover hover:text-foreground"
+			class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-md p-1 text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
 			aria-label="Effacer la recherche"
 			onclick={() => {
 				value = '';

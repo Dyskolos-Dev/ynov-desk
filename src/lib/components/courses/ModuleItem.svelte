@@ -28,16 +28,20 @@
 
 	let { courseId, module }: Props = $props();
 
-	const icons: Record<string, LucideIcon> = {
-		resource: FileText,
-		folder: Folder,
-		url: Link,
-		assign: ClipboardList,
-		forum: MessagesSquare,
-		quiz: SquareCheckBig,
-		page: FileText
+	/** Icône et teinte de la pastille par type d'activité (repérage d'un coup d'œil). */
+	const kinds: Record<string, { icon: LucideIcon; tone: string }> = {
+		resource: { icon: FileText, tone: 'bg-info-soft text-info-soft-foreground' },
+		folder: { icon: Folder, tone: 'bg-info-soft text-info-soft-foreground' },
+		page: { icon: FileText, tone: 'bg-info-soft text-info-soft-foreground' },
+		url: { icon: Link, tone: 'bg-surface-muted text-muted' },
+		assign: { icon: ClipboardList, tone: 'bg-warning-soft text-warning-soft-foreground' },
+		quiz: { icon: SquareCheckBig, tone: 'bg-success-soft text-success-soft-foreground' },
+		forum: { icon: MessagesSquare, tone: 'bg-primary-soft text-primary-soft-foreground' }
 	};
-	const Icon = $derived(icons[module.modName] ?? Puzzle);
+	const kind = $derived(
+		kinds[module.modName] ?? { icon: Puzzle, tone: 'bg-surface-muted text-muted' }
+	);
+	const Icon = $derived(kind.icon);
 	const description = $derived(htmlToText(module.description));
 
 	/** Téléchargements en cours et chemins obtenus pendant cette visite (clé : filePath+fileName). */
@@ -67,7 +71,10 @@
 <li class="px-5 py-3.5">
 	<div class="flex items-start gap-3">
 		<div
-			class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted"
+			class={[
+				'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg',
+				kind.tone
+			]}
 			aria-hidden="true"
 		>
 			<Icon size={16} />
@@ -78,37 +85,46 @@
 					{module.name}
 				</p>
 				{#if module.completed}
-					<span class="flex items-center gap-1 text-[12px] text-success" title="Terminé">
-						<Check size={13} aria-hidden="true" /><span class="sr-only">Terminé</span>
+					<span
+						class="flex size-4.5 items-center justify-center rounded-full bg-success-soft text-success-soft-foreground"
+						title="Terminé"
+					>
+						<Check size={12} strokeWidth={2.5} aria-hidden="true" /><span
+							class="sr-only"
+						>
+							Terminé
+						</span>
 					</span>
 				{/if}
 			</div>
 			{#if description}
-				<p class="mt-0.5 line-clamp-2 text-[13px] whitespace-pre-line text-muted">
+				<p class="mt-0.5 line-clamp-2 text-caption whitespace-pre-line text-muted">
 					{description}
 				</p>
 			{/if}
 
 			{#if module.files.length > 0 && (module.modName === 'resource' || module.modName === 'folder')}
-				<ul class="mt-2 space-y-1">
+				<ul class="mt-2.5 space-y-1.5">
 					{#each module.files as file (fileKey(file))}
 						{@const key = fileKey(file)}
 						{@const localPath = downloaded[key] ?? file.localPath}
 						{@const modified = parseDate(file.timeModified)}
 						<li
-							class="group flex items-center gap-3 rounded-control border border-border bg-surface-muted/50 px-3 py-2"
+							class="group flex items-center gap-3 rounded-control border border-border bg-surface-muted/60 px-3 py-2 transition-colors hover:border-border-strong/40 hover:bg-surface-muted"
 						>
 							<File size={15} class="shrink-0 text-muted" aria-hidden="true" />
 							<div class="min-w-0 flex-1">
-								<p class="truncate text-[13px] font-medium" title={file.fileName}>
+								<p class="truncate text-caption font-medium" title={file.fileName}>
 									{file.filePath !== '/'
 										? file.filePath.replace(/^\//, '')
 										: ''}{file.fileName}
 								</p>
-								<p class="text-[12px] text-muted">
+								<p class="text-xs text-muted tabular-nums">
 									{formatSize(file.fileSize)}
 									{#if modified}· modifié le {formatShortDate(modified)}{/if}
-									{#if localPath}· <span class="text-success">
+									{#if localPath}· <span
+											class="font-medium text-success-soft-foreground"
+										>
 											sur cet ordinateur
 										</span>{/if}
 								</p>
@@ -123,14 +139,14 @@
 								{@const path = localPath}
 								<button
 									type="button"
-									class="rounded-md px-2 py-1 text-[13px] font-medium text-primary hover:bg-primary-soft"
+									class="rounded-md px-2 py-1 text-caption font-medium text-primary transition-colors hover:bg-primary-soft hover:text-primary-soft-foreground"
 									onclick={() => void openLocalFile(path)}
 								>
 									Ouvrir
 								</button>
 								<button
 									type="button"
-									class="rounded-md p-1.5 text-muted hover:bg-surface-hover hover:text-foreground"
+									class="rounded-md p-1.5 text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
 									aria-label="Afficher {file.fileName} dans l'Explorateur"
 									title="Afficher dans l'Explorateur"
 									onclick={() => void revealLocalFile(path)}
@@ -140,7 +156,7 @@
 							{:else}
 								<button
 									type="button"
-									class="flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-medium text-primary hover:bg-primary-soft"
+									class="flex items-center gap-1.5 rounded-md px-2 py-1 text-caption font-medium text-primary transition-colors hover:bg-primary-soft hover:text-primary-soft-foreground"
 									aria-label="Télécharger {file.fileName}"
 									onclick={() => void download(file)}
 								>
@@ -157,7 +173,7 @@
 			{@const url = module.url}
 			<button
 				type="button"
-				class="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-medium text-muted hover:bg-surface-hover hover:text-foreground"
+				class="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-caption font-medium text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
 				aria-label="Ouvrir {module.name} dans le navigateur"
 				title="Ouvrir dans le navigateur"
 				onclick={() => void openExternal(url)}

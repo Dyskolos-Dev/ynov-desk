@@ -90,10 +90,11 @@
 	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
 		{#each { length: 6 }, index (index)}
 			<div class="overflow-hidden rounded-card border border-border bg-surface shadow-card">
-				<Skeleton class="h-24 w-full rounded-none" />
+				<Skeleton class="h-28 w-full rounded-none" />
 				<div class="space-y-2 p-4">
 					<Skeleton class="h-3 w-1/3" />
 					<Skeleton class="h-4 w-4/5" />
+					<Skeleton class="mt-4 h-1.5 w-full rounded-full" />
 				</div>
 			</div>
 		{/each}
@@ -119,7 +120,7 @@
 				value={filter}
 				onchange={(value: Filter) => (selectedFilter = value)}
 			/>
-			<p class="ml-auto text-[13px] text-muted" aria-live="polite">
+			<p class="ml-auto text-caption text-muted tabular-nums" aria-live="polite">
 				{plural(visible.length, 'cours', 'cours')}
 			</p>
 		</div>

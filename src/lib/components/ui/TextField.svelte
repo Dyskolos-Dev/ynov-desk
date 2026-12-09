@@ -32,16 +32,16 @@
 		aria-invalid={error ? true : undefined}
 		aria-describedby={error || hint ? `${id}-help` : undefined}
 		class={[
-			'h-9 w-full rounded-control border bg-surface px-3 text-sm shadow-card transition-colors outline-none placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-0',
+			'h-9 w-full rounded-control border bg-surface px-3 text-sm shadow-xs transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-muted focus-visible:ring-3 focus-visible:outline-none',
 			error
-				? 'border-danger focus-visible:outline-danger'
-				: 'border-border focus-visible:outline-ring'
+				? 'border-danger focus-visible:ring-danger/20'
+				: 'border-border-strong/70 hover:border-border-strong focus-visible:border-ring focus-visible:ring-ring/25'
 		]}
 		{...rest}
 	/>
 	{#if error}
-		<p id="{id}-help" class="text-[13px] text-danger">{error}</p>
+		<p id="{id}-help" class="text-caption text-danger">{error}</p>
 	{:else if hint}
-		<p id="{id}-help" class="text-[13px] text-muted">{hint}</p>
+		<p id="{id}-help" class="text-caption text-muted">{hint}</p>
 	{/if}
 </div>

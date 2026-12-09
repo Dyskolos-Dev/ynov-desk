@@ -37,7 +37,7 @@
 		<div
 			role={item.variant === 'error' ? 'alert' : 'status'}
 			aria-live={item.variant === 'error' ? 'assertive' : 'polite'}
-			class="pointer-events-auto flex items-start gap-3 rounded-card border border-border bg-surface p-3.5 shadow-raised"
+			class="pointer-events-auto flex items-start gap-3 rounded-card border border-border bg-surface-raised p-3.5 shadow-overlay"
 			animate:flip={{ duration: motion(160) }}
 			in:fly={{ y: 12, duration: motion(180) }}
 			out:fly={{ x: 24, duration: motion(140) }}
@@ -54,13 +54,13 @@
 			<div class="min-w-0 flex-1">
 				<p class="text-sm font-medium">{item.title}</p>
 				{#if item.message}
-					<p class="mt-0.5 text-[13px] break-words text-muted">{item.message}</p>
+					<p class="mt-0.5 text-caption break-words text-muted">{item.message}</p>
 				{/if}
 				{#if item.action}
 					{@const action = item.action}
 					<button
 						type="button"
-						class="mt-2 text-[13px] font-medium text-primary hover:underline"
+						class="mt-2 text-caption font-medium text-primary hover:underline"
 						onclick={() => {
 							action.run();
 							toast.dismiss(item.id);

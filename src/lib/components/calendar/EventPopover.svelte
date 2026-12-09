@@ -106,7 +106,7 @@
 	<div class="h-1.5" style:background={item.color}></div>
 	<div class="p-4">
 		<div class="flex items-start gap-3">
-			<h3 class="min-w-0 flex-1 text-[15px] leading-snug font-semibold" data-selectable>
+			<h3 class="min-w-0 flex-1 text-heading leading-snug font-semibold" data-selectable>
 				{event.title}
 			</h3>
 			<button
@@ -119,7 +119,7 @@
 			</button>
 		</div>
 
-		<dl class="mt-3 space-y-2 text-[13px]">
+		<dl class="mt-3 space-y-2 text-caption">
 			<div class="flex items-start gap-2">
 				<dt class="sr-only">Quand</dt>
 				<Clock size={14} class="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
@@ -145,7 +145,7 @@
 
 		{#if description}
 			<p
-				class="mt-3 max-h-40 overflow-y-auto border-t border-border pt-3 text-[13px] whitespace-pre-line text-muted"
+				class="mt-3 max-h-40 overflow-y-auto border-t border-border pt-3 text-caption whitespace-pre-line text-muted"
 				data-selectable
 			>
 				{description}
@@ -157,7 +157,7 @@
 				{#if event.courseId !== null}
 					<a
 						href={resolve('/courses/[id]', { id: String(event.courseId) })}
-						class="inline-flex h-8 items-center gap-1.5 rounded-control border border-border px-3 text-[13px] font-medium hover:bg-surface-hover"
+						class="inline-flex h-8 items-center gap-1.5 rounded-control border border-border px-3 text-caption font-medium hover:bg-surface-hover"
 						onclick={onclose}
 					>
 						<BookOpen size={14} aria-hidden="true" />
@@ -168,7 +168,7 @@
 					{@const url = event.url}
 					<button
 						type="button"
-						class="inline-flex h-8 items-center gap-1.5 rounded-control border border-border px-3 text-[13px] font-medium hover:bg-surface-hover"
+						class="inline-flex h-8 items-center gap-1.5 rounded-control border border-border px-3 text-caption font-medium hover:bg-surface-hover"
 						onclick={() => void openExternal(url)}
 					>
 						<ExternalLink size={14} aria-hidden="true" />

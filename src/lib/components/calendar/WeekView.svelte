@@ -87,12 +87,19 @@
 		<div></div>
 		{#each days as day (day.getTime())}
 			{@const today = isSameDay(day, now)}
-			<div class="border-l border-border px-2 py-2 text-center">
-				<p class="text-[11px] font-medium text-muted uppercase">{dayFormat.format(day)}</p>
+			<div
+				class={[
+					'border-l border-border px-2 py-2 text-center',
+					today && 'bg-primary-soft/30'
+				]}
+			>
+				<p class={['eyebrow', today ? 'text-primary-soft-foreground' : 'text-muted']}>
+					{dayFormat.format(day)}
+				</p>
 				<p
 					class={[
-						'mx-auto mt-0.5 flex size-7 items-center justify-center rounded-full text-sm font-semibold',
-						today && 'bg-primary text-primary-foreground'
+						'mx-auto mt-0.5 flex size-7 items-center justify-center rounded-full text-sm font-semibold tabular-nums',
+						today && 'bg-primary text-primary-foreground shadow-xs'
 					]}
 					aria-current={today ? 'date' : undefined}
 				>
@@ -104,13 +111,13 @@
 
 	{#if hasAllDay}
 		<div class="grid grid-cols-[3.5rem_repeat(7,minmax(0,1fr))] border-b border-border">
-			<div class="px-1 py-1.5 text-right text-[10px] text-muted">Journée</div>
+			<div class="px-1 py-1.5 text-right text-[10px] font-medium text-muted">Journée</div>
 			{#each columns as column (column.day.getTime())}
 				<div class="min-w-0 space-y-1 border-l border-border p-1">
 					{#each column.allDay as item (item.key)}
 						<button
 							type="button"
-							class="block w-full truncate rounded px-1.5 py-0.5 text-left text-[12px] font-medium"
+							class="block w-full truncate rounded-md px-1.5 py-0.5 text-left text-xs font-medium transition-[filter] hover:brightness-95 dark:hover:brightness-110"
 							style:background={eventBackground(item.color, 26)}
 							style:border-left="3px solid {item.color}"
 							onclick={(event) => onselect(item, event.currentTarget)}
@@ -129,7 +136,7 @@
 			{#each { length: hours.last - hours.first }, index (index)}
 				<span
 					class={[
-						'absolute right-2 text-[11px] text-muted tabular-nums',
+						'absolute right-2 text-[11px] font-medium text-muted tabular-nums',
 						index === 0 ? 'translate-y-0.5' : '-translate-y-1/2'
 					]}
 					style:top="{index * HOUR_HEIGHT}px"
@@ -141,12 +148,12 @@
 		{#each columns as column (column.day.getTime())}
 			{@const today = isSameDay(column.day, now)}
 			<div
-				class={['relative border-l border-border', today && 'bg-primary-soft/25']}
+				class={['relative border-l border-border', today && 'bg-primary-soft/30']}
 				style:height="{(hours.last - hours.first) * HOUR_HEIGHT}px"
 			>
 				{#each { length: hours.last - hours.first }, index (index)}
 					<div
-						class="absolute inset-x-0 border-t border-border/60"
+						class="absolute inset-x-0 border-t border-border/70"
 						style:top="{index * HOUR_HEIGHT}px"
 					></div>
 				{/each}
@@ -159,7 +166,7 @@
 					)}
 					<button
 						type="button"
-						class="absolute overflow-hidden rounded-md px-1.5 py-1 text-left text-[12px] leading-tight transition-shadow hover:z-10 hover:shadow-raised focus-visible:z-10"
+						class="absolute flex flex-col justify-start overflow-hidden rounded-md px-1.5 py-1 text-left text-xs leading-tight shadow-xs transition-shadow hover:z-10 hover:shadow-raised focus-visible:z-10"
 						style:top="{top(positioned.startMinutes) + 1}px"
 						style:height="{height}px"
 						style:left="calc({(positioned.lane / positioned.lanes) * 100}% + 2px)"
@@ -174,7 +181,7 @@
 					>
 						<p class="truncate font-semibold">{item.event.title}</p>
 						{#if height > 34}
-							<p class="truncate opacity-75">
+							<p class="truncate font-normal tabular-nums">
 								{formatTime(item.start)}{item.event.location
 									? ` · ${item.event.location}`
 									: ''}
