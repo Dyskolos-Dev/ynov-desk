@@ -8,6 +8,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Ajouté
 
+- **Nouvelles notes** : une notification Windows « Nouvelle note en <cours> : <élément> » (avec la note) quand une note Moodle apparaît ou change, vérifiée toutes les 10 minutes ; plusieurs notes à la fois sont regroupées en une seule notification. Les notes déjà présentes ne sont pas signalées.
+- **Paramètres → Notifications** : l'interrupteur général des notifications Windows, puis un interrupteur par type (rappel avant les cours, devoirs à rendre, nouvelles notes, notifications Moodle), le délai du rappel de cours (5, 10, 15 ou 30 minutes) et l'horizon des rappels de devoirs (24 h, 48 h ou une semaine) ; « Tester » affiche une notification d'exemple. Par défaut, tout reste comme avant : tout activé, 15 minutes et 24 heures.
 - **Accueil « Aujourd'hui »** : le prochain cours en tête de page (salle et compte à rebours : « dans 25 min », « en cours, fin à 11 h 30 », sinon le premier cours de demain), les devoirs Moodle à rendre cette semaine (retards signalés, un clic ouvre le devoir) et les 5 dernières notes, au-dessus de la frise du jour et des notifications.
 - Messagerie, Teams et OneDrive se connectent tout seuls avec le compte YNOV enregistré dans **Paramètres → Compte YNOV** (le même que pour l'extranet) : la connexion Microsoft choisit ce compte dans la liste des comptes, saisit l'adresse e-mail puis le mot de passe et répond « Oui » à « Rester connecté ? ». Une seule tentative par étape (un mot de passe refusé n'est jamais renvoyé) ; la validation en deux étapes (Microsoft Authenticator, code) reste à faire soi-même.
 

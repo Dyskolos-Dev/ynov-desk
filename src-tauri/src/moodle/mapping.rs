@@ -404,6 +404,9 @@ pub fn map_notification(raw: &RawNotification) -> MoodleNotification {
 // Notes
 // ---------------------------------------------------------------------------
 
+/// Nom donné au total du cours dans les notes.
+pub const COURSE_TOTAL_NAME: &str = "Total du cours";
+
 /// Notes visibles d'un cours : éléments d'évaluation notés (ou commentés) et total du cours.
 /// Les totaux de catégorie et les éléments masqués sont ignorés.
 pub fn map_grades(course_id: i64, course_name: &str, items: &[RawGradeItem]) -> Vec<Grade> {
@@ -421,7 +424,7 @@ pub fn map_grades(course_id: i64, course_name: &str, items: &[RawGradeItem]) -> 
                 return None;
             }
             let item_name = if item.itemtype == "course" {
-                "Total du cours".to_owned()
+                COURSE_TOTAL_NAME.to_owned()
             } else {
                 item.itemname
                     .as_deref()

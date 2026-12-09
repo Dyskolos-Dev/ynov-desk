@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::RwLock;
 
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_autostart::ManagerExt;
 use url::Url;
@@ -36,6 +37,81 @@ pub const AUTOSTART_NAME_KEY: &str = "autostart-app-name";
 /// Sites préréglés retirés de l'application (Support, après la 1.0.0) : leur rubrique et leur
 /// adresse sont oubliées au chargement des réglages ([`forget_retired_sites`]).
 const RETIRED_SITES: &[&str] = &["support"];
+
+/// Délais proposés pour le rappel avant un cours, en minutes.
+pub const COURSE_REMINDER_MINUTES: [u32; 4] = [5, 10, 15, 30];
+/// Délai par défaut du rappel avant un cours (celui des versions précédentes).
+pub const DEFAULT_COURSE_REMINDER_MINUTES: u32 = 15;
+/// Horizons proposés pour les rappels d'échéance, en heures (24 h, 48 h, une semaine).
+pub const DUE_REMINDER_HOURS: [u32; 3] = [24, 48, 7 * 24];
+/// Horizon par défaut des rappels d'échéance (celui des versions précédentes).
+pub const DEFAULT_DUE_REMINDER_HOURS: u32 = 24;
+
+/// Notifications Windows par type, et délais des rappels. `notificationsEnabled` reste
+/// l'interrupteur général : désactivé, aucune notification ne s'affiche, quels que soient ces
+/// choix.
+///
+/// Les champs absents (réglages enregistrés par une version précédente) prennent leur valeur
+/// par défaut, qui reproduit le comportement d'avant : tout activé, rappel 15 minutes avant un
+/// cours, échéances à moins de 24 heures.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct NotificationSettings {
+    /// Rappel avant un cours (événement horaire avec un lieu).
+    pub courses: bool,
+    /// Devoirs Moodle à rendre bientôt.
+    pub deadlines: bool,
+    /// Nouvelles notes Moodle (ou notes modifiées).
+    pub grades: bool,
+    /// Nouvelles notifications Moodle.
+    pub moodle: bool,
+    /// Délai du rappel avant un cours, parmi [`COURSE_REMINDER_MINUTES`].
+    pub course_reminder_minutes: u32,
+    /// Horizon des rappels d'échéance, parmi [`DUE_REMINDER_HOURS`].
+    pub due_reminder_hours: u32,
+}
+
+impl Default for NotificationSettings {
+    fn default() -> Self {
+        Self {
+            courses: true,
+            deadlines: true,
+            grades: true,
+            moodle: true,
+            course_reminder_minutes: DEFAULT_COURSE_REMINDER_MINUTES,
+            due_reminder_hours: DEFAULT_DUE_REMINDER_HOURS,
+        }
+    }
+}
+
+impl NotificationSettings {
+    /// Délai du rappel avant un cours ; une valeur hors liste vaut la valeur par défaut.
+    pub fn course_reminder_minutes(&self) -> u32 {
+        if COURSE_REMINDER_MINUTES.contains(&self.course_reminder_minutes) {
+            self.course_reminder_minutes
+        } else {
+            DEFAULT_COURSE_REMINDER_MINUTES
+        }
+    }
+
+    /// Horizon des rappels d'échéance ; une valeur hors liste vaut la valeur par défaut.
+    pub fn due_reminder_hours(&self) -> u32 {
+        if DUE_REMINDER_HOURS.contains(&self.due_reminder_hours) {
+            self.due_reminder_hours
+        } else {
+            DEFAULT_DUE_REMINDER_HOURS
+        }
+    }
+
+    /// Délais ramenés aux valeurs proposées.
+    fn normalized(self) -> Self {
+        Self {
+            course_reminder_minutes: self.course_reminder_minutes(),
+            due_reminder_hours: self.due_reminder_hours(),
+            ..self
+        }
+    }
+}
 
 /// Réglages courants, partagés dans l'état Tauri.
 pub struct SettingsState {
@@ -148,6 +224,7 @@ pub fn normalize(mut settings: Settings) -> AppResult<Settings> {
 
     normalize_sidebar(&mut settings)?;
     settings.global_shortcut = normalize_shortcut(settings.global_shortcut.as_deref())?;
+    settings.notifications = settings.notifications.normalized();
 
     Ok(settings)
 }
@@ -1233,6 +1310,100 @@ mod tests {
             });
             assert!(result.is_ok(), "raccourci refusé à tort : {value:?}");
         }
+    }
+
+    #[test]
+    fn notifications_default_to_every_type_15_minutes_and_24_hours() {
+        let defaults = Settings::default();
+        assert!(defaults.notifications_enabled);
+        assert_eq!(
+            defaults.notifications,
+            NotificationSettings {
+                courses: true,
+                deadlines: true,
+                grades: true,
+                moodle: true,
+                course_reminder_minutes: 15,
+                due_reminder_hours: 24,
+            }
+        );
+        assert_eq!(
+            serde_json::to_value(&defaults.notifications).unwrap(),
+            serde_json::json!({
+                "courses": true,
+                "deadlines": true,
+                "grades": true,
+                "moodle": true,
+                "courseReminderMinutes": 15,
+                "dueReminderHours": 24,
+            })
+        );
+    }
+
+    #[test]
+    fn settings_saved_by_1_0_0_get_the_default_notifications() {
+        // Avant la 1.1 : seulement l'interrupteur général.
+        let settings = load_saved(r#"{ "notificationsEnabled": false, "theme": "dark" }"#);
+        assert!(!settings.notifications_enabled);
+        assert_eq!(settings.notifications, NotificationSettings::default());
+        assert_eq!(settings.theme, Theme::Dark);
+
+        // Réglages partiels ou écrits par une version plus récente : le reste par défaut.
+        let settings = load_saved(
+            r#"{ "notifications": { "grades": false, "dueReminderHours": 48, "sound": true } }"#,
+        );
+        assert!(settings.notifications_enabled);
+        assert_eq!(
+            settings.notifications,
+            NotificationSettings {
+                grades: false,
+                due_reminder_hours: 48,
+                ..NotificationSettings::default()
+            }
+        );
+
+        // Illisibles : valeurs par défaut, sans perdre les autres réglages.
+        let settings = load_saved(r#"{ "notifications": "off", "theme": "dark" }"#);
+        assert_eq!(settings.notifications, NotificationSettings::default());
+        assert_eq!(settings.theme, Theme::Dark);
+    }
+
+    #[test]
+    fn reminder_delays_outside_the_proposed_values_fall_back_to_the_defaults() {
+        for (minutes, hours) in [(5, 24), (10, 48), (15, 168), (30, 24)] {
+            let notifications = NotificationSettings {
+                course_reminder_minutes: minutes,
+                due_reminder_hours: hours,
+                ..NotificationSettings::default()
+            };
+            let settings = normalize(Settings {
+                notifications: notifications.clone(),
+                ..Settings::default()
+            })
+            .unwrap();
+            assert_eq!(settings.notifications, notifications);
+        }
+
+        let odd = NotificationSettings {
+            courses: false,
+            course_reminder_minutes: 0,
+            due_reminder_hours: 1_000,
+            ..NotificationSettings::default()
+        };
+        assert_eq!(odd.course_reminder_minutes(), 15);
+        assert_eq!(odd.due_reminder_hours(), 24);
+        let settings = normalize(Settings {
+            notifications: odd,
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(
+            settings.notifications,
+            NotificationSettings {
+                courses: false,
+                ..NotificationSettings::default()
+            }
+        );
     }
 
     #[test]

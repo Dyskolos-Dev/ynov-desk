@@ -608,6 +608,10 @@ pub struct Settings {
     #[serde(deserialize_with = "readable_entries")]
     pub custom_sites: Vec<CustomSite>,
     pub notifications_enabled: bool,
+    /// Notifications Windows par type et délais des rappels (sous l'interrupteur général
+    /// `notifications_enabled`). Illisible : valeurs par défaut.
+    #[serde(deserialize_with = "unknown_as_default")]
+    pub notifications: crate::settings::NotificationSettings,
     /// Intervalle de synchronisation en arrière-plan, en minutes (5 à 1440).
     pub sync_interval_minutes: u32,
     /// Dossier de téléchargement des fichiers de cours ; `null` = dossier par défaut.
@@ -636,6 +640,7 @@ impl Default for Settings {
             site_urls: BTreeMap::new(),
             custom_sites: Vec::new(),
             notifications_enabled: true,
+            notifications: crate::settings::NotificationSettings::default(),
             sync_interval_minutes: 30,
             download_dir: None,
         }
