@@ -1,6 +1,6 @@
 /**
- * Sites intégrés : sites préréglés (extranet, Hyperplanning, Messagerie, Teams, OneDrive,
- * Support) et sites ajoutés par l'utilisateur (`Settings.customSites`). Miroir de
+ * Sites intégrés : sites préréglés (extranet, Hyperplanning, Messagerie, Teams, OneDrive) et
+ * sites ajoutés par l'utilisateur (`Settings.customSites`). Miroir de
  * `PRESET_SITES`, `SITE_ICONS` et des règles de `settings::normalize` dans `src-tauri/src/`.
  *
  * Chaque site s'affiche dans `PortalView` et a sa rubrique dans la barre latérale : `/extranet`
@@ -87,7 +87,7 @@ export interface PresetSite {
 	icon: LucideIcon;
 	/** Rubrique de la barre latérale. */
 	route: '/extranet' | '/grades' | SiteRoute;
-	/** Adresse par défaut ; `null` : la page du site demande de la coller. */
+	/** Adresse par défaut ; `null` : la page du site demande de la coller (Hyperplanning). */
 	defaultUrl: string | null;
 	/** Où trouver l'adresse à coller (sites sans adresse par défaut). */
 	urlHint?: string;
@@ -142,17 +142,6 @@ export const PRESET_SITES: readonly PresetSite[] = [
 		route: '/site/onedrive',
 		defaultUrl: 'https://www.office.com/launch/onedrive',
 		placeholder: 'https://www.office.com/launch/onedrive'
-	},
-	{
-		id: 'support',
-		label: 'Support',
-		name: 'la page Support',
-		icon: Headset,
-		route: '/site/support',
-		defaultUrl: null,
-		urlHint:
-			"L'adresse du site d'assistance de votre campus, copiée depuis la barre d'adresse de votre navigateur.",
-		placeholder: 'https://…'
 	}
 ];
 
@@ -236,7 +225,7 @@ export function findSite(id: string, settings: Settings): Site | null {
 
 /**
  * Modification des réglages qui donne `url` au site préréglé ; `null` lui rend son adresse par
- * défaut (ou retire celle de Hyperplanning et de Support, dont la page redemande l'adresse).
+ * défaut (ou retire celle de Hyperplanning, dont la page redemande l'adresse).
  */
 export function presetUrlPatch(
 	preset: PresetSite,

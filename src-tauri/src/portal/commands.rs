@@ -1,5 +1,5 @@
-//! Commandes des sites intégrés (extranet, Hyperplanning, Messagerie, Teams, OneDrive, Support,
-//! sites ajoutés). Voir `super` pour le fonctionnement et
+//! Commandes des sites intégrés (extranet, Hyperplanning, Messagerie, Teams, OneDrive, sites
+//! ajoutés). Voir `super` pour le fonctionnement et
 //! `src/lib/components/portal/PortalView.svelte` pour l'interface.
 //!
 //! Les sites sont désignés par leur identifiant (`extranet`, `mail`, `custom-…`), vérifié par

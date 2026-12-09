@@ -6,6 +6,14 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Ajouté
+
+- Messagerie, Teams et OneDrive se connectent tout seuls avec le compte YNOV enregistré dans **Paramètres → Compte YNOV** (le même que pour l'extranet) : la connexion Microsoft choisit ce compte dans la liste des comptes, saisit l'adresse e-mail puis le mot de passe et répond « Oui » à « Rester connecté ? ». Une seule tentative par étape (un mot de passe refusé n'est jamais renvoyé) ; la validation en deux étapes (Microsoft Authenticator, code) reste à faire soi-même.
+
+### Supprimé
+
+- Rubrique **Support** : elle disparaît de la barre latérale, de **Paramètres → Sites**, de **Paramètres → Barre latérale** et de la recherche rapide (Ctrl+K). Sa place, son masquage et son adresse enregistrés sont oubliés ; si elle était la page de démarrage, l'application s'ouvre sur l'accueil.
+
 ## [1.0.0] - 2026-12-08
 
 ### Modifié

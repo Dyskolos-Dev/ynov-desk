@@ -201,7 +201,7 @@ export interface IcalSubscription {
 }
 
 // ---------------------------------------------------------------------------
-// Sites intégrés (extranet, Hyperplanning, Messagerie, Teams, OneDrive, Support, sites ajoutés)
+// Sites intégrés (extranet, Hyperplanning, Messagerie, Teams, OneDrive, sites ajoutés)
 // ---------------------------------------------------------------------------
 
 /**
@@ -211,7 +211,7 @@ export interface IcalSubscription {
 export type SiteId = string;
 
 /** Sites livrés avec l'application (miroir de `models::PRESET_SITES`). */
-export type PresetSiteId = 'extranet' | 'hyperplanning' | 'mail' | 'teams' | 'onedrive' | 'support';
+export type PresetSiteId = 'extranet' | 'hyperplanning' | 'mail' | 'teams' | 'onedrive';
 
 /** Icône d'un site ajouté : nom d'icône Lucide (miroir de `models::SITE_ICONS`). */
 export type SiteIcon =
@@ -315,8 +315,8 @@ export interface Settings {
 	/** Adresse de la page Hyperplanning des notes ; `null` tant qu'elle n'est pas renseignée. */
 	hyperplanningUrl: string | null;
 	/**
-	 * Adresses choisies pour Messagerie, Teams, OneDrive et Support, par identifiant ; absente =
-	 * adresse par défaut du site (Support n'en a pas).
+	 * Adresses choisies pour Messagerie, Teams et OneDrive, par identifiant ; absente = adresse
+	 * par défaut du site.
 	 */
 	siteUrls: Partial<Record<PresetSiteId, string>>;
 	/** Sites ajoutés par l'utilisateur (20 au plus). */

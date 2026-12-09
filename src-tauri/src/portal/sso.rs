@@ -1,26 +1,45 @@
-//! Remplissage automatique de la connexion YNOV (CAS `sso.ynov.com`) dans les sites intégrés.
+//! Remplissage automatique de la connexion YNOV dans les sites intégrés : la page CAS
+//! `sso.ynov.com` et la connexion Microsoft de Messagerie, Teams et OneDrive.
 //!
-//! Quand un site intégré (extranet, Hyperplanning, messagerie, site ajouté…) renvoie vers la
-//! page de connexion YNOV, Ynov Desktop saisit l'adresse e-mail puis le mot de passe enregistrés
-//! dans **Paramètres → Compte YNOV** et valide chaque étape (« Continuer »). Chaque site suit sa
-//! propre connexion ([`SsoFlows`], par identifiant de site).
+//! - **CAS YNOV** : quand un site intégré (extranet, Hyperplanning, site ajouté…) renvoie vers la
+//!   page de connexion YNOV, Ynov Desktop saisit l'adresse e-mail puis le mot de passe enregistrés
+//!   dans **Paramètres → Compte YNOV** et valide chaque étape (« Continuer »).
+//! - **Microsoft** : sur Messagerie, Teams et OneDrive ([`MICROSOFT_SITES`]), la connexion
+//!   `login.microsoftonline.com` est faite avec le même compte : le compte enregistré est choisi
+//!   dans la liste des comptes, l'adresse e-mail puis le mot de passe sont saisis et « Rester
+//!   connecté ? » reçoit « Oui » (la session est gardée d'un lancement à l'autre). Le domaine
+//!   `ynov.com` est géré par Microsoft (`getuserrealm.srf` : `NameSpaceType` `Managed`) : c'est
+//!   la page de mot de passe de Microsoft qui s'affiche ; si l'établissement passait à une
+//!   connexion fédérée vers `sso.ynov.com`, le remplissage du CAS prendrait le relais. La
+//!   validation en deux étapes (Authenticator, code) est toujours laissée à l'utilisateur.
+//!
+//! Chaque site suit sa propre connexion ([`SsoFlows`], par identifiant de site), qui dure tant
+//! que le site reste sur des pages de connexion (CAS et Microsoft confondus).
 //!
 //! Sécurité :
 //! - les identifiants vivent dans le coffre de secrets ([`SECRET_KEY`]) : jamais en base, dans
 //!   les journaux ni envoyés au frontend ([`YnovSsoStatus`] ne contient pas le mot de passe) ;
 //! - ils ne sont injectés que dans une page `https` dont l'hôte figure exactement dans
-//!   [`SSO_HOSTS`] ([`is_sso_page`]), par `eval` après la fin du chargement ; le script revérifie
-//!   l'adresse de la page avant de toucher au formulaire (la page a pu changer entre-temps) ;
+//!   [`SSO_HOSTS`] ([`is_sso_page`]) ou, pour Messagerie, Teams et OneDrive, dans
+//!   [`MICROSOFT_LOGIN_HOSTS`] ([`is_microsoft_login_page`]), par `eval` après la fin du
+//!   chargement ; le script revérifie l'adresse de la page avant de toucher au formulaire (la page
+//!   a pu changer entre-temps) ;
+//! - côté Microsoft, le mot de passe n'est saisi que si la page le demande pour le compte
+//!   enregistré (adresse affichée identique), et seul le compte enregistré est choisi dans la
+//!   liste des comptes ; rien n'est fait sur une page de déconnexion ;
 //! - les valeurs sont encodées par `serde_json` ([`fill_script`]), jamais concaténées brutes ;
 //! - pas de boucle : chaque étape n'est validée qu'une fois par connexion ([`SsoFlows`]), un
-//!   message d'erreur du CAS arrête tout, et le mot de passe n'est pas renvoyé automatiquement
-//!   plus d'une fois toutes les [`PASSWORD_COOLDOWN`], même d'une connexion à l'autre.
+//!   message d'erreur de la page arrête tout, et le mot de passe n'est pas renvoyé
+//!   automatiquement (ni le compte choisi) plus d'une fois toutes les [`PASSWORD_COOLDOWN`], même
+//!   d'une connexion à l'autre.
 //!
 //! Le script est relancé toutes les [`POLL_INTERVAL`] (au plus [`POLL_BUDGET`]) tant que les
 //! champs ne sont pas affichés, et indique ce qu'il a fait ([`ScriptResult`]) : c'est ainsi que
-//! l'état de la connexion est tenu côté Rust.
+//! l'état de la connexion est tenu côté Rust. La page Microsoft passe de l'adresse e-mail (ou de
+//! la liste des comptes) au mot de passe sans nouveau chargement : après ces étapes, le script
+//! continue sur la même page avec ce qu'il reste à faire ([`SsoFlows::replan`]).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::time::{Duration, Instant};
 
@@ -37,17 +56,28 @@ use crate::secrets;
 /// Clé des identifiants YNOV dans le coffre de secrets (JSON [`SsoCredentials`]).
 pub const SECRET_KEY: &str = "ynov.sso";
 
-/// Seuls hôtes où les identifiants sont injectés (comparaison exacte, en `https`).
+/// Seuls hôtes du CAS YNOV où les identifiants sont injectés (comparaison exacte, en `https`).
 pub const SSO_HOSTS: &[&str] = &["sso.ynov.com"];
+
+/// Seuls hôtes de la connexion Microsoft (comptes professionnels et scolaires) où les
+/// identifiants sont injectés (comparaison exacte, en `https`). `login.live.com` (comptes
+/// Microsoft personnels) n'en fait pas partie.
+pub const MICROSOFT_LOGIN_HOSTS: &[&str] = &["login.microsoftonline.com", "login.microsoft.com"];
+
+/// Sites dont la connexion Microsoft est remplie avec le compte YNOV : Messagerie, Teams et
+/// OneDrive. Les sites ajoutés n'en font pas partie (leur compte Microsoft peut être un autre).
+pub const MICROSOFT_SITES: &[&str] = &["mail", "teams", "onedrive"];
 
 /// Intervalle entre deux recherches des champs de connexion.
 const POLL_INTERVAL: Duration = Duration::from_millis(300);
-/// Durée maximale de recherche des champs après le chargement d'une page.
+/// Durée maximale de recherche des champs après le chargement d'une page (ou après une étape
+/// validée sans nouveau chargement).
 const POLL_BUDGET: Duration = Duration::from_secs(10);
 /// Attente maximale du résultat d'un script.
 const EVAL_TIMEOUT: Duration = Duration::from_secs(2);
-/// Délai minimal entre deux envois automatiques du mot de passe dans un même site, même
-/// d'une connexion à l'autre : filet contre une boucle de redirections.
+/// Délai minimal entre deux envois automatiques du mot de passe (et entre deux choix
+/// automatiques du compte Microsoft) dans un même site, même d'une connexion à l'autre : filet
+/// contre une boucle de redirections.
 pub const PASSWORD_COOLDOWN: Duration = Duration::from_secs(120);
 
 /// Longueur maximale de l'adresse e-mail (caractères).
@@ -152,49 +182,158 @@ pub fn clear() -> AppResult<()> {
 }
 
 // ---------------------------------------------------------------------------
-// Page de connexion
+// Pages de connexion
 // ---------------------------------------------------------------------------
 
-/// `true` si `url` est une page de connexion YNOV : `https`, port par défaut, sans
-/// identifiants dans l'adresse, hôte exactement dans [`SSO_HOSTS`].
-pub fn is_sso_page(url: &Url) -> bool {
+/// Page de connexion que Ynov Desktop sait remplir.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum LoginPage {
+    /// CAS YNOV (`sso.ynov.com`).
+    Ynov,
+    /// Connexion Microsoft (`login.microsoftonline.com`) de Messagerie, Teams et OneDrive.
+    Microsoft,
+}
+
+impl LoginPage {
+    fn hosts(self) -> &'static [&'static str] {
+        match self {
+            Self::Ynov => SSO_HOSTS,
+            Self::Microsoft => MICROSOFT_LOGIN_HOSTS,
+        }
+    }
+
+    fn function(self) -> &'static str {
+        match self {
+            Self::Ynov => FILL_FUNCTION,
+            Self::Microsoft => MICROSOFT_FILL_FUNCTION,
+        }
+    }
+}
+
+impl fmt::Display for LoginPage {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Ynov => "YNOV",
+            Self::Microsoft => "Microsoft",
+        })
+    }
+}
+
+/// `true` si `url` est une page `https`, port par défaut, sans identifiants dans l'adresse, dont
+/// l'hôte figure exactement dans `hosts`.
+fn is_page_of(url: &Url, hosts: &[&str]) -> bool {
     url.scheme() == "https"
         && url.port().is_none()
         && url.username().is_empty()
         && url.password().is_none()
-        && url.host_str().is_some_and(|host| SSO_HOSTS.contains(&host))
+        && url.host_str().is_some_and(|host| hosts.contains(&host))
+}
+
+/// `true` si `url` est une page de connexion YNOV : `https`, port par défaut, sans
+/// identifiants dans l'adresse, hôte exactement dans [`SSO_HOSTS`].
+pub fn is_sso_page(url: &Url) -> bool {
+    is_page_of(url, SSO_HOSTS)
+}
+
+/// `true` si `url` est une page de la connexion Microsoft : `https`, port par défaut, sans
+/// identifiants dans l'adresse, hôte exactement dans [`MICROSOFT_LOGIN_HOSTS`].
+pub fn is_microsoft_login_page(url: &Url) -> bool {
+    is_page_of(url, MICROSOFT_LOGIN_HOSTS)
+}
+
+/// `true` si `url` est une page de déconnexion (`…/logout`, `wa=wsignout1.0`) : la liste des
+/// comptes qu'elle affiche sert à se déconnecter, rien n'y est fait.
+fn is_sign_out(url: &Url) -> bool {
+    url.path().to_ascii_lowercase().contains("logout")
+        || url
+            .query_pairs()
+            .any(|(key, value)| key == "wa" && value.starts_with("wsignout"))
+}
+
+/// Page de connexion à remplir quand `site` affiche `url` : le CAS YNOV sur tous les sites, la
+/// connexion Microsoft seulement sur Messagerie, Teams et OneDrive ([`MICROSOFT_SITES`]).
+pub fn login_page(site: &SiteId, url: &Url) -> Option<LoginPage> {
+    if is_sso_page(url) {
+        Some(LoginPage::Ynov)
+    } else if MICROSOFT_SITES.contains(&site.as_str())
+        && is_microsoft_login_page(url)
+        && !is_sign_out(url)
+    {
+        Some(LoginPage::Microsoft)
+    } else {
+        None
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Suivi des connexions
+// ---------------------------------------------------------------------------
+
+/// Étape d'une connexion, validée au plus une fois par connexion et par page de connexion.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum Step {
+    /// Choix du compte enregistré dans la liste des comptes (Microsoft).
+    Account,
+    Email,
+    Password,
+    /// « Rester connecté ? » → « Oui » (Microsoft).
+    StaySignedIn,
 }
 
 /// Ce que le script a le droit de faire sur la page chargée.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Plan {
-    /// Valider l'étape de l'adresse e-mail (elle est remplie dans tous les cas).
+    /// Choisir le compte enregistré dans la liste des comptes (Microsoft seulement).
+    pub pick_account: bool,
+    /// Valider l'étape de l'adresse e-mail (sur le CAS, elle est remplie dans tous les cas).
     pub submit_email: bool,
     /// Remplir et valider le mot de passe.
     pub submit_password: bool,
+    /// Répondre « Oui » à « Rester connecté ? » (Microsoft seulement).
+    pub stay_signed_in: bool,
+}
+
+impl Plan {
+    /// Étapes que le plan autorise.
+    fn steps(self) -> impl Iterator<Item = Step> {
+        [
+            (self.pick_account, Step::Account),
+            (self.submit_email, Step::Email),
+            (self.submit_password, Step::Password),
+            (self.stay_signed_in, Step::StaySignedIn),
+        ]
+        .into_iter()
+        .filter_map(|(allowed, step)| allowed.then_some(step))
+    }
 }
 
 /// Remplissage autorisé pour une page de connexion chargée.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ticket {
     pub site: SiteId,
+    pub login: LoginPage,
     flow: u64,
     page: u64,
     pub plan: Plan,
 }
 
-/// Résultat d'un passage du script (voir [`FILL_FUNCTION`]).
+/// Résultat d'un passage du script (voir [`FILL_FUNCTION`] et [`MICROSOFT_FILL_FUNCTION`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScriptResult {
     /// Aucun champ affiché pour l'instant : réessayer.
     Wait,
+    /// Compte enregistré choisi dans la liste des comptes (Microsoft).
+    AccountPicked,
     /// Adresse e-mail remplie et validée.
     EmailSubmitted,
     /// Mot de passe rempli et validé (page du mot de passe seule).
     PasswordSubmitted,
-    /// Adresse e-mail et mot de passe remplis et validés ensemble.
+    /// Adresse e-mail et mot de passe remplis et validés ensemble (CAS).
     LoginSubmitted,
-    /// Rien n'a été validé (erreur du CAS affichée, étape déjà faite, autre page…) : arrêt.
+    /// « Oui » à « Rester connecté ? » (Microsoft).
+    StaySignedIn,
+    /// Rien n'a été validé (erreur affichée, étape déjà faite, autre compte, autre page…) :
+    /// arrêt.
     Stopped,
 }
 
@@ -204,27 +343,66 @@ impl ScriptResult {
         let value = serde_json::from_str::<String>(raw).unwrap_or_else(|_| raw.trim().to_owned());
         match value.as_str() {
             "wait" => Self::Wait,
+            "account" => Self::AccountPicked,
             "email" => Self::EmailSubmitted,
             "password" => Self::PasswordSubmitted,
             "login" => Self::LoginSubmitted,
+            "kmsi" => Self::StaySignedIn,
             _ => Self::Stopped,
         }
+    }
+
+    /// Étapes validées.
+    fn steps(self) -> &'static [Step] {
+        match self {
+            Self::AccountPicked => &[Step::Account],
+            Self::EmailSubmitted => &[Step::Email],
+            Self::PasswordSubmitted => &[Step::Password],
+            Self::LoginSubmitted => &[Step::Email, Step::Password],
+            Self::StaySignedIn => &[Step::StaySignedIn],
+            Self::Wait | Self::Stopped => &[],
+        }
+    }
+
+    /// `true` si l'étape suivante s'affiche dans la même page, sans nouveau chargement : sur la
+    /// page Microsoft, le mot de passe après l'adresse e-mail ou le choix du compte.
+    pub fn continues_on_same_page(self, login: LoginPage) -> bool {
+        login == LoginPage::Microsoft && matches!(self, Self::AccountPicked | Self::EmailSubmitted)
     }
 }
 
 #[derive(Debug, Default)]
 struct Flow {
-    /// Connexion en cours : change quand le site quitte la page de connexion.
+    /// Connexion en cours : change quand le site quitte les pages de connexion.
     id: u64,
     /// Page affichée : change à chaque chargement (un remplissage en attente s'arrête).
     page: u64,
-    on_sso: bool,
-    email_submitted: bool,
-    password_submitted: bool,
+    on_login: bool,
+    /// Étapes validées dans la connexion en cours, par page de connexion (une connexion
+    /// Microsoft fédérée passe par le CAS YNOV : chacun garde ses étapes).
+    done: HashSet<(LoginPage, Step)>,
     last_password_submit: Option<Instant>,
+    last_account_pick: Option<Instant>,
 }
 
-/// État des connexions YNOV de chaque site, dans [`PortalState`].
+impl Flow {
+    fn plan(&self, login: LoginPage, now: Instant) -> Plan {
+        let cooled_down = |last: Option<Instant>| match last {
+            Some(last) => now.saturating_duration_since(last) >= PASSWORD_COOLDOWN,
+            None => true,
+        };
+        let todo = |step| !self.done.contains(&(login, step));
+        let microsoft = login == LoginPage::Microsoft;
+        Plan {
+            pick_account: microsoft && todo(Step::Account) && cooled_down(self.last_account_pick),
+            submit_email: todo(Step::Email),
+            submit_password: todo(Step::Password) && cooled_down(self.last_password_submit),
+            stay_signed_in: microsoft && todo(Step::StaySignedIn),
+        }
+    }
+}
+
+/// État des connexions de chaque site, dans [`PortalState`].
 #[derive(Debug, Default)]
 pub struct SsoFlows {
     flows: HashMap<SiteId, Flow>,
@@ -246,33 +424,32 @@ impl SsoFlows {
         self.flows.contains_key(site)
     }
 
-    /// Fin du chargement d'une page. Hors de la page de connexion, la connexion en cours est
-    /// terminée ; sur la page de connexion, renvoie ce que le script peut y faire.
-    pub fn page_finished(&mut self, site: &SiteId, on_sso: bool, now: Instant) -> Option<Ticket> {
+    /// Fin du chargement d'une page (`login` : page de connexion reconnue, voir [`login_page`]).
+    /// Hors des pages de connexion, la connexion en cours est terminée ; sur une page de
+    /// connexion, renvoie ce que le script peut y faire.
+    pub fn page_finished(
+        &mut self,
+        site: &SiteId,
+        login: Option<LoginPage>,
+        now: Instant,
+    ) -> Option<Ticket> {
         let flow = self.flows.entry(site.clone()).or_default();
         flow.page += 1;
-        if !on_sso {
-            if flow.on_sso {
-                flow.on_sso = false;
+        let Some(login) = login else {
+            if flow.on_login {
+                flow.on_login = false;
                 flow.id += 1;
-                flow.email_submitted = false;
-                flow.password_submitted = false;
+                flow.done.clear();
             }
             return None;
-        }
-        flow.on_sso = true;
-        let cooled_down = match flow.last_password_submit {
-            Some(last) => now.saturating_duration_since(last) >= PASSWORD_COOLDOWN,
-            None => true,
         };
+        flow.on_login = true;
         Some(Ticket {
             site: site.clone(),
+            login,
             flow: flow.id,
             page: flow.page,
-            plan: Plan {
-                submit_email: !flow.email_submitted,
-                submit_password: !flow.password_submitted && cooled_down,
-            },
+            plan: flow.plan(login, now),
         })
     }
 
@@ -281,6 +458,17 @@ impl SsoFlows {
         self.flows
             .get(&ticket.site)
             .is_some_and(|flow| flow.page == ticket.page)
+    }
+
+    /// Nouveau ticket pour la même page, avec ce qu'il reste à faire (après une étape suivie
+    /// d'une autre sans nouveau chargement, voir [`ScriptResult::continues_on_same_page`]).
+    /// `None` si la page a changé entre-temps.
+    pub fn replan(&self, ticket: &Ticket, now: Instant) -> Option<Ticket> {
+        let flow = self.flows.get(&ticket.site)?;
+        (flow.id == ticket.flow && flow.page == ticket.page).then(|| Ticket {
+            plan: flow.plan(ticket.login, now),
+            ..ticket.clone()
+        })
     }
 
     /// Note ce que le script a validé. Sans résultat (script sans réponse), tout ce que le
@@ -293,27 +481,28 @@ impl SsoFlows {
         if flow.id != ticket.flow {
             return;
         }
-        let (email, password) = match result {
-            Some(ScriptResult::EmailSubmitted) => (true, false),
-            Some(ScriptResult::PasswordSubmitted) => (false, true),
-            Some(ScriptResult::LoginSubmitted) => (true, true),
-            Some(ScriptResult::Wait | ScriptResult::Stopped) => (false, false),
-            None => (ticket.plan.submit_email, ticket.plan.submit_password),
+        let steps: Vec<Step> = match result {
+            Some(result) => result.steps().to_vec(),
+            None => ticket.plan.steps().collect(),
         };
-        flow.email_submitted |= email;
-        if password {
-            flow.password_submitted = true;
-            flow.last_password_submit = Some(now);
+        for step in steps {
+            flow.done.insert((ticket.login, step));
+            match step {
+                Step::Password => flow.last_password_submit = Some(now),
+                Step::Account => flow.last_account_pick = Some(now),
+                Step::Email | Step::StaySignedIn => {}
+            }
         }
     }
 }
 
 // ---------------------------------------------------------------------------
-// Script injecté
+// Scripts injectés
 // ---------------------------------------------------------------------------
 
-/// Fonction exécutée dans la page de connexion, appelée avec la configuration encodée par
-/// [`fill_script`]. Elle renvoie `wait`, `email`, `password`, `login` ou un autre mot (arrêt).
+/// Fonction exécutée dans la page de connexion du CAS YNOV, appelée avec la configuration
+/// encodée par [`fill_script`]. Elle renvoie `wait`, `email`, `password`, `login` ou un autre
+/// mot (arrêt).
 const FILL_FUNCTION: &str = r##"function (c) {
   "use strict";
   try {
@@ -379,26 +568,142 @@ const FILL_FUNCTION: &str = r##"function (c) {
   }
 }"##;
 
+/// Fonction exécutée dans la page de connexion Microsoft (`ConvergedSignIn`), appelée avec la
+/// configuration encodée par [`fill_script`]. Une étape par passage, d'après l'écran affiché :
+///
+/// - liste des comptes (`#tilesHolder`, tuiles `data-test-id` = adresse) : choisit la tuile du
+///   compte enregistré (`account`), jamais un autre compte ;
+/// - adresse e-mail (`input[name=loginfmt]`, bouton `#idSIButton9`) : la saisit et valide
+///   (`email`) ; une fois validée, attend l'écran suivant ;
+/// - mot de passe (`input[name=passwd]`) : seulement si l'adresse affichée (`#displayName`, ou le
+///   champ `loginfmt` caché de cet écran) est celle enregistrée ; le saisit et valide
+///   (`password`) ;
+/// - « Rester connecté ? » (`$Config.pgid` `KmsiInterrupt`, `#KmsiCheckboxField`) : « Oui »
+///   (`#idSIButton9`, `kmsi`) ;
+/// - tout autre écran (validation en deux étapes, consentement…) : rien (`wait`).
+///
+/// Les champs cachés hors de l'écran (classe `moveOffScreen`, `aria-hidden`) sont ignorés :
+/// l'écran de l'adresse contient un champ de mot de passe caché pour les gestionnaires de mots de
+/// passe. Un message d'erreur affiché arrête tout (`error`).
+const MICROSOFT_FILL_FUNCTION: &str = r##"function (c) {
+  "use strict";
+  try {
+    if (location.protocol !== "https:" || c.hosts.indexOf(location.hostname) < 0) {
+      return "offsite";
+    }
+    if (/logout|signout/i.test(location.pathname) || /wsignout/i.test(location.search)) {
+      return "signout";
+    }
+    var shown = function (el) {
+      if (!el || el.type === "hidden") return false;
+      if (el.closest('.moveOffScreen, [aria-hidden="true"]')) return false;
+      var style = window.getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") return false;
+      return el.getClientRects().length > 0;
+    };
+    var usable = function (el) {
+      return shown(el) && !el.disabled && !el.readOnly;
+    };
+    var find = function (selector, test) {
+      var all = document.querySelectorAll(selector);
+      for (var i = 0; i < all.length; i++) {
+        if (test(all[i])) return all[i];
+      }
+      return null;
+    };
+    var same = function (value) {
+      return typeof value === "string" &&
+        value.trim().toLowerCase() === c.email.trim().toLowerCase();
+    };
+    var errors = "#usernameError, #passwordError, #tileError, #idTD_Error, .alert-error";
+    if (find(errors, function (el) { return shown(el) && el.textContent.trim() !== ""; })) {
+      return "error";
+    }
+    var valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    var fill = function (el, value) {
+      valueSetter.call(el, value);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    var primary = find('#idSIButton9, input[name="idSIButton9"], button[name="idSIButton9"]', usable);
+
+    var password = find('input[name="passwd"]', usable);
+    if (password) {
+      var banner = document.getElementById("displayName");
+      var login = document.querySelector('input[name="loginfmt"]');
+      var account = (banner && banner.textContent.trim()) || (login && login.value) || "";
+      if (!same(account)) return "otheraccount";
+      if (!c.submitPassword) return "skipped";
+      if (!primary) return "wait";
+      fill(password, c.password);
+      primary.click();
+      return "password";
+    }
+
+    var email = find('input[name="loginfmt"]', usable);
+    if (email) {
+      if (!c.submitEmail || !primary) return "wait";
+      fill(email, c.email);
+      primary.click();
+      return "email";
+    }
+
+    var config = window.$Config;
+    var kmsi = (config && config.pgid === "KmsiInterrupt") ||
+      document.getElementById("KmsiCheckboxField") !== null;
+    if (kmsi) {
+      if (!c.staySignedIn) return "skipped";
+      if (!primary) return "wait";
+      primary.click();
+      return "kmsi";
+    }
+
+    var tiles = document.querySelectorAll('#tilesHolder [role="button"][data-test-id]');
+    if (tiles.length > 0) {
+      var tile = null;
+      for (var i = 0; i < tiles.length; i++) {
+        if (usable(tiles[i]) && same(tiles[i].getAttribute("data-test-id"))) tile = tiles[i];
+      }
+      if (!tile) return "otheraccount";
+      if (!c.pickAccount) return "skipped";
+      tile.click();
+      return "account";
+    }
+    return "wait";
+  } catch (e) {
+    return "failed";
+  }
+}"##;
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ScriptConfig<'a> {
     hosts: &'a [&'a str],
     email: &'a str,
     password: &'a str,
+    pick_account: bool,
     submit_email: bool,
     submit_password: bool,
+    stay_signed_in: bool,
 }
 
-/// Script de remplissage : [`FILL_FUNCTION`] appelée avec les identifiants encodés en JSON.
+/// Script de remplissage de la page `login` : sa fonction ([`FILL_FUNCTION`] ou
+/// [`MICROSOFT_FILL_FUNCTION`]) appelée avec ses hôtes et les identifiants encodés en JSON.
 /// `<`, `>`, `&`, U+2028 et U+2029 sont aussi échappés (`\uXXXX`), au cas où le texte finirait
 /// dans du HTML ou un ancien moteur JavaScript.
-pub fn fill_script(credentials: &SsoCredentials, plan: Plan) -> AppResult<String> {
+pub fn fill_script(
+    credentials: &SsoCredentials,
+    login: LoginPage,
+    plan: Plan,
+) -> AppResult<String> {
     let config = serde_json::to_string(&ScriptConfig {
-        hosts: SSO_HOSTS,
+        hosts: login.hosts(),
         email: &credentials.email,
         password: &credentials.password,
+        pick_account: plan.pick_account,
         submit_email: plan.submit_email,
         submit_password: plan.submit_password,
+        stay_signed_in: plan.stay_signed_in,
     })?;
     let mut escaped = String::with_capacity(config.len());
     for c in config.chars() {
@@ -411,7 +716,7 @@ pub fn fill_script(credentials: &SsoCredentials, plan: Plan) -> AppResult<String
             c => escaped.push(c),
         }
     }
-    Ok(format!("({FILL_FUNCTION})({escaped})"))
+    Ok(format!("({})({escaped})", login.function()))
 }
 
 // ---------------------------------------------------------------------------
@@ -419,7 +724,7 @@ pub fn fill_script(credentials: &SsoCredentials, plan: Plan) -> AppResult<String
 // ---------------------------------------------------------------------------
 
 /// Appelé par `on_page_load` (thread principal) : suit les connexions et lance le remplissage
-/// sur la page de connexion.
+/// sur les pages de connexion.
 pub fn on_page_load<R: Runtime>(
     app: &AppHandle<R>,
     webview: Webview<R>,
@@ -438,7 +743,7 @@ pub fn on_page_load<R: Runtime>(
         PageLoadEvent::Finished => {
             state
                 .sso()
-                .page_finished(site, is_sso_page(url), Instant::now())
+                .page_finished(site, login_page(site, url), Instant::now())
         }
     };
     if let Some(ticket) = ticket {
@@ -447,8 +752,9 @@ pub fn on_page_load<R: Runtime>(
     }
 }
 
-async fn autofill<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, ticket: Ticket) {
+async fn autofill<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, mut ticket: Ticket) {
     let site = ticket.site.clone();
+    let login = ticket.login;
     let credentials = match tauri::async_runtime::spawn_blocking(load).await {
         Ok(Ok(Some(credentials))) => credentials,
         Ok(Ok(None)) => return,
@@ -461,31 +767,43 @@ async fn autofill<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, ticket: Ti
             return;
         }
     };
-    let script = match fill_script(&credentials, ticket.plan) {
-        Ok(script) => script,
-        Err(err) => {
-            log::warn!("site intégré {site} : script de connexion impossible : {err}");
-            return;
-        }
-    };
-    drop(credentials);
 
     let state = app.state::<PortalState>();
-    let started = Instant::now();
     loop {
-        if !state.sso().is_current(&ticket) {
+        let script = match fill_script(&credentials, login, ticket.plan) {
+            Ok(script) => script,
+            Err(err) => {
+                log::warn!("site intégré {site} : script de connexion impossible : {err}");
+                return;
+            }
+        };
+        let started = Instant::now();
+        let result = loop {
+            if !state.sso().is_current(&ticket) {
+                return;
+            }
+            let result = run_script(&webview, &script).await;
+            if result != Some(ScriptResult::Wait) {
+                break result;
+            }
+            if started.elapsed() + POLL_INTERVAL > POLL_BUDGET {
+                log::debug!("site intégré {site} : rien à remplir sur la connexion {login}");
+                return;
+            }
+            tokio::time::sleep(POLL_INTERVAL).await;
+        };
+        let now = Instant::now();
+        state.sso().record(&ticket, result, now);
+        log::info!("site intégré {site} : connexion {login} automatique : {result:?}");
+
+        // Page Microsoft : le mot de passe s'affiche dans la même page, sans nouveau chargement.
+        if !result.is_some_and(|result| result.continues_on_same_page(login)) {
             return;
         }
-        let result = run_script(&webview, &script).await;
-        if result != Some(ScriptResult::Wait) {
-            state.sso().record(&ticket, result, Instant::now());
-            log::info!("site intégré {site} : connexion YNOV automatique : {result:?}");
+        let Some(next) = state.sso().replan(&ticket, now) else {
             return;
-        }
-        if started.elapsed() + POLL_INTERVAL > POLL_BUDGET {
-            log::debug!("site intégré {site} : champs de connexion YNOV introuvables");
-            return;
-        }
+        };
+        ticket = next;
         tokio::time::sleep(POLL_INTERVAL).await;
     }
 }
@@ -496,7 +814,7 @@ async fn run_script<R: Runtime>(webview: &Webview<R>, script: &str) -> Option<Sc
     if let Err(err) = webview.eval_with_callback(script, move |raw| {
         let _ = sender.send(raw);
     }) {
-        log::warn!("connexion YNOV automatique : script non exécuté : {err}");
+        log::warn!("connexion automatique : script non exécuté : {err}");
         return None;
     }
     match tokio::time::timeout(EVAL_TIMEOUT, receiver.recv()).await {
@@ -524,10 +842,37 @@ mod tests {
         }
     }
 
-    const ALL_STEPS: Plan = Plan {
-        submit_email: true,
-        submit_password: true,
-    };
+    /// Plan d'une page du CAS YNOV.
+    const fn cas(submit_email: bool, submit_password: bool) -> Plan {
+        Plan {
+            pick_account: false,
+            submit_email,
+            submit_password,
+            stay_signed_in: false,
+        }
+    }
+
+    /// Plan d'une page Microsoft.
+    const fn microsoft(
+        pick_account: bool,
+        submit_email: bool,
+        submit_password: bool,
+        stay_signed_in: bool,
+    ) -> Plan {
+        Plan {
+            pick_account,
+            submit_email,
+            submit_password,
+            stay_signed_in,
+        }
+    }
+
+    const ALL_STEPS: Plan = cas(true, true);
+    const ALL_MICROSOFT_STEPS: Plan = microsoft(true, true, true, true);
+    const NOTHING: Plan = microsoft(false, false, false, false);
+
+    const YNOV: Option<LoginPage> = Some(LoginPage::Ynov);
+    const MICROSOFT: Option<LoginPage> = Some(LoginPage::Microsoft);
 
     #[test]
     fn only_https_pages_of_the_sso_host_are_allowed() {
@@ -556,54 +901,145 @@ mod tests {
         }
     }
 
+    #[test]
+    fn only_https_pages_of_the_microsoft_login_hosts_are_allowed() {
+        for allowed in [
+            "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=x&login_hint=a%40ynov.com",
+            "https://login.microsoftonline.com/common/login",
+            "https://login.microsoftonline.com/kmsi",
+            "https://LOGIN.MicrosoftOnline.com/38e72bba-3c22-4382-9323-ac1612931297/saml2",
+            "https://login.microsoftonline.com:443/common/login",
+            "https://login.microsoft.com/common/oauth2/authorize",
+        ] {
+            assert!(is_microsoft_login_page(&url(allowed)), "{allowed}");
+        }
+        for rejected in [
+            "http://login.microsoftonline.com/common/login",
+            "http://login.microsoftonline.com:443/common/login",
+            "https://login.microsoftonline.com.evil.com/common/login",
+            "https://login.microsoftonline.com-evil.com/",
+            "https://evil.com/login.microsoftonline.com",
+            "https://evil.com/?next=https://login.microsoftonline.com/common/login",
+            "https://login.microsoftonline.com@evil.com/common/login",
+            "https://user@login.microsoftonline.com/common/login",
+            "https://user:secret@login.microsoftonline.com/common/login",
+            "https://login.microsoftonline.com:8443/common/login",
+            "https://login.microsoftonline.com./common/login",
+            "https://evillogin.microsoftonline.com/",
+            "https://evil.login.microsoftonline.com/",
+            "https://login-microsoftonline.com/",
+            "https://login.microsoftonline.co/",
+            "https://microsoftonline.com/",
+            "https://login.microsoft.com.evil.com/",
+            // Comptes personnels, ancien nom ou applications : jamais.
+            "https://login.live.com/login.srf",
+            "https://login.windows.net/common/oauth2/authorize",
+            "https://outlook.office.com/mail/",
+            "https://teams.microsoft.com/v2/",
+            "https://www.office.com/launch/onedrive",
+            "https://sso.ynov.com/login",
+            "file:///login.microsoftonline.com/common/login",
+            "https://20.190.160.1/common/login",
+        ] {
+            assert!(!is_microsoft_login_page(&url(rejected)), "{rejected}");
+        }
+    }
+
+    #[test]
+    fn microsoft_login_is_only_filled_for_mail_teams_and_onedrive() {
+        let microsoft_login =
+            url("https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=x");
+        let cas_login = url("https://sso.ynov.com/login");
+        for site in ["mail", "teams", "onedrive"] {
+            assert_eq!(
+                login_page(&site_id(site), &microsoft_login),
+                MICROSOFT,
+                "{site}"
+            );
+            assert_eq!(login_page(&site_id(site), &cas_login), YNOV, "{site}");
+        }
+        for site in ["extranet", "hyperplanning", "custom-wiki", "support"] {
+            assert_eq!(login_page(&site_id(site), &microsoft_login), None, "{site}");
+            assert_eq!(login_page(&site_id(site), &cas_login), YNOV, "{site}");
+        }
+        let mail = site_id("mail");
+        assert_eq!(
+            login_page(&mail, &url("https://outlook.office.com/mail/")),
+            None
+        );
+        // Déconnexion : la liste des comptes sert à se déconnecter, rien n'y est fait.
+        for sign_out in [
+            "https://login.microsoftonline.com/common/oauth2/v2.0/logout?post_logout_redirect_uri=x",
+            "https://login.microsoftonline.com/common/oauth2/Logout",
+            "https://login.microsoftonline.com/common/wsfederation?wa=wsignout1.0",
+        ] {
+            assert_eq!(login_page(&mail, &url(sign_out)), None, "{sign_out}");
+        }
+    }
+
     /// Configuration JSON passée à la fonction du script, telle qu'écrite dans le script.
-    fn config_text(script: &str) -> &str {
+    fn config_text(script: &str, login: LoginPage) -> &str {
         script
-            .strip_prefix(&format!("({FILL_FUNCTION})("))
+            .strip_prefix(&format!("({})(", login.function()))
             .and_then(|rest| rest.strip_suffix(')'))
             .expect("forme du script")
     }
 
-    fn config_of(script: &str) -> serde_json::Value {
-        serde_json::from_str(config_text(script)).unwrap()
+    fn config_of(script: &str, login: LoginPage) -> serde_json::Value {
+        serde_json::from_str(config_text(script, login)).unwrap()
     }
 
     #[test]
     fn script_encodes_credentials_as_json() {
         let password = "a\"b'c\\d</script><!--\n\u{2028}\u{2029}é😀`${x}`";
         let email = "jeanne.o'neil+\"test\"@ynov.com";
-        let script = fill_script(&credentials(email, password), ALL_STEPS).unwrap();
+        for (login, hosts) in [
+            (LoginPage::Ynov, serde_json::json!(["sso.ynov.com"])),
+            (
+                LoginPage::Microsoft,
+                serde_json::json!(["login.microsoftonline.com", "login.microsoft.com"]),
+            ),
+        ] {
+            let script =
+                fill_script(&credentials(email, password), login, ALL_MICROSOFT_STEPS).unwrap();
 
-        let config = config_text(&script);
-        assert!(!config.contains("</script"), "{config}");
-        assert!(!config.contains('<') && !config.contains('>'));
-        assert!(!config.contains('\u{2028}') && !config.contains('\u{2029}'));
-        assert!(!config.contains('\n'));
-        assert!(config.contains(r#"a\"b'c\\d"#));
+            let config = config_text(&script, login);
+            assert!(!config.contains("</script"), "{config}");
+            assert!(!config.contains('<') && !config.contains('>'));
+            assert!(!config.contains('\u{2028}') && !config.contains('\u{2029}'));
+            assert!(!config.contains('\n'));
+            assert!(config.contains(r#"a\"b'c\\d"#));
 
-        let decoded = config_of(&script);
-        assert_eq!(decoded["password"], password);
-        assert_eq!(decoded["email"], email);
-        assert_eq!(decoded["hosts"], serde_json::json!(["sso.ynov.com"]));
-        assert_eq!(decoded["submitEmail"], true);
-        assert_eq!(decoded["submitPassword"], true);
+            let decoded = config_of(&script, login);
+            assert_eq!(decoded["password"], password);
+            assert_eq!(decoded["email"], email);
+            assert_eq!(decoded["hosts"], hosts);
+            assert_eq!(decoded["pickAccount"], true);
+            assert_eq!(decoded["submitEmail"], true);
+            assert_eq!(decoded["submitPassword"], true);
+            assert_eq!(decoded["staySignedIn"], true);
+        }
 
         let partial = fill_script(
             &credentials("a@ynov.com", "x"),
-            Plan {
-                submit_email: false,
-                submit_password: false,
-            },
+            LoginPage::Ynov,
+            cas(false, false),
         )
         .unwrap();
-        let decoded = config_of(&partial);
+        let decoded = config_of(&partial, LoginPage::Ynov);
         assert_eq!(decoded["submitEmail"], false);
         assert_eq!(decoded["submitPassword"], false);
+        assert_eq!(decoded["pickAccount"], false);
+        assert_eq!(decoded["staySignedIn"], false);
     }
 
     #[test]
     fn script_results_are_parsed() {
         assert_eq!(ScriptResult::parse("\"wait\""), ScriptResult::Wait);
+        assert_eq!(
+            ScriptResult::parse("\"account\""),
+            ScriptResult::AccountPicked
+        );
         assert_eq!(
             ScriptResult::parse("\"email\""),
             ScriptResult::EmailSubmitted
@@ -616,8 +1052,39 @@ mod tests {
             ScriptResult::parse("\"login\""),
             ScriptResult::LoginSubmitted
         );
-        for other in ["\"error\"", "\"filled\"", "\"offsite\"", "null", "{}", ""] {
+        assert_eq!(ScriptResult::parse("\"kmsi\""), ScriptResult::StaySignedIn);
+        for other in [
+            "\"error\"",
+            "\"filled\"",
+            "\"skipped\"",
+            "\"otheraccount\"",
+            "\"signout\"",
+            "\"offsite\"",
+            "\"failed\"",
+            "null",
+            "{}",
+            "",
+        ] {
             assert_eq!(ScriptResult::parse(other), ScriptResult::Stopped, "{other}");
+        }
+    }
+
+    #[test]
+    fn only_microsoft_account_and_email_steps_continue_on_the_same_page() {
+        use ScriptResult::*;
+        for result in [AccountPicked, EmailSubmitted] {
+            assert!(result.continues_on_same_page(LoginPage::Microsoft));
+            assert!(!result.continues_on_same_page(LoginPage::Ynov));
+        }
+        for result in [
+            Wait,
+            PasswordSubmitted,
+            LoginSubmitted,
+            StaySignedIn,
+            Stopped,
+        ] {
+            assert!(!result.continues_on_same_page(LoginPage::Microsoft));
+            assert!(!result.continues_on_same_page(LoginPage::Ynov));
         }
     }
 
@@ -628,9 +1095,10 @@ mod tests {
         let now = Instant::now();
 
         // Page d'accueil puis page de l'adresse e-mail.
-        assert_eq!(flows.page_finished(site, false, now), None);
+        assert_eq!(flows.page_finished(site, None, now), None);
         flows.page_started(site);
-        let email_page = flows.page_finished(site, true, now).unwrap();
+        let email_page = flows.page_finished(site, YNOV, now).unwrap();
+        assert_eq!(email_page.login, LoginPage::Ynov);
         assert_eq!(email_page.plan, ALL_STEPS);
         assert!(flows.is_current(&email_page));
         flows.record(&email_page, Some(ScriptResult::EmailSubmitted), now);
@@ -638,30 +1106,18 @@ mod tests {
         // Page du mot de passe : seul le mot de passe peut encore être validé.
         flows.page_started(site);
         assert!(!flows.is_current(&email_page));
-        let password_page = flows.page_finished(site, true, now).unwrap();
-        assert_eq!(
-            password_page.plan,
-            Plan {
-                submit_email: false,
-                submit_password: true
-            }
-        );
+        let password_page = flows.page_finished(site, YNOV, now).unwrap();
+        assert_eq!(password_page.plan, cas(false, true));
         flows.record(&password_page, Some(ScriptResult::PasswordSubmitted), now);
 
         // Mot de passe refusé : la page revient, rien n'est validé (l'utilisateur saisit).
         flows.page_started(site);
-        let again = flows.page_finished(site, true, now).unwrap();
-        assert_eq!(
-            again.plan,
-            Plan {
-                submit_email: false,
-                submit_password: false
-            }
-        );
+        let again = flows.page_finished(site, YNOV, now).unwrap();
+        assert_eq!(again.plan, cas(false, false));
 
         // L'autre site a sa propre connexion.
         let other = flows
-            .page_finished(&site_id("hyperplanning"), true, now)
+            .page_finished(&site_id("hyperplanning"), YNOV, now)
             .unwrap();
         assert_eq!(other.plan, ALL_STEPS);
     }
@@ -672,18 +1128,15 @@ mod tests {
         let mut flows = SsoFlows::default();
         let start = Instant::now();
 
-        let login = flows.page_finished(site, true, start).unwrap();
+        let login = flows.page_finished(site, YNOV, start).unwrap();
         flows.record(&login, Some(ScriptResult::LoginSubmitted), start);
         assert_eq!(
-            flows.page_finished(site, true, start).unwrap().plan,
-            Plan {
-                submit_email: false,
-                submit_password: false
-            }
+            flows.page_finished(site, YNOV, start).unwrap().plan,
+            cas(false, false)
         );
 
         // Connecté : le site quitte la page de connexion.
-        assert_eq!(flows.page_finished(site, false, start), None);
+        assert_eq!(flows.page_finished(site, None, start), None);
         // Un résultat tardif de l'ancienne connexion est ignoré.
         flows.record(&login, Some(ScriptResult::EmailSubmitted), start);
 
@@ -691,18 +1144,15 @@ mod tests {
         // passe (filet contre une boucle de redirections).
         let soon = start + Duration::from_secs(5);
         assert_eq!(
-            flows.page_finished(site, true, soon).unwrap().plan,
-            Plan {
-                submit_email: true,
-                submit_password: false
-            }
+            flows.page_finished(site, YNOV, soon).unwrap().plan,
+            cas(true, false)
         );
-        flows.page_finished(site, false, soon);
+        flows.page_finished(site, None, soon);
 
         // Plus tard (session expirée) : nouvelle connexion complète.
         let later = start + PASSWORD_COOLDOWN;
         assert_eq!(
-            flows.page_finished(site, true, later).unwrap().plan,
+            flows.page_finished(site, YNOV, later).unwrap().plan,
             ALL_STEPS
         );
     }
@@ -714,20 +1164,160 @@ mod tests {
         let now = Instant::now();
 
         // Erreur du CAS : rien n'est compté, la page suivante peut encore être remplie.
-        let page = flows.page_finished(site, true, now).unwrap();
+        let page = flows.page_finished(site, YNOV, now).unwrap();
         flows.record(&page, Some(ScriptResult::Stopped), now);
-        let page = flows.page_finished(site, true, now).unwrap();
+        let page = flows.page_finished(site, YNOV, now).unwrap();
         assert_eq!(page.plan, ALL_STEPS);
 
         // Script sans réponse : tout ce qui était autorisé est compté comme envoyé.
         flows.record(&page, None, now);
         assert_eq!(
-            flows.page_finished(site, true, now).unwrap().plan,
-            Plan {
-                submit_email: false,
-                submit_password: false
-            }
+            flows.page_finished(site, YNOV, now).unwrap().plan,
+            cas(false, false)
         );
+
+        // Côté Microsoft aussi, étapes et filet compris.
+        let teams = &site_id("teams");
+        let page = flows.page_finished(teams, MICROSOFT, now).unwrap();
+        assert_eq!(page.plan, ALL_MICROSOFT_STEPS);
+        flows.record(&page, None, now);
+        assert_eq!(
+            flows.page_finished(teams, MICROSOFT, now).unwrap().plan,
+            NOTHING
+        );
+        flows.page_finished(teams, None, now);
+        assert_eq!(
+            flows
+                .page_finished(teams, MICROSOFT, now + Duration::from_secs(5))
+                .unwrap()
+                .plan,
+            microsoft(false, true, false, true)
+        );
+    }
+
+    #[test]
+    fn microsoft_sign_in_goes_from_email_to_password_on_the_same_page_then_stays_signed_in() {
+        let site = &site_id("mail");
+        let mut flows = SsoFlows::default();
+        let now = Instant::now();
+
+        // Outlook renvoie vers la connexion Microsoft : adresse e-mail.
+        assert_eq!(flows.page_finished(site, None, now), None);
+        flows.page_started(site);
+        let page = flows.page_finished(site, MICROSOFT, now).unwrap();
+        assert_eq!(page.login, LoginPage::Microsoft);
+        assert_eq!(page.plan, ALL_MICROSOFT_STEPS);
+        flows.record(&page, Some(ScriptResult::EmailSubmitted), now);
+
+        // Le mot de passe s'affiche sans nouveau chargement : même page, plan restant.
+        let same_page = flows.replan(&page, now).unwrap();
+        assert!(flows.is_current(&same_page));
+        assert_eq!(same_page.plan, microsoft(true, false, true, true));
+        flows.record(&same_page, Some(ScriptResult::PasswordSubmitted), now);
+
+        // Envoi du mot de passe : nouvelle page, « Rester connecté ? ».
+        flows.page_started(site);
+        assert_eq!(flows.replan(&same_page, now), None);
+        let kmsi = flows.page_finished(site, MICROSOFT, now).unwrap();
+        assert_eq!(kmsi.plan, microsoft(true, false, false, true));
+        flows.record(&kmsi, Some(ScriptResult::StaySignedIn), now);
+
+        // Une page de connexion de plus dans la même connexion : plus rien à valider, sauf le
+        // choix du compte (jamais fait ici).
+        flows.page_started(site);
+        let extra = flows.page_finished(site, MICROSOFT, now).unwrap();
+        assert_eq!(extra.plan, microsoft(true, false, false, false));
+
+        // Connecté : retour sur Outlook, la connexion est terminée.
+        assert_eq!(flows.page_finished(site, None, now), None);
+    }
+
+    #[test]
+    fn a_refused_microsoft_password_is_never_sent_again() {
+        let site = &site_id("onedrive");
+        let mut flows = SsoFlows::default();
+        let now = Instant::now();
+
+        let page = flows.page_finished(site, MICROSOFT, now).unwrap();
+        flows.record(&page, Some(ScriptResult::EmailSubmitted), now);
+        let page = flows.replan(&page, now).unwrap();
+        flows.record(&page, Some(ScriptResult::PasswordSubmitted), now);
+
+        // Microsoft réaffiche la page du mot de passe avec une erreur.
+        flows.page_started(site);
+        let refused = flows.page_finished(site, MICROSOFT, now).unwrap();
+        assert!(!refused.plan.submit_password && !refused.plan.submit_email);
+        flows.record(&refused, Some(ScriptResult::Stopped), now);
+
+        // Même en revenant aussitôt par une autre page : pas avant le délai.
+        flows.page_finished(site, None, now);
+        let soon = now + Duration::from_secs(30);
+        let retry = flows.page_finished(site, MICROSOFT, soon).unwrap();
+        assert_eq!(retry.plan, microsoft(true, true, false, true));
+        flows.page_finished(site, None, soon);
+        let later = now + PASSWORD_COOLDOWN;
+        assert_eq!(
+            flows.page_finished(site, MICROSOFT, later).unwrap().plan,
+            ALL_MICROSOFT_STEPS
+        );
+    }
+
+    #[test]
+    fn the_account_picker_is_answered_once_then_after_the_cooldown() {
+        let site = &site_id("teams");
+        let mut flows = SsoFlows::default();
+        let now = Instant::now();
+
+        // Liste des comptes : le compte enregistré est choisi, puis le mot de passe demandé
+        // dans la même page (session expirée).
+        let picker = flows.page_finished(site, MICROSOFT, now).unwrap();
+        assert!(picker.plan.pick_account);
+        flows.record(&picker, Some(ScriptResult::AccountPicked), now);
+        let password = flows.replan(&picker, now).unwrap();
+        assert_eq!(password.plan, microsoft(false, true, true, true));
+
+        // La liste revient (boucle de redirections) : plus de choix automatique.
+        flows.page_finished(site, None, now);
+        let soon = now + Duration::from_secs(10);
+        assert!(
+            !flows
+                .page_finished(site, MICROSOFT, soon)
+                .unwrap()
+                .plan
+                .pick_account
+        );
+        flows.page_finished(site, None, soon);
+        assert!(
+            flows
+                .page_finished(site, MICROSOFT, now + PASSWORD_COOLDOWN)
+                .unwrap()
+                .plan
+                .pick_account
+        );
+    }
+
+    #[test]
+    fn a_federated_microsoft_sign_in_hands_over_to_the_cas() {
+        // Si le domaine passait à une connexion fédérée : Microsoft (adresse) → CAS YNOV
+        // (adresse puis mot de passe) → Microsoft (« Rester connecté ? »), une seule connexion.
+        let site = &site_id("mail");
+        let mut flows = SsoFlows::default();
+        let now = Instant::now();
+
+        let microsoft_email = flows.page_finished(site, MICROSOFT, now).unwrap();
+        flows.record(&microsoft_email, Some(ScriptResult::EmailSubmitted), now);
+
+        flows.page_started(site);
+        let cas_email = flows.page_finished(site, YNOV, now).unwrap();
+        // Chaque page de connexion a ses étapes : l'adresse du CAS reste à valider.
+        assert_eq!(cas_email.plan, ALL_STEPS);
+        flows.record(&cas_email, Some(ScriptResult::LoginSubmitted), now);
+
+        flows.page_started(site);
+        let back = flows.page_finished(site, MICROSOFT, now).unwrap();
+        // Le mot de passe vient d'être envoyé (au CAS) : pas de second envoi à Microsoft.
+        assert_eq!(back.plan, microsoft(true, false, false, true));
+        assert_eq!(back.flow, microsoft_email.flow);
     }
 
     #[test]
