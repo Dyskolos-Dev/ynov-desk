@@ -1,5 +1,5 @@
 /**
- * Sites intégrés (extranet, Hyperplanning, Messagerie, Teams, OneDrive, Support, sites ajoutés) :
+ * Sites intégrés (extranet, Hyperplanning, Messagerie, Teams, OneDrive, sites ajoutés) :
  * des webviews posées par le backend au-dessus du HTML de la fenêtre principale (voir
  * `PortalView.svelte` et `src-tauri/src/portal/`).
  *

@@ -254,7 +254,7 @@ pub struct IcalSubscription {
 }
 
 // ---------------------------------------------------------------------------
-// Sites intégrés (extranet, Hyperplanning, Messagerie, Teams, OneDrive, Support, sites ajoutés)
+// Sites intégrés (extranet, Hyperplanning, Messagerie, Teams, OneDrive, sites ajoutés)
 // ---------------------------------------------------------------------------
 
 /// Longueur maximale d'un identifiant de site (octets).
@@ -355,7 +355,7 @@ pub struct PresetSite {
 /// Sites préréglés (miroir de `PRESET_SITES` dans `src/lib/components/portal/sites.ts`).
 /// L'adresse de l'extranet et d'Hyperplanning vit dans leurs propres réglages, celle des autres
 /// dans `Settings::site_urls` (absente : [`PresetSite::default_url`]).
-pub const PRESET_SITES: [PresetSite; 6] = [
+pub const PRESET_SITES: [PresetSite; 5] = [
     PresetSite {
         id: HYPERPLANNING_SITE,
         name: "la page Hyperplanning",
@@ -385,12 +385,6 @@ pub const PRESET_SITES: [PresetSite; 6] = [
         name: "OneDrive",
         route: "/site/onedrive",
         default_url: Some("https://www.office.com/launch/onedrive"),
-    },
-    PresetSite {
-        id: "support",
-        name: "la page Support",
-        route: "/site/support",
-        default_url: None,
     },
 ];
 
@@ -473,8 +467,9 @@ pub struct PortalPageLoad {
     pub loading: bool,
 }
 
-/// Compte YNOV enregistré pour remplir la connexion `sso.ynov.com` des sites intégrés (voir
-/// `crate::portal::sso`). Ne contient jamais le mot de passe.
+/// Compte YNOV enregistré pour remplir la connexion `sso.ynov.com` des sites intégrés et la
+/// connexion Microsoft de Messagerie, Teams et OneDrive (voir `crate::portal::sso`). Ne contient
+/// jamais le mot de passe.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct YnovSsoStatus {
@@ -540,7 +535,7 @@ pub enum Density {
 /// dans `src/lib/components/layout/nav.ts`), dont les sites préréglés ([`PRESET_SITES`]). Les
 /// sites ajoutés ([`CustomSite`], rubrique [`custom_site_route`]) viennent après. Paramètres
 /// n'en fait pas partie : il reste toujours visible, en bas de la barre.
-pub const MAIN_NAV_ROUTES: [&str; 10] = [
+pub const MAIN_NAV_ROUTES: [&str; 9] = [
     "/",
     "/courses",
     "/assignments",
@@ -550,7 +545,6 @@ pub const MAIN_NAV_ROUTES: [&str; 10] = [
     "/site/mail",
     "/site/teams",
     "/site/onedrive",
-    "/site/support",
 ];
 /// Rubrique Paramètres (ne peut pas être masquée).
 pub const SETTINGS_ROUTE: &str = "/settings";
@@ -605,9 +599,8 @@ pub struct Settings {
     /// Adresse de la page Hyperplanning des notes (`http(s)://…`, paramètres compris) ;
     /// `null` tant que l'utilisateur ne l'a pas renseignée.
     pub hyperplanning_url: Option<String>,
-    /// Adresses choisies pour les sites préréglés Messagerie, Teams, OneDrive et Support, par
-    /// identifiant (voir [`uses_site_urls`]) ; absente = adresse par défaut du site (Support n'en
-    /// a pas : sa page demande de la coller).
+    /// Adresses choisies pour les sites préréglés Messagerie, Teams et OneDrive, par identifiant
+    /// (voir [`uses_site_urls`]) ; absente = adresse par défaut du site.
     #[serde(deserialize_with = "unknown_as_default")]
     pub site_urls: BTreeMap<String, String>,
     /// Sites ajoutés par l'utilisateur, au plus [`MAX_CUSTOM_SITES`]. Une entrée illisible est
@@ -953,14 +946,7 @@ mod tests {
         let ids: Vec<&str> = PRESET_SITES.iter().map(|preset| preset.id).collect();
         assert_eq!(
             ids,
-            [
-                "hyperplanning",
-                "extranet",
-                "mail",
-                "teams",
-                "onedrive",
-                "support"
-            ]
+            ["hyperplanning", "extranet", "mail", "teams", "onedrive"]
         );
         // Dans l'ordre de la barre latérale, après les pages de l'application.
         let routes: Vec<&str> = PRESET_SITES.iter().map(|preset| preset.route).collect();
@@ -973,11 +959,9 @@ mod tests {
                 assert!(url.starts_with("https://"), "{url}");
             }
         }
-        assert_eq!(
-            preset_site("support").and_then(|preset| preset.default_url),
-            None
-        );
-        assert!(uses_site_urls("mail") && uses_site_urls("support"));
+        // Support a été retiré en 1.1.0.
+        assert_eq!(preset_site("support"), None);
+        assert!(uses_site_urls("mail") && !uses_site_urls("support"));
         assert!(!uses_site_urls(EXTRANET_SITE) && !uses_site_urls(HYPERPLANNING_SITE));
         assert!(!uses_site_urls("custom-k3x9q2"));
         assert!(SITE_ICONS.contains(&DEFAULT_SITE_ICON));

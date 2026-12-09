@@ -33,6 +33,9 @@ pub const MAX_SITE_URL_CHARS: usize = 2048;
 /// Clé `kv` : nom de l'application (`productName`) pour lequel le démarrage automatique a été
 /// vérifié au lancement (voir [`restore_autostart`]).
 pub const AUTOSTART_NAME_KEY: &str = "autostart-app-name";
+/// Sites préréglés retirés de l'application (Support, après la 1.0.0) : leur rubrique et leur
+/// adresse sont oubliées au chargement des réglages ([`forget_retired_sites`]).
+const RETIRED_SITES: &[&str] = &["support"];
 
 /// Réglages courants, partagés dans l'état Tauri.
 pub struct SettingsState {
@@ -41,15 +44,19 @@ pub struct SettingsState {
 
 impl SettingsState {
     /// Charge les réglages enregistrés, ou les valeurs par défaut. Les réglages enregistrés par
-    /// une version précédente sont normalisés (rubriques ajoutées depuis, comme les nouveaux
-    /// sites préréglés, mises à la fin de la barre latérale) ; s'ils ne passent pas la
-    /// validation, ils sont gardés tels quels.
+    /// une version précédente perdent les sites retirés depuis ([`forget_retired_sites`]) puis
+    /// sont normalisés (rubriques ajoutées depuis, comme les nouveaux sites préréglés, mises à la
+    /// fin de la barre latérale) ; s'ils ne passent pas la validation, ils sont gardés tels quels
+    /// (sans les sites retirés).
     pub fn load(db: &Db) -> AppResult<Self> {
         let settings = match db.kv_get::<Settings>(SETTINGS_KEY)? {
-            Some(saved) => normalize(saved.clone()).unwrap_or_else(|err| {
-                log::warn!("réglages enregistrés gardés sans normalisation : {err}");
-                saved
-            }),
+            Some(mut saved) => {
+                forget_retired_sites(&mut saved);
+                normalize(saved.clone()).unwrap_or_else(|err| {
+                    log::warn!("réglages enregistrés gardés sans normalisation : {err}");
+                    saved
+                })
+            }
             None => Settings::default(),
         };
         Ok(Self {
@@ -70,6 +77,46 @@ impl SettingsState {
             .inner
             .write()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = settings;
+    }
+}
+
+/// Oublie les sites préréglés retirés ([`RETIRED_SITES`]) dans des réglages enregistrés par une
+/// version précédente : leur rubrique quitte l'ordre de la barre latérale et les rubriques
+/// masquées, une page de démarrage sur l'une d'elles redevient l'accueil et leur adresse est
+/// effacée. Si la rubrique retirée était la seule visible, toutes les rubriques redeviennent
+/// visibles (comme le fait l'interface) : sinon les réglages ne passeraient plus la validation.
+fn forget_retired_sites(settings: &mut Settings) {
+    let retired: Vec<String> = RETIRED_SITES
+        .iter()
+        .map(|id| custom_site_route(id))
+        .collect();
+    let is_retired = |route: &str| retired.iter().any(|retired| retired == route.trim());
+    settings.sidebar_order.retain(|route| !is_retired(route));
+    settings.hidden_nav_items.retain(|route| !is_retired(route));
+    if is_retired(&settings.start_page) {
+        settings.start_page = HOME_ROUTE.to_owned();
+    }
+    settings
+        .site_urls
+        .retain(|id, _| !RETIRED_SITES.contains(&id.trim()));
+
+    let all_hidden = MAIN_NAV_ROUTES
+        .iter()
+        .map(|&route| route.to_owned())
+        .chain(
+            settings
+                .custom_sites
+                .iter()
+                .map(|site| custom_site_route(site.id.trim())),
+        )
+        .all(|route| {
+            settings
+                .hidden_nav_items
+                .iter()
+                .any(|hidden| hidden.trim() == route)
+        });
+    if all_hidden {
+        settings.hidden_nav_items.clear();
     }
 }
 
@@ -588,7 +635,6 @@ mod tests {
                 "/site/mail",
                 "/site/teams",
                 "/site/onedrive",
-                "/site/support"
             ])
         );
 
@@ -818,7 +864,6 @@ mod tests {
                 "/grades",
                 "/site/mail",
                 "/site/onedrive",
-                "/site/support",
                 "/site/custom-b",
             ])
         );
@@ -873,14 +918,14 @@ mod tests {
         };
         let urls = normalize_urls(&[
             ("mail", " https://outlook.office.com/mail/inbox "),
-            ("support", "https://support.ynov.com/portail"),
+            ("onedrive", "https://ynov-my.sharepoint.com/"),
             // Adresse par défaut (Réinitialiser) ou vide : retirée.
             ("teams", "https://teams.microsoft.com/v2/"),
-            ("onedrive", "  "),
-            // Sites sans adresse dans `siteUrls` ou inconnus : ignorés.
+            // Sites sans adresse dans `siteUrls`, inconnus ou retirés : ignorés.
             ("extranet", "https://autre.example.com"),
             ("hyperplanning", "https://hp.example.com"),
             ("inconnu", "https://x.example.com"),
+            ("support", "https://support.ynov.com/portail"),
             ("custom-a", "https://x.example.com"),
         ])
         .unwrap();
@@ -892,11 +937,12 @@ mod tests {
                     "https://outlook.office.com/mail/inbox".to_owned()
                 ),
                 (
-                    "support".to_owned(),
-                    "https://support.ynov.com/portail".to_owned()
+                    "onedrive".to_owned(),
+                    "https://ynov-my.sharepoint.com/".to_owned()
                 ),
             ]
         );
+        assert!(normalize_urls(&[("teams", "  ")]).unwrap().is_empty());
         for url in [
             "http://outlook.office.com/mail/",
             "outlook.office.com",
@@ -956,13 +1002,7 @@ mod tests {
             "syncIntervalMinutes": 30,
             "downloadDir": null
         }"#;
-        let db = Db::open_in_memory().unwrap();
-        db.kv_set(
-            SETTINGS_KEY,
-            &serde_json::from_str::<serde_json::Value>(saved).unwrap(),
-        )
-        .unwrap();
-        let settings = SettingsState::load(&db).unwrap().get();
+        let settings = load_saved(saved);
         assert_eq!(settings.extranet_base_url, "https://extranet.example.com");
         assert_eq!(
             settings.hyperplanning_url.as_deref(),
@@ -980,7 +1020,6 @@ mod tests {
                 "/site/mail",
                 "/site/teams",
                 "/site/onedrive",
-                "/site/support",
             ])
         );
         assert_eq!(settings.hidden_nav_items, routes(&["/calendar"]));
@@ -990,6 +1029,96 @@ mod tests {
         assert_eq!(settings.global_shortcut.as_deref(), Some("Ctrl+Alt+Y"));
         assert!(settings.site_urls.is_empty());
         assert!(settings.custom_sites.is_empty());
+    }
+
+    /// Réglages enregistrés (JSON écrit par une version précédente), chargés comme au lancement.
+    fn load_saved(saved: &str) -> Settings {
+        let db = Db::open_in_memory().unwrap();
+        db.kv_set(
+            SETTINGS_KEY,
+            &serde_json::from_str::<serde_json::Value>(saved).unwrap(),
+        )
+        .unwrap();
+        SettingsState::load(&db).unwrap().get()
+    }
+
+    #[test]
+    fn settings_saved_by_1_0_0_forget_the_support_site() {
+        // Support rangé, masqué, page de démarrage et avec une adresse.
+        let settings = load_saved(
+            r#"{
+                "sidebarOrder": ["/site/support", "/", "/site/mail", "/courses", "/assignments",
+                    "/calendar", "/grades", "/extranet", "/site/teams", "/site/onedrive",
+                    "/site/custom-wiki"],
+                "hiddenNavItems": ["/site/support", "/calendar"],
+                "startPage": "/site/support",
+                "siteUrls": {
+                    "support": "https://support.ynov.com/portail",
+                    "mail": "https://outlook.office.com/mail/inbox"
+                },
+                "customSites": [
+                    { "id": "custom-wiki", "name": "Wiki", "url": "https://wiki.example.com/", "icon": "book-open" }
+                ]
+            }"#,
+        );
+        assert_eq!(
+            settings.sidebar_order,
+            routes(&[
+                "/",
+                "/site/mail",
+                "/courses",
+                "/assignments",
+                "/calendar",
+                "/grades",
+                "/extranet",
+                "/site/teams",
+                "/site/onedrive",
+                "/site/custom-wiki",
+            ])
+        );
+        assert_eq!(settings.hidden_nav_items, routes(&["/calendar"]));
+        assert_eq!(settings.start_page, HOME_ROUTE);
+        assert_eq!(
+            settings.site_urls.into_iter().collect::<Vec<_>>(),
+            [(
+                "mail".to_owned(),
+                "https://outlook.office.com/mail/inbox".to_owned()
+            )]
+        );
+        assert_eq!(ids(&settings.custom_sites), ["custom-wiki"]);
+
+        // Support était la seule rubrique visible : toutes redeviennent visibles.
+        let mut hidden: Vec<&str> = MAIN_NAV_ROUTES.to_vec();
+        hidden.push("/site/custom-wiki");
+        let only_support = load_saved(&format!(
+            r#"{{
+                "hiddenNavItems": {},
+                "startPage": " /site/support ",
+                "customSites": [
+                    {{ "id": "custom-wiki", "name": "Wiki", "url": "https://wiki.example.com/", "icon": "globe" }}
+                ]
+            }}"#,
+            serde_json::to_string(&hidden).unwrap()
+        ));
+        assert!(only_support.hidden_nav_items.is_empty());
+        assert_eq!(only_support.start_page, HOME_ROUTE);
+        assert_eq!(only_support.sidebar_order.len(), MAIN_NAV_ROUTES.len() + 1);
+
+        // Réglages invalides par ailleurs (gardés sans normalisation) : Support disparaît aussi.
+        let invalid = load_saved(
+            r#"{
+                "syncIntervalMinutes": 1,
+                "sidebarOrder": ["/", "/site/support"],
+                "hiddenNavItems": ["/site/support"],
+                "startPage": "/site/support",
+                "siteUrls": { "support": "https://support.ynov.com/" }
+            }"#,
+        );
+        assert_eq!(invalid.sync_interval_minutes, 1);
+        assert_eq!(invalid.sidebar_order, routes(&["/"]));
+        assert!(invalid.hidden_nav_items.is_empty());
+        assert_eq!(invalid.start_page, HOME_ROUTE);
+        assert!(invalid.site_urls.is_empty());
     }
 
     #[test]

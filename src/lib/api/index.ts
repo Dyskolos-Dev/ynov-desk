@@ -158,7 +158,7 @@ export function listGrades(courseId: number | null = null): Promise<Grade[]> {
 }
 
 // ---------------------------------------------------------------------------
-// Sites intégrés : extranet, Hyperplanning, Messagerie, Teams, OneDrive, Support, sites ajoutés
+// Sites intégrés : extranet, Hyperplanning, Messagerie, Teams, OneDrive, sites ajoutés
 // (src-tauri/src/portal)
 // ---------------------------------------------------------------------------
 
