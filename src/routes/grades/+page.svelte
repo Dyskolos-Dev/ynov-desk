@@ -107,7 +107,7 @@
 			{#snippet actions()}
 				<a
 					href={resolve('/settings')}
-					class="inline-flex h-8 items-center gap-1.5 rounded-control px-3 text-[13px] font-medium whitespace-nowrap transition-colors hover:bg-surface-hover"
+					class="inline-flex h-8 items-center gap-1.5 rounded-control px-3 text-caption font-medium whitespace-nowrap transition-colors hover:bg-surface-hover"
 					title="Modifier l'adresse de la page Hyperplanning"
 					aria-label="Modifier l'adresse de la page Hyperplanning"
 				>

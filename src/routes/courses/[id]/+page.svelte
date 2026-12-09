@@ -90,9 +90,13 @@
 
 <a
 	href={resolve('/courses')}
-	class="mb-3 inline-flex items-center gap-1.5 rounded-md text-[13px] font-medium text-muted hover:text-foreground"
+	class="group mb-3 inline-flex items-center gap-1.5 rounded-md text-caption font-medium text-muted transition-colors hover:text-foreground"
 >
-	<ArrowLeft size={14} aria-hidden="true" />
+	<ArrowLeft
+		size={14}
+		class="transition-transform group-hover:-translate-x-0.5"
+		aria-hidden="true"
+	/>
 	Tous les cours
 </a>
 
@@ -101,7 +105,7 @@
 		{#if session.moodleConnected}
 			<Button
 				variant="ghost"
-				size="sm"
+				size="icon"
 				loading={contents.loading && contents.data !== null}
 				onclick={() => void contents.load()}
 				aria-label="Actualiser le contenu du cours"
@@ -136,12 +140,15 @@
 	<div class="space-y-4" aria-busy="true">
 		{#each { length: 3 }, index (index)}
 			<Card>
-				<Skeleton class="mb-4 h-5 w-48" />
+				<Skeleton class="mb-5 h-5 w-48" />
 				<div class="space-y-3">
 					{#each { length: 3 }, row (row)}
 						<div class="flex items-center gap-3">
 							<Skeleton class="size-8 rounded-lg" />
-							<Skeleton class="h-4 flex-1" />
+							<div class="flex-1 space-y-1.5">
+								<Skeleton class="h-3.5 w-2/3" />
+								<Skeleton class="h-3 w-1/3" />
+							</div>
 						</div>
 					{/each}
 				</div>
@@ -161,7 +168,7 @@
 			role="status"
 			aria-live="polite"
 		>
-			<div class="mb-2 flex items-center justify-between gap-4 text-sm">
+			<div class="mb-2.5 flex items-center justify-between gap-4 text-sm">
 				<p class="min-w-0 truncate">
 					{#if syncing}
 						<span class="font-medium">Synchronisation des fichiers…</span>
@@ -174,7 +181,7 @@
 					{/if}
 				</p>
 				{#if courseSync.status.itemsTotal > 0}
-					<span class="shrink-0 text-[13px] text-muted tabular-nums">
+					<span class="shrink-0 text-caption font-medium text-muted tabular-nums">
 						{courseSync.status.itemsDone} / {courseSync.status.itemsTotal}
 					</span>
 				{/if}
@@ -187,7 +194,7 @@
 
 	{#if contents.data}
 		{#if fileStats.total > 0}
-			<p class="mb-4 flex items-center gap-2 text-[13px] text-muted">
+			<p class="mb-4 flex items-center gap-2 text-caption text-muted tabular-nums">
 				{plural(fileStats.total, 'fichier')}
 				<Badge variant={fileStats.local === fileStats.total ? 'success' : 'neutral'}>
 					{fileStats.local === fileStats.total
@@ -214,27 +221,33 @@
 						open
 					>
 						<summary
-							class="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 select-none hover:bg-surface-hover [&::-webkit-details-marker]:hidden"
+							class="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 transition-colors select-none hover:bg-surface-muted/70 [&::-webkit-details-marker]:hidden"
 						>
-							<ChevronRight
-								size={16}
-								class="shrink-0 text-muted transition-transform group-open:rotate-90"
+							<span
+								class="flex size-6 shrink-0 items-center justify-center rounded-md bg-surface-muted text-muted"
 								aria-hidden="true"
-							/>
-							<h2 class="flex-1 text-[15px] font-semibold">
+							>
+								<ChevronRight
+									size={15}
+									class="transition-transform duration-200 group-open:rotate-90"
+								/>
+							</span>
+							<h2 class="min-w-0 flex-1 text-heading font-semibold">
 								{section.name ||
 									(section.number === 0
 										? 'Généralités'
 										: `Section ${section.number}`)}
 							</h2>
 							{#if !section.visible}<Badge>Masquée</Badge>{/if}
-							<span class="text-[12px] text-muted">
+							<span
+								class="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-muted tabular-nums"
+							>
 								{plural(section.modules.length, 'activité')}
 							</span>
 						</summary>
 						{#if summary}
 							<p
-								class="border-t border-border px-5 py-3 text-[13px] whitespace-pre-line text-muted"
+								class="border-t border-border bg-surface-muted/40 px-5 py-3 text-caption whitespace-pre-line text-muted"
 								data-selectable
 							>
 								{summary}

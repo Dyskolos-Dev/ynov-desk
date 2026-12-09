@@ -25,7 +25,7 @@
 		<div class="indeterminate h-full w-1/3 rounded-full bg-primary"></div>
 	{:else}
 		<div
-			class="h-full rounded-full bg-primary transition-[width] duration-300"
+			class="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
 			style:width="{clamped}%"
 		></div>
 	{/if}

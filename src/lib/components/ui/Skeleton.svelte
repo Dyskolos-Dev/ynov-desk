@@ -15,13 +15,10 @@
 	<div class="space-y-2" aria-hidden="true">
 		{#each { length: lines }, index (index)}
 			<div
-				class={[
-					'h-3.5 animate-pulse rounded-md bg-surface-muted',
-					index === lines - 1 ? 'w-2/3' : 'w-full'
-				]}
+				class={['h-3.5 skeleton rounded-md', index === lines - 1 ? 'w-2/3' : 'w-full']}
 			></div>
 		{/each}
 	</div>
 {:else}
-	<div class={['animate-pulse rounded-md bg-surface-muted', className]} aria-hidden="true"></div>
+	<div class={['skeleton rounded-md', className]} aria-hidden="true"></div>
 {/if}

@@ -15,6 +15,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 - Rubrique **Support** : elle disparaît de la barre latérale, de **Paramètres → Sites**, de **Paramètres → Barre latérale** et de la recherche rapide (Ctrl+K). Sa place, son masquage et son adresse enregistrés sont oubliés ; si elle était la page de démarrage, l'application s'ouvre sur l'accueil.
 
+### Modifié
+
+- Interface plus soignée : gris plus calmes en couches discrètes, ombres douces, échelle typographique et chiffres alignés, champs et anneau de focus à la couleur d'accent, cartes de cours qui se soulèvent au survol, états vides et erreurs avec une pastille colorée, chargement avec reflet (immobile si les animations sont réduites) ; Cours, Devoirs, Notes et Calendrier mieux hiérarchisés (types d'activités colorés, urgence des devoirs, notes colorées). Contraste WCAG AA vérifié en clair et en sombre avec chaque accent ; le bouton « Supprimer » est lisible en sombre et les événements du calendrier gardent leur couleur (un indigo ne vire plus au rose).
+
 ## [1.0.0] - 2026-12-08
 
 ### Modifié

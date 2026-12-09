@@ -18,8 +18,10 @@
 	class="overflow-hidden rounded-card border border-border bg-surface shadow-card"
 	aria-label={group.name}
 >
-	<header class="flex items-center justify-between gap-4 border-b border-border px-5 py-3">
-		<h3 class="min-w-0 truncate text-sm font-semibold">{group.name}</h3>
+	<header
+		class="flex items-center justify-between gap-4 border-b border-border bg-surface-muted/50 px-5 py-3"
+	>
+		<h3 class="min-w-0 truncate text-sm font-semibold" title={group.name}>{group.name}</h3>
 		{#if group.average !== null}
 			<Badge variant={tone === 'neutral' ? 'neutral' : tone}>
 				Moyenne {formatNumber(group.average)} / 20
@@ -40,29 +42,32 @@
 				{@const on20 = gradeOn20(grade)}
 				{@const date = parseDate(grade.gradedAt)}
 				{@const itemTone = gradeTone(on20)}
-				<tr>
+				<tr class="transition-colors hover:bg-surface-muted/40">
 					<td class="px-5 py-2.5">
 						<p>{grade.itemName}</p>
 						{#if grade.feedback}
-							<p class="mt-0.5 line-clamp-2 text-[13px] text-muted" data-selectable>
+							<p class="mt-0.5 line-clamp-2 text-caption text-muted" data-selectable>
 								{grade.feedback}
 							</p>
 						{/if}
 					</td>
 					{#if showCoefficient}
-						<td class="w-20 px-3 py-2.5 text-[13px] text-muted tabular-nums">
+						<td class="w-20 px-3 py-2.5 text-caption text-muted tabular-nums">
 							{grade.coefficient !== null
 								? `coef. ${formatNumber(grade.coefficient)}`
 								: ''}
 						</td>
 					{/if}
-					<td class="w-24 px-3 py-2.5 text-[13px] text-muted">
+					<td
+						class="w-24 px-3 py-2.5 text-caption whitespace-nowrap text-muted tabular-nums"
+					>
 						{date ? formatShortDate(date) : ''}
 					</td>
 					<td
 						class={[
-							'w-28 px-5 py-2.5 text-right font-semibold tabular-nums',
+							'w-28 px-5 py-2.5 text-right text-heading font-semibold whitespace-nowrap tabular-nums',
 							itemTone === 'danger' && 'text-danger',
+							itemTone === 'warning' && 'text-warning-soft-foreground',
 							itemTone === 'success' && 'text-success-soft-foreground'
 						]}
 					>

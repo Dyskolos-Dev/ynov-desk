@@ -53,7 +53,10 @@
 </script>
 
 <div
-	class={['inline-flex rounded-control border border-border bg-surface-muted p-1', className]}
+	class={[
+		'inline-flex gap-0.5 rounded-control border border-border bg-surface-muted p-0.5',
+		className
+	]}
 	role={mode === 'tabs' ? 'tablist' : 'radiogroup'}
 	aria-label={label}
 >
@@ -70,10 +73,10 @@
 			onclick={() => onchange(option.value)}
 			onkeydown={(event) => onkeydown(event, index)}
 			class={[
-				'flex items-center gap-2 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors',
+				'flex items-center gap-2 rounded-md px-3 py-1.5 text-caption font-medium transition-[background-color,color,box-shadow] duration-150',
 				selected
-					? 'bg-surface text-foreground shadow-card'
-					: 'text-muted hover:text-foreground'
+					? 'bg-surface text-foreground shadow-xs ring-1 ring-border dark:bg-surface-hover'
+					: 'text-muted hover:bg-surface-hover/60 hover:text-foreground'
 			]}
 		>
 			{#if option.icon}
@@ -83,8 +86,10 @@
 			{#if option.count !== undefined && option.count !== null}
 				<span
 					class={[
-						'rounded-full px-1.5 text-[11px] tabular-nums',
-						selected ? 'bg-primary-soft text-primary-soft-foreground' : 'bg-border/60'
+						'min-w-5 rounded-full px-1.5 text-center text-label font-semibold tabular-nums',
+						selected
+							? 'bg-primary-soft text-primary-soft-foreground'
+							: 'bg-border/70 text-muted'
 					]}
 				>
 					{option.count}

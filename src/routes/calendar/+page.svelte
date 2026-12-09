@@ -3,6 +3,8 @@
 	import CalendarRange from '@lucide/svelte/icons/calendar-range';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import CircleAlert from '@lucide/svelte/icons/circle-alert';
+	import Info from '@lucide/svelte/icons/info';
 	import List from '@lucide/svelte/icons/list';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Rss from '@lucide/svelte/icons/rss';
@@ -248,7 +250,7 @@
 </PageHeader>
 
 <div class="mb-4 flex flex-wrap items-center gap-3">
-	<div class="flex items-center gap-1">
+	<div class="flex items-center gap-2">
 		<Button
 			variant="secondary"
 			size="sm"
@@ -258,26 +260,32 @@
 		>
 			Aujourd'hui
 		</Button>
-		<button
-			type="button"
-			class="rounded-md p-1.5 text-muted hover:bg-surface-hover hover:text-foreground"
-			aria-label="Période précédente"
-			aria-keyshortcuts="ArrowLeft"
-			onclick={() => go(-1)}
+		<div
+			class="inline-flex h-8 items-center divide-x divide-border overflow-hidden rounded-control border border-border bg-surface shadow-xs"
 		>
-			<ChevronLeft size={18} aria-hidden="true" />
-		</button>
-		<button
-			type="button"
-			class="rounded-md p-1.5 text-muted hover:bg-surface-hover hover:text-foreground"
-			aria-label="Période suivante"
-			aria-keyshortcuts="ArrowRight"
-			onclick={() => go(1)}
-		>
-			<ChevronRight size={18} aria-hidden="true" />
-		</button>
+			<button
+				type="button"
+				class="flex h-full w-8 items-center justify-center text-muted transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:-outline-offset-2"
+				aria-label="Période précédente"
+				aria-keyshortcuts="ArrowLeft"
+				onclick={() => go(-1)}
+			>
+				<ChevronLeft size={16} aria-hidden="true" />
+			</button>
+			<button
+				type="button"
+				class="flex h-full w-8 items-center justify-center text-muted transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:-outline-offset-2"
+				aria-label="Période suivante"
+				aria-keyshortcuts="ArrowRight"
+				onclick={() => go(1)}
+			>
+				<ChevronRight size={16} aria-hidden="true" />
+			</button>
+		</div>
 	</div>
-	<h2 class="text-base font-semibold" aria-live="polite">{periodTitle}</h2>
+	<h2 class="text-heading font-semibold tabular-nums first-letter:uppercase" aria-live="polite">
+		{periodTitle}
+	</h2>
 	{#if loading && events !== null}
 		<Spinner size="sm" class="text-muted" label="Chargement des événements" />
 	{/if}
@@ -292,10 +300,10 @@
 			aria-pressed={visible}
 			onclick={() => toggle(entry.key)}
 			class={[
-				'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors',
+				'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
 				visible
-					? 'border-border bg-surface text-foreground'
-					: 'border-dashed border-border text-muted line-through'
+					? 'border-border bg-surface text-foreground shadow-xs hover:bg-surface-hover'
+					: 'border-dashed border-border-strong/60 text-muted line-through hover:text-foreground'
 			]}
 		>
 			<span
@@ -311,8 +319,9 @@
 
 {#if session.ready && !session.moodleConnected}
 	<p
-		class="mb-4 rounded-control border border-border bg-info-soft px-4 py-2.5 text-[13px] text-info-soft-foreground"
+		class="mb-4 flex items-center gap-2.5 rounded-control border border-info/20 bg-info-soft px-4 py-2.5 text-caption text-info-soft-foreground"
 	>
+		<Info size={16} class="shrink-0" aria-hidden="true" />
 		Connectez-vous à Moodle pour ajouter vos échéances. Vos abonnements iCal s'affichent déjà.
 	</p>
 {/if}
@@ -320,9 +329,19 @@
 {#if eventsError}
 	{@const error = describeError(eventsError)}
 	<div
-		class="mb-4 flex items-center gap-4 rounded-control border border-border bg-surface-muted px-4 py-2.5 text-[13px]"
+		class="mb-4 flex items-center gap-3 rounded-control border border-border bg-surface-muted px-4 py-2.5 text-caption"
 		role={eventsError.kind === 'notImplemented' ? 'status' : 'alert'}
 	>
+		<CircleAlert
+			size={16}
+			class={[
+				'shrink-0',
+				eventsError.kind === 'notImplemented'
+					? 'text-muted'
+					: 'text-warning-soft-foreground'
+			]}
+			aria-hidden="true"
+		/>
 		<p class="min-w-0 flex-1">
 			<span class="font-medium">{error.title}.</span>
 			<span class="text-muted">{error.message}</span>
@@ -337,7 +356,11 @@
 
 {#if events === null && loading}
 	<div class="rounded-card border border-border bg-surface p-4 shadow-card" aria-busy="true">
-		<Skeleton class="mb-4 h-8 w-full" />
+		<div class="mb-4 grid grid-cols-7 gap-3">
+			{#each { length: 7 }, index (index)}
+				<Skeleton class="h-10 w-full" />
+			{/each}
+		</div>
 		<Skeleton class="h-96 w-full" />
 	</div>
 {:else if view === 'week'}
