@@ -14,6 +14,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_autostart::ManagerExt;
 use url::Url;
 
+use crate::auth::store::SESSION_KV_KEY;
 use crate::db::Db;
 use crate::error::{AppError, AppResult};
 use crate::models::{
@@ -21,7 +22,7 @@ use crate::models::{
     DEFAULT_SITE_ICON, HOME_ROUTE, MAIN_NAV_ROUTES, MAX_CUSTOM_SITES, MAX_SITE_NAME_CHARS,
     SETTINGS_ROUTE, SITE_ICONS,
 };
-use crate::{portal, shortcut};
+use crate::{portal, secrets, shortcut};
 
 /// Clé des réglages dans la table `kv`.
 pub const SETTINGS_KEY: &str = "settings";
@@ -124,8 +125,18 @@ impl SettingsState {
     /// sont normalisés (rubriques ajoutées depuis, comme les nouveaux sites préréglés, mises à la
     /// fin de la barre latérale) ; s'ils ne passent pas la validation, ils sont gardés tels quels
     /// (sans les sites retirés).
+    ///
+    /// L'assistant de configuration est marqué terminé (et les réglages enregistrés) pour qui
+    /// utilisait déjà l'application : session Moodle ou compte YNOV enregistré
+    /// ([`skip_onboarding_for_existing_user`]).
     pub fn load(db: &Db) -> AppResult<Self> {
-        let settings = match db.kv_get::<Settings>(SETTINGS_KEY)? {
+        Self::load_with(db, ynov_account_stored)
+    }
+
+    /// [`load`](Self::load), avec la lecture du compte YNOV enregistré (Gestionnaire
+    /// d'identification) fournie par l'appelant : les tests ne touchent pas au vrai coffre.
+    fn load_with(db: &Db, ynov_account_stored: impl FnOnce() -> bool) -> AppResult<Self> {
+        let mut settings = match db.kv_get::<Settings>(SETTINGS_KEY)? {
             Some(mut saved) => {
                 forget_retired_sites(&mut saved);
                 normalize(saved.clone()).unwrap_or_else(|err| {
@@ -135,6 +146,15 @@ impl SettingsState {
             }
             None => Settings::default(),
         };
+        if skip_onboarding_for_existing_user(&mut settings, || {
+            moodle_session_stored(db) || ynov_account_stored()
+        }) {
+            if let Err(err) = db.kv_set(SETTINGS_KEY, &settings) {
+                log::warn!(
+                    "assistant de configuration marqué terminé, mais non enregistré : {err}"
+                );
+            }
+        }
         Ok(Self {
             inner: RwLock::new(settings),
         })
@@ -154,6 +174,41 @@ impl SettingsState {
             .write()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = settings;
     }
+}
+
+/// Marque l'assistant de configuration du premier lancement comme terminé quand l'application
+/// était déjà utilisée (`already_set_up` : une session Moodle ou un compte YNOV est enregistré),
+/// pour ne pas le montrer après une mise à jour. Renvoie `true` si `settings` a changé ;
+/// `already_set_up` n'est appelé que si l'assistant n'est pas déjà terminé.
+fn skip_onboarding_for_existing_user(
+    settings: &mut Settings,
+    already_set_up: impl FnOnce() -> bool,
+) -> bool {
+    if settings.onboarding_completed || !already_set_up() {
+        return false;
+    }
+    settings.onboarding_completed = true;
+    true
+}
+
+/// Une session Moodle est enregistrée (table `kv`, sans lire le jeton).
+fn moodle_session_stored(db: &Db) -> bool {
+    db.kv_get::<serde_json::Value>(SESSION_KV_KEY)
+        .unwrap_or_else(|err| {
+            log::warn!("lecture de la session Moodle impossible : {err}");
+            None
+        })
+        .is_some()
+}
+
+/// Un compte YNOV est enregistré dans le Gestionnaire d'identification (sans le déchiffrer).
+fn ynov_account_stored() -> bool {
+    secrets::get(portal::sso::SECRET_KEY)
+        .unwrap_or_else(|err| {
+            log::warn!("lecture du compte YNOV impossible : {err}");
+            None
+        })
+        .is_some()
 }
 
 /// Oublie les sites préréglés retirés ([`RETIRED_SITES`]) dans des réglages enregistrés par une
@@ -1116,7 +1171,7 @@ mod tests {
             &serde_json::from_str::<serde_json::Value>(saved).unwrap(),
         )
         .unwrap();
-        SettingsState::load(&db).unwrap().get()
+        SettingsState::load_with(&db, no_account).unwrap().get()
     }
 
     #[test]
@@ -1207,7 +1262,10 @@ mod tests {
             ..Settings::default()
         };
         db.kv_set(SETTINGS_KEY, &saved).unwrap();
-        assert_eq!(SettingsState::load(&db).unwrap().get(), saved);
+        assert_eq!(
+            SettingsState::load_with(&db, no_account).unwrap().get(),
+            saved
+        );
     }
 
     #[test]
@@ -1409,17 +1467,127 @@ mod tests {
     #[test]
     fn state_loads_saved_settings() {
         let db = Db::open_in_memory().unwrap();
-        assert_eq!(SettingsState::load(&db).unwrap().get(), Settings::default());
+        assert_eq!(
+            SettingsState::load_with(&db, no_account).unwrap().get(),
+            Settings::default()
+        );
 
         let saved = Settings {
             theme: Theme::Dark,
             ..Settings::default()
         };
         db.kv_set(SETTINGS_KEY, &saved).unwrap();
-        let state = SettingsState::load(&db).unwrap();
+        let state = SettingsState::load_with(&db, no_account).unwrap();
         assert_eq!(state.get(), saved);
 
         state.replace(Settings::default());
         assert_eq!(state.get().theme, Theme::System);
+    }
+
+    /// Aucun compte YNOV dans le Gestionnaire d'identification.
+    fn no_account() -> bool {
+        false
+    }
+
+    fn saved_settings(db: &Db) -> Option<serde_json::Value> {
+        db.kv_get::<serde_json::Value>(SETTINGS_KEY).unwrap()
+    }
+
+    #[test]
+    fn onboarding_is_not_completed_by_default_and_reads_its_camel_case_field() {
+        assert!(!Settings::default().onboarding_completed);
+        let json = serde_json::to_value(Settings {
+            onboarding_completed: true,
+            ..Settings::default()
+        })
+        .unwrap();
+        assert_eq!(json["onboardingCompleted"], serde_json::Value::Bool(true));
+        let read: Settings =
+            serde_json::from_value(serde_json::json!({ "onboardingCompleted": true })).unwrap();
+        assert!(read.onboarding_completed);
+        // Réglages d'une version précédente : champ absent → false.
+        let old: Settings = serde_json::from_value(serde_json::json!({ "theme": "dark" })).unwrap();
+        assert!(!old.onboarding_completed);
+    }
+
+    #[test]
+    fn first_launch_shows_the_onboarding_and_writes_nothing() {
+        let db = Db::open_in_memory().unwrap();
+        let settings = SettingsState::load_with(&db, no_account).unwrap().get();
+        assert!(!settings.onboarding_completed);
+        assert_eq!(saved_settings(&db), None);
+    }
+
+    #[test]
+    fn existing_user_with_a_moodle_session_skips_the_onboarding() {
+        let db = Db::open_in_memory().unwrap();
+        // Réglages et session écrits par la 1.0.0 (sans `onboardingCompleted`).
+        db.kv_set(
+            SETTINGS_KEY,
+            &serde_json::json!({ "theme": "dark", "accent": "blue" }),
+        )
+        .unwrap();
+        db.kv_set(
+            SESSION_KV_KEY,
+            &serde_json::json!({ "siteUrl": "https://moodle.learn.ynov.com", "username": "jdupont" }),
+        )
+        .unwrap();
+
+        let settings = SettingsState::load_with(&db, no_account).unwrap().get();
+        assert!(settings.onboarding_completed);
+        assert_eq!(settings.theme, Theme::Dark);
+        assert_eq!(settings.accent, Accent::Blue);
+        // Enregistré : une déconnexion de Moodle plus tard ne relance pas l'assistant.
+        assert_eq!(
+            saved_settings(&db).unwrap()["onboardingCompleted"],
+            serde_json::Value::Bool(true)
+        );
+        db.kv_delete(SESSION_KV_KEY).unwrap();
+        assert!(
+            SettingsState::load_with(&db, no_account)
+                .unwrap()
+                .get()
+                .onboarding_completed
+        );
+    }
+
+    #[test]
+    fn existing_user_with_a_ynov_account_skips_the_onboarding() {
+        let db = Db::open_in_memory().unwrap();
+        let settings = SettingsState::load_with(&db, || true).unwrap().get();
+        assert!(settings.onboarding_completed);
+        assert_eq!(
+            saved_settings(&db).unwrap()["onboardingCompleted"],
+            serde_json::Value::Bool(true)
+        );
+    }
+
+    #[test]
+    fn saved_settings_without_any_account_still_show_the_onboarding() {
+        let db = Db::open_in_memory().unwrap();
+        db.kv_set(SETTINGS_KEY, &serde_json::json!({ "theme": "light" }))
+            .unwrap();
+        let settings = SettingsState::load_with(&db, no_account).unwrap().get();
+        assert!(!settings.onboarding_completed);
+        assert_eq!(settings.theme, Theme::Light);
+    }
+
+    #[test]
+    fn completed_onboarding_does_not_read_the_credential_manager() {
+        let db = Db::open_in_memory().unwrap();
+        db.kv_set(
+            SETTINGS_KEY,
+            &Settings {
+                onboarding_completed: true,
+                ..Settings::default()
+            },
+        )
+        .unwrap();
+        let settings = SettingsState::load_with(&db, || {
+            panic!("le Gestionnaire d'identification ne doit pas être lu")
+        })
+        .unwrap()
+        .get();
+        assert!(settings.onboarding_completed);
     }
 }

@@ -1,9 +1,11 @@
 <script lang="ts">
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+	import Sparkles from '@lucide/svelte/icons/sparkles';
 
 	import ServiceConnect from '#lib/components/auth/ServiceConnect.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
+	import { onboarding } from '#lib/components/onboarding/onboarding.svelte.js';
 	import AppearanceCard from '#lib/components/settings/AppearanceCard.svelte';
 	import NotificationsCard from '#lib/components/settings/NotificationsCard.svelte';
 	import SidebarCard from '#lib/components/settings/SidebarCard.svelte';
@@ -251,6 +253,16 @@
 	</Card>
 
 	<YnovAccountCard />
+
+	<Card
+		title="Assistant de configuration"
+		description="Reprend pas à pas le compte YNOV, Moodle, Hyperplanning, l'emploi du temps et les préférences, comme au premier lancement. Ce qui est déjà configuré est gardé."
+	>
+		<Button variant="secondary" onclick={() => onboarding.start()}>
+			<Sparkles size={15} aria-hidden="true" />
+			Relancer l'assistant de configuration
+		</Button>
+	</Card>
 
 	<Card title="Mises à jour">
 		{#snippet actions()}
