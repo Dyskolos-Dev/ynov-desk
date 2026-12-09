@@ -11,6 +11,8 @@
 	import { SETTINGS_NAV, isPortalPath, navHref } from '#lib/components/layout/nav.js';
 	import Sidebar from '#lib/components/layout/Sidebar.svelte';
 	import UpdateBanner from '#lib/components/layout/UpdateBanner.svelte';
+	import Onboarding from '#lib/components/onboarding/Onboarding.svelte';
+	import { onboarding } from '#lib/components/onboarding/onboarding.svelte.js';
 	import { Toaster } from '#lib/components/ui/index.js';
 	import { resetService } from '#lib/stores/data.svelte.js';
 	import { portal } from '#lib/stores/portal.svelte.js';
@@ -53,6 +55,7 @@
 	 * de nouveau disponibles.
 	 */
 	function onkeydown(event: KeyboardEvent) {
+		if (onboarding.visible) return;
 		if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
 		const key = event.key.toLowerCase();
 		if (key === 'k') {
@@ -83,31 +86,40 @@
 	Aller au contenu
 </a>
 
-<div class="flex h-screen overflow-hidden">
-	<Sidebar onsearch={() => (paletteOpen = true)} />
-	<div class="flex min-w-0 flex-1 flex-col">
-		<UpdateBanner />
-		<main
-			id="contenu"
-			tabindex="-1"
-			class={[
-				'min-w-0 flex-1 outline-none',
-				portalPage ? 'overflow-hidden' : 'overflow-y-auto'
-			]}
-		>
-			{#key page.url.pathname}
-				<div
-					class={portalPage
-						? 'flex h-full min-h-0 flex-col px-6 pt-5 pb-6'
-						: 'mx-auto max-w-6xl px-8 py-8'}
-					in:fade={{ duration: motion(120) }}
-				>
-					{@render children()}
-				</div>
-			{/key}
-		</main>
+<!--
+	Assistant de configuration : au premier lancement (ou relancé depuis Paramètres), il remplace
+	l'application. Tant que les réglages ne sont pas lus et qu'on ne sait pas encore s'il le faut,
+	rien n'est affiché (pas d'éclair de l'interface juste avant l'assistant).
+-->
+{#if onboarding.visible}
+	<Onboarding />
+{:else if !onboarding.deciding}
+	<div class="flex h-screen overflow-hidden">
+		<Sidebar onsearch={() => (paletteOpen = true)} />
+		<div class="flex min-w-0 flex-1 flex-col">
+			<UpdateBanner />
+			<main
+				id="contenu"
+				tabindex="-1"
+				class={[
+					'min-w-0 flex-1 outline-none',
+					portalPage ? 'overflow-hidden' : 'overflow-y-auto'
+				]}
+			>
+				{#key page.url.pathname}
+					<div
+						class={portalPage
+							? 'flex h-full min-h-0 flex-col px-6 pt-5 pb-6'
+							: 'mx-auto max-w-6xl px-8 py-8'}
+						in:fade={{ duration: motion(120) }}
+					>
+						{@render children()}
+					</div>
+				{/key}
+			</main>
+		</div>
 	</div>
-</div>
 
-<CommandPalette open={paletteOpen} onclose={() => (paletteOpen = false)} />
+	<CommandPalette open={paletteOpen} onclose={() => (paletteOpen = false)} />
+{/if}
 <Toaster />

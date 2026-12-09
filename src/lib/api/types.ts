@@ -341,6 +341,11 @@ export interface Settings {
 	syncIntervalMinutes: number;
 	/** Dossier de téléchargement ; `null` = dossier par défaut. */
 	downloadDir: string | null;
+	/**
+	 * Assistant de configuration du premier lancement terminé (ou passé). Mis à `true` au
+	 * chargement pour qui avait déjà une session Moodle ou un compte YNOV enregistré.
+	 */
+	onboardingCompleted: boolean;
 }
 
 /** Délais proposés pour le rappel avant un cours, en minutes (miroir de `settings::COURSE_REMINDER_MINUTES`). */
