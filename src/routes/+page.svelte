@@ -13,8 +13,15 @@
 	import type { SummaryItem } from '#lib/components/home/summary.js';
 	import TodayHero from '#lib/components/home/TodayHero.svelte';
 	import TodayScheduleCard from '#lib/components/home/TodayScheduleCard.svelte';
-	import { assignments, moodleGrades, notifications } from '#lib/stores/data.svelte.js';
+	import {
+		assignments,
+		courses,
+		hyperplanningGrades,
+		moodleGrades,
+		notifications
+	} from '#lib/stores/data.svelte.js';
 	import { session } from '#lib/stores/session.svelte.js';
+	import { settings } from '#lib/stores/settings.svelte.js';
 	import { toDisplayEvents } from '#lib/utils/calendar.js';
 	import { addDays, isSameDay, plural, startOfDay } from '#lib/utils/format.js';
 	import { Resource } from '#lib/utils/resource.svelte.js';
@@ -53,8 +60,21 @@
 			if (moodle) {
 				void assignments.ensure(60_000);
 				void moodleGrades.ensure(60_000);
+				// Les cours datent les notes Moodle sans date (filtre de l'année scolaire).
+				void courses.ensure(60_000);
 				void notifications.ensure(60_000);
 			}
+		});
+	});
+
+	// Dernières notes : celles d'Hyperplanning (relevé gardé en base, relu s'il date de plus de
+	// 6 heures ; la vérification en arrière-plan le tient à jour), sinon celles de Moodle.
+	const HYPERPLANNING_MAX_AGE_MS = 6 * 60 * 60_000;
+
+	$effect(() => {
+		const url = settings.current?.hyperplanningUrl ?? null;
+		untrack(() => {
+			if (url) void hyperplanningGrades.refreshIfStale(HYPERPLANNING_MAX_AGE_MS);
 		});
 	});
 
@@ -129,7 +149,13 @@
 		<div class="cards grid grid-flow-row-dense gap-5 @2xl:grid-cols-2 @4xl:grid-cols-3">
 			<TodayScheduleCard {events} {now} class="@2xl:col-span-2" />
 			<DueThisWeekCard {assignments} {now} />
-			<LatestGradesCard grades={moodleGrades} {now} class="@2xl:col-span-2" />
+			<LatestGradesCard
+				grades={moodleGrades}
+				{courses}
+				hyperplanning={hyperplanningGrades.data}
+				{now}
+				class="@2xl:col-span-2"
+			/>
 			<NotificationsCard {notifications} {now} />
 		</div>
 	</div>

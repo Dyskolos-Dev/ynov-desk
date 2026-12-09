@@ -172,7 +172,7 @@ pub struct MoodleNotification {
 }
 
 // ---------------------------------------------------------------------------
-// Notes Moodle (les notes officielles se consultent sur Hyperplanning, voir `crate::portal`)
+// Notes Moodle (les notes officielles viennent d'Hyperplanning, voir plus bas)
 // ---------------------------------------------------------------------------
 
 /// Provenance d'une note.
@@ -204,6 +204,136 @@ pub struct Grade {
     pub coefficient: Option<f64>,
     pub feedback: Option<String>,
     pub graded_at: Option<DateTime<Utc>>,
+}
+
+// ---------------------------------------------------------------------------
+// Notes Hyperplanning (lues dans la page Hyperplanning, voir `crate::hyperplanning`)
+// ---------------------------------------------------------------------------
+
+/// Sorte de note Hyperplanning : une note chiffrée ou une mention (« Abs », « Disp »…).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum HyperplanningMarkKind {
+    /// Note chiffrée (`value` renseigné).
+    #[default]
+    Grade,
+    /// Absent (« Abs ») : ne compte pas dans la moyenne.
+    Absent,
+    /// Dispensé (« Disp ») : ne compte pas dans la moyenne.
+    Exempted,
+    /// Non noté (« N.Not »).
+    NotGraded,
+    /// Inapte (« Inap »).
+    Unfit,
+    /// Non rendu (« N.Rdu »).
+    NotReturned,
+    /// Absent, compté 0 (`value` vaut 0).
+    AbsentZero,
+    /// Non rendu, compté 0 (`value` vaut 0).
+    NotReturnedZero,
+    /// Félicitations.
+    Congratulations,
+    /// Autre texte, affiché tel quel.
+    Other,
+}
+
+/// Note d'un devoir ou d'une évaluation, lue dans Hyperplanning.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HyperplanningGrade {
+    /// Identifiant stable d'une lecture à l'autre (dérivé de la matière, de la date et de
+    /// l'intitulé : les identifiants d'Hyperplanning changent à chaque session).
+    pub id: String,
+    /// Matière (ou unité d'enseignement).
+    pub subject: String,
+    /// Intitulé du devoir (commentaire de l'enseignant), si renseigné.
+    pub description: Option<String>,
+    /// Période (semestre…), si connue.
+    pub period: Option<String>,
+    /// Date du devoir (`AAAA-MM-JJ`).
+    pub date: Option<chrono::NaiveDate>,
+    pub kind: HyperplanningMarkKind,
+    /// Valeur numérique (0 pour « Abs (0) » et « N.Rdu (0) ») ; `null` pour une mention.
+    pub value: Option<f64>,
+    /// Note telle qu'Hyperplanning l'affiche : « 15,50 », « Abs », « Disp »…
+    pub display_value: String,
+    /// Barème (20 le plus souvent).
+    pub out_of: Option<f64>,
+    pub coefficient: Option<f64>,
+    /// Moyenne de la classe (promotion) au devoir.
+    pub class_average: Option<f64>,
+    /// Plus basse et plus haute note de la classe.
+    pub class_min: Option<f64>,
+    pub class_max: Option<f64>,
+    /// Note bonus (seuls les points au-dessus de la moyenne comptent).
+    pub is_bonus: bool,
+    /// Note facultative (comptée seulement si elle augmente la moyenne).
+    pub is_optional: bool,
+}
+
+/// Moyenne d'une matière, telle qu'Hyperplanning la calcule.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HyperplanningSubject {
+    pub name: String,
+    /// Couleur CSS de la matière dans Hyperplanning (ex. `#3f8fd2`).
+    pub color: Option<String>,
+    /// Moyenne de l'étudiant ; `null` si Hyperplanning n'en donne pas (ou une mention).
+    pub average: Option<f64>,
+    /// Barème de la moyenne (20 le plus souvent).
+    pub out_of: Option<f64>,
+    pub class_average: Option<f64>,
+    pub class_min: Option<f64>,
+    pub class_max: Option<f64>,
+}
+
+/// Relevé des notes Hyperplanning : notes (les plus récentes d'abord), moyennes par matière
+/// et moyenne générale quand Hyperplanning les donne.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HyperplanningReport {
+    /// Période affichée (« Semestre 1 »), si connue.
+    pub period: Option<String>,
+    pub grades: Vec<HyperplanningGrade>,
+    /// Matières dans l'ordre d'Hyperplanning ; vide si Hyperplanning ne donne pas de moyennes.
+    pub subjects: Vec<HyperplanningSubject>,
+    pub overall_average: Option<f64>,
+    pub overall_out_of: Option<f64>,
+    pub overall_class_average: Option<f64>,
+}
+
+/// Résultat de la dernière lecture des notes Hyperplanning.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum HyperplanningStatus {
+    /// Pas encore lues depuis le lancement : le dernier relevé connu est affiché.
+    #[default]
+    Idle,
+    /// Lues avec succès.
+    Ok,
+    /// Adresse Hyperplanning non renseignée dans les paramètres.
+    NotConfigured,
+    /// Pas connecté (ou session expirée) : il faut ouvrir Hyperplanning pour se connecter.
+    SignedOut,
+    /// Page connectée, mais aucune note reconnue (page ou format inattendu).
+    Unrecognized,
+    /// Hyperplanning ne répond pas (hors ligne, site indisponible).
+    Unavailable,
+}
+
+/// Notes Hyperplanning : réponse de `hyperplanning_grades` et charge utile de l'événement
+/// `hyperplanning-grades`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HyperplanningGrades {
+    pub status: HyperplanningStatus,
+    /// Explication affichable quand `status` n'est ni `idle` ni `ok`.
+    pub message: Option<String>,
+    /// Dernier relevé connu (gardé en base), même si la dernière lecture a échoué ; `null`
+    /// s'il n'a jamais été lu.
+    pub report: Option<HyperplanningReport>,
+    /// Date de lecture de `report`.
+    pub fetched_at: Option<DateTime<Utc>>,
 }
 
 // ---------------------------------------------------------------------------

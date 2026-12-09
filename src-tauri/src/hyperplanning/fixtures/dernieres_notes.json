@@ -1,0 +1,156 @@
+{
+	"nom": "DernieresNotes",
+	"session": 812345,
+	"numeroOrdre": "c0ffee00badc0de0",
+	"donneesSec": {
+		"nom": "DernieresNotes",
+		"donnees": {
+			"listeDevoirs": {
+				"_T": 24,
+				"V": [
+					{
+						"N": "41#Zk8sQ1x",
+						"G": 60,
+						"note": { "_T": 10, "V": "14,50" },
+						"bareme": { "_T": 10, "V": "20" },
+						"baremeParDefaut": { "_T": 10, "V": "20" },
+						"date": { "_T": 7, "V": "02/10/2026" },
+						"service": {
+							"_T": 24,
+							"V": { "L": "Algorithmique avancée", "N": "12#Aa1", "G": 12, "couleur": "#3f8fd2" }
+						},
+						"periode": { "_T": 24, "V": { "L": "Semestre 1", "N": "3#Pp1", "G": 2 } },
+						"moyenne": { "_T": 10, "V": "12,00" },
+						"noteMax": { "_T": 10, "V": "18,00" },
+						"noteMin": { "_T": 10, "V": "5,00" },
+						"commentaire": "Contrôle continu 1",
+						"coefficient": 1,
+						"estBonus": false,
+						"estFacultatif": false,
+						"estRamenerSur20": false
+					},
+					{
+						"N": "42#Mt3pW9e",
+						"G": 60,
+						"note": { "_T": 10, "V": "|7" },
+						"bareme": { "_T": 10, "V": "20" },
+						"service": {
+							"_T": 24,
+							"V": { "L": "Bases de données", "N": "13#Bd2", "G": 12 }
+						},
+						"periode": { "_T": 24, "V": { "L": "Semestre 1", "N": "3#Pp1", "G": 2 } },
+						"commentaire": "",
+						"coefficient": 1
+					},
+					{
+						"N": "43#Qe5vR2t",
+						"G": 60,
+						"note": { "_T": 10, "V": "|2" },
+						"bareme": { "_T": 10, "V": "20" },
+						"date": { "_T": 7, "V": "16/10/2026" },
+						"service": {
+							"_T": 24,
+							"V": { "L": "Anglais professionnel", "N": "14#En3", "G": 12 }
+						},
+						"periode": { "_T": 24, "V": { "L": "Semestre 1", "N": "3#Pp1", "G": 2 } },
+						"moyenne": { "_T": 10, "V": "14,00" },
+						"commentaire": "Compréhension écrite",
+						"coefficient": 1
+					},
+					{
+						"N": "44#Lk7yU4i",
+						"G": 60,
+						"note": { "_T": 10, "V": "8,50" },
+						"bareme": { "_T": 10, "V": "10" },
+						"baremeParDefaut": { "_T": 10, "V": "20" },
+						"date": { "_T": 7, "V": "05/11/2026" },
+						"service": {
+							"_T": 24,
+							"V": { "L": "Bases de données", "N": "13#Bd2", "G": 12 }
+						},
+						"periode": { "_T": 24, "V": { "L": "Semestre 1", "N": "3#Pp1", "G": 2 } },
+						"moyenne": { "_T": 10, "V": "|3" },
+						"commentaire": "Partiel",
+						"coefficient": "1,5",
+						"estFacultatif": true
+					},
+					{
+						"N": "45#Op9iJ6u",
+						"G": 60,
+						"note": { "_T": 10, "V": "|1" },
+						"bareme": { "_T": 10, "V": "20" },
+						"date": { "_T": 7, "V": "20/11/2026" },
+						"service": {
+							"_T": 24,
+							"V": { "L": "Anglais professionnel", "N": "14#En3", "G": 12 }
+						},
+						"periode": { "_T": 24, "V": { "L": "Semestre 1", "N": "3#Pp1", "G": 2 } },
+						"moyenne": { "_T": 10, "V": "11,00" },
+						"commentaire": "Oral : pitch",
+						"coefficient": 1
+					},
+					{
+						"N": "46#Rt2wE8y",
+						"G": 60,
+						"note": { "_T": 10, "V": "17,00" },
+						"bareme": { "_T": 10, "V": "20" },
+						"date": { "_T": 7, "V": "27/11/2026" },
+						"service": {
+							"_T": 24,
+							"V": { "L": "Algorithmique avancée", "N": "12#Aa1", "G": 12, "couleur": "#3f8fd2" }
+						},
+						"periode": { "_T": 24, "V": { "L": "Semestre 1", "N": "3#Pp1", "G": 2 } },
+						"moyenne": { "_T": 10, "V": "13,25" },
+						"noteMax": { "_T": 10, "V": "19,50" },
+						"noteMin": { "_T": 10, "V": "6,00" },
+						"commentaire": "Projet : graphe des trajets",
+						"coefficient": 2,
+						"estBonus": false,
+						"estFacultatif": false
+					}
+				]
+			},
+			"listeServices": {
+				"_T": 24,
+				"V": [
+					{
+						"L": "Algorithmique avancée",
+						"N": "12#Aa1",
+						"G": 12,
+						"ordre": 1,
+						"estServiceEnGroupe": false,
+						"couleur": "#3f8fd2",
+						"moyEleve": { "_T": 10, "V": "15,75" },
+						"baremeMoyEleve": { "_T": 10, "V": "20" },
+						"moyClasse": { "_T": 10, "V": "12,40" },
+						"moyMin": { "_T": 10, "V": "4,50" },
+						"moyMax": { "_T": 10, "V": "18,00" }
+					},
+					{
+						"L": "Anglais professionnel",
+						"N": "14#En3",
+						"G": 12,
+						"ordre": 2,
+						"couleur": "#d26a3f",
+						"moyEleve": { "_T": 10, "V": "|1" },
+						"baremeMoyEleve": { "_T": 10, "V": "20" },
+						"moyClasse": { "_T": 10, "V": "13,00" }
+					},
+					{
+						"L": "Bases de données",
+						"N": "13#Bd2",
+						"G": 12,
+						"ordre": 3,
+						"couleur": "red;background:url(https://exemple.invalid/x)",
+						"moyEleve": { "_T": 10, "V": "11,00" },
+						"baremeMoyEleve": { "_T": 10, "V": "20" },
+						"moyClasse": { "_T": 10, "V": "10,20" }
+					}
+				]
+			},
+			"moyGenerale": { "_T": 10, "V": "13,42" },
+			"baremeMoyGenerale": { "_T": 10, "V": "20" },
+			"moyGeneraleClasse": { "_T": 10, "V": "12,10" }
+		}
+	}
+}

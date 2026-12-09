@@ -169,6 +169,85 @@ export interface Grade {
 }
 
 // ---------------------------------------------------------------------------
+// Notes Hyperplanning (lues dans la page Hyperplanning, voir src-tauri/src/hyperplanning)
+// ---------------------------------------------------------------------------
+
+/** Date seule `AAAA-MM-JJ` (`chrono::NaiveDate`). */
+export type IsoDate = string;
+
+/** Sorte de note : chiffrée, ou mention (« Abs », « Disp »…). */
+export type HyperplanningMarkKind =
+	| 'grade'
+	| 'absent'
+	| 'exempted'
+	| 'notGraded'
+	| 'unfit'
+	| 'notReturned'
+	| 'absentZero'
+	| 'notReturnedZero'
+	| 'congratulations'
+	| 'other';
+
+export interface HyperplanningGrade {
+	/** Identifiant stable d'une lecture à l'autre. */
+	id: string;
+	subject: string;
+	/** Intitulé du devoir, si renseigné. */
+	description: string | null;
+	period: string | null;
+	date: IsoDate | null;
+	kind: HyperplanningMarkKind;
+	/** Valeur numérique (0 pour « Abs (0) ») ; `null` pour une mention. */
+	value: number | null;
+	/** Note telle qu'Hyperplanning l'affiche : « 15,50 », « Abs »… */
+	displayValue: string;
+	outOf: number | null;
+	coefficient: number | null;
+	classAverage: number | null;
+	classMin: number | null;
+	classMax: number | null;
+	isBonus: boolean;
+	isOptional: boolean;
+}
+
+export interface HyperplanningSubject {
+	name: string;
+	/** Couleur CSS `#rrggbb` de la matière dans Hyperplanning. */
+	color: string | null;
+	average: number | null;
+	outOf: number | null;
+	classAverage: number | null;
+	classMin: number | null;
+	classMax: number | null;
+}
+
+export interface HyperplanningReport {
+	period: string | null;
+	/** Les plus récentes d'abord. */
+	grades: HyperplanningGrade[];
+	/** Matières dans l'ordre d'Hyperplanning (vide sans moyennes). */
+	subjects: HyperplanningSubject[];
+	overallAverage: number | null;
+	overallOutOf: number | null;
+	overallClassAverage: number | null;
+}
+
+/** Résultat de la dernière lecture des notes Hyperplanning. */
+export type HyperplanningStatus =
+	'idle' | 'ok' | 'notConfigured' | 'signedOut' | 'unrecognized' | 'unavailable';
+
+/** Réponse de `hyperplanning_grades` et charge utile de l'événement `hyperplanning-grades`. */
+export interface HyperplanningGrades {
+	status: HyperplanningStatus;
+	/** Explication affichable quand `status` n'est ni `idle` ni `ok`. */
+	message: string | null;
+	/** Dernier relevé connu, même si la dernière lecture a échoué. */
+	report: HyperplanningReport | null;
+	/** Date de lecture de `report`. */
+	fetchedAt: IsoDateTime | null;
+}
+
+// ---------------------------------------------------------------------------
 // Calendrier
 // ---------------------------------------------------------------------------
 

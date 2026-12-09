@@ -17,6 +17,7 @@ import type {
 	Course,
 	CourseSection,
 	Grade,
+	HyperplanningGrades,
 	IcalSubscription,
 	IsoDateTime,
 	MoodleFile,
@@ -221,6 +222,19 @@ export function ynovSsoClear(): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// Notes Hyperplanning (src-tauri/src/hyperplanning)
+// ---------------------------------------------------------------------------
+
+/**
+ * Notes Hyperplanning : le dernier relevé connu et le résultat de la dernière lecture. Avec
+ * `refresh`, la page Hyperplanning est d'abord relue (jusqu'à une minute) ; le résultat arrive
+ * aussi avec `onHyperplanningGrades`.
+ */
+export function hyperplanningGrades(refresh = false): Promise<HyperplanningGrades> {
+	return call('hyperplanning_grades', { refresh });
+}
+
+// ---------------------------------------------------------------------------
 // Calendrier (src-tauri/src/calendar)
 // ---------------------------------------------------------------------------
 
@@ -301,7 +315,9 @@ export const EVENTS = {
 	/** Charge utile : `PortalPageLoad` (début et fin du chargement d'une page d'un site intégré). */
 	portalPageLoad: 'portal-page-load',
 	/** Charge utile : `PortalUnread` (un nombre de messages non lus de Messagerie ou Teams a changé). */
-	portalUnread: 'portal-unread'
+	portalUnread: 'portal-unread',
+	/** Charge utile : `HyperplanningGrades` (après chaque lecture des notes Hyperplanning). */
+	hyperplanningGrades: 'hyperplanning-grades'
 } as const;
 
 export function onUpdateAvailable(handler: (info: UpdateInfo) => void): Promise<UnlistenFn> {
@@ -330,4 +346,12 @@ export function onPortalPageLoad(handler: (load: PortalPageLoad) => void): Promi
 
 export function onPortalUnread(handler: (unread: PortalUnread) => void): Promise<UnlistenFn> {
 	return listen<PortalUnread>(EVENTS.portalUnread, (event) => handler(event.payload));
+}
+
+export function onHyperplanningGrades(
+	handler: (grades: HyperplanningGrades) => void
+): Promise<UnlistenFn> {
+	return listen<HyperplanningGrades>(EVENTS.hyperplanningGrades, (event) =>
+		handler(event.payload)
+	);
 }

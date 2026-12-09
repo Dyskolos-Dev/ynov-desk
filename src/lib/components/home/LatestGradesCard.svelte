@@ -3,25 +3,55 @@
 	import type { ClassValue } from 'svelte/elements';
 
 	import { resolve } from '$app/paths';
-	import type { Grade } from '#lib/api/types.js';
+	import type { Course, Grade, HyperplanningGrades } from '#lib/api/types.js';
 	import ConnectGate from '#lib/components/auth/ConnectGate.svelte';
 	import { Card, EmptyState, ErrorState, Skeleton } from '#lib/components/ui/index.js';
-	import { formatRelative, parseDate } from '#lib/utils/format.js';
-	import { displayGrade, gradeOn20, gradeTone } from '#lib/utils/grades.js';
+	import { formatRelative } from '#lib/utils/format.js';
+	import {
+		currentSchoolYearGrades,
+		gradeTone,
+		latestHyperplanning,
+		latestMoodle,
+		type LatestGradeItem
+	} from '#lib/utils/grades.js';
 	import type { Resource } from '#lib/utils/resource.svelte.js';
-	import { latestGrades } from '#lib/utils/today.js';
+	import { LATEST_GRADES_COUNT, latestGrades } from '#lib/utils/today.js';
 
+	/**
+	 * Dernières notes de l'accueil : celles d'Hyperplanning dès qu'un relevé contient des notes,
+	 * sinon (Hyperplanning non renseigné, jamais lu ou sans note) celles de Moodle de l'année
+	 * scolaire en cours (les cours servent à dater les notes sans date).
+	 */
 	interface Props {
 		grades: Resource<Grade[]>;
+		courses: Resource<Course[]>;
+		/** Notes Hyperplanning connues (`null` tant qu'elles ne sont pas chargées). */
+		hyperplanning: HyperplanningGrades | null;
 		now: Date;
 		class?: ClassValue;
 	}
 
-	let { grades, now, class: className }: Props = $props();
+	let { grades, courses, hyperplanning, now, class: className }: Props = $props();
 
-	const latest = $derived(latestGrades(grades.data ?? []));
-	// Les notes Moodle se consultent dans le second onglet de la page Notes.
-	const gradesHref = `${resolve('/grades')}?vue=moodle`;
+	const hpReport = $derived(
+		hyperplanning && hyperplanning.status !== 'notConfigured' ? hyperplanning.report : null
+	);
+	const fromHyperplanning = $derived(hpReport !== null && hpReport.grades.length > 0);
+	const latest = $derived<LatestGradeItem[]>(
+		hpReport && fromHyperplanning
+			? latestHyperplanning(hpReport, LATEST_GRADES_COUNT)
+			: latestMoodle(
+					latestGrades(
+						currentSchoolYearGrades(grades.data ?? [], courses.data ?? [], now).grades
+					)
+				)
+	);
+	const gradesHref = $derived(
+		fromHyperplanning ? resolve('/grades') : `${resolve('/grades')}?vue=moodle`
+	);
+
+	const rowClass =
+		'flex items-center gap-3.5 rounded-control px-2 py-2 transition-colors hover:bg-surface-hover';
 
 	/** Pastille de note : mêmes couleurs que les badges du kit, en plus grand. */
 	const chipTones: Record<ReturnType<typeof gradeTone>, string> = {
@@ -46,69 +76,72 @@
 	</div>
 {/snippet}
 
-<!-- eslint-disable svelte/no-navigation-without-resolve -- gradesHref vient de resolve() -->
+{#snippet list(items: LatestGradeItem[])}
+	<ul class="-mx-2 space-y-1">
+		{#each items as grade (grade.id)}
+			<li>
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- gradesHref vient de resolve() -->
+				<a href={gradesHref} class={rowClass}>
+					<span
+						class={[
+							'inline-flex h-8 min-w-24 shrink-0 items-center justify-center rounded-lg px-2.5 text-sm font-semibold whitespace-nowrap tabular-nums ring-1 ring-inset',
+							chipTones[gradeTone(grade.on20)]
+						]}
+					>
+						{grade.value}
+					</span>
+					<span class="min-w-0 flex-1">
+						<span class="block truncate text-sm font-medium">{grade.title}</span>
+						<span class="block truncate text-[13px] text-muted">
+							{grade.subject}{grade.date
+								? ` · ${formatRelative(grade.date, now)}`
+								: ''}
+						</span>
+					</span>
+				</a>
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
 <Card title="Dernières notes" class={className}>
 	{#snippet actions()}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- gradesHref vient de resolve() -->
 		<a href={gradesHref} class="text-[13px] font-medium text-primary hover:underline">
 			Toutes les notes
 		</a>
 	{/snippet}
-	<ConnectGate
-		service="moodle"
-		compact
-		description="Vos dernières notes Moodle apparaîtront ici."
-		loading={skeleton}
-	>
-		{#if grades.data}
-			{#if latest.length === 0}
-				<EmptyState
-					icon={GraduationCap}
-					title="Pas encore de note"
-					description="Tes prochaines notes Moodle s'afficheront ici dès leur publication."
-					class="py-6"
+	{#if fromHyperplanning}
+		{@render list(latest)}
+	{:else}
+		<ConnectGate
+			service="moodle"
+			compact
+			description="Vos dernières notes Moodle apparaîtront ici."
+			loading={skeleton}
+		>
+			{#if grades.data}
+				{#if latest.length === 0}
+					<EmptyState
+						icon={GraduationCap}
+						title="Pas encore de note cette année"
+						description="Tes prochaines notes s'afficheront ici dès leur publication."
+						class="py-6"
+					/>
+				{:else}
+					{@render list(latest)}
+				{/if}
+			{:else if grades.error}
+				<ErrorState
+					error={grades.error}
+					service="moodle"
+					compact
+					retrying={grades.loading}
+					onretry={() => void grades.load()}
 				/>
 			{:else}
-				<ul class="-mx-2 space-y-1">
-					{#each latest as grade (grade.id)}
-						{@const gradedAt = parseDate(grade.gradedAt)}
-						<li>
-							<a
-								href={gradesHref}
-								class="flex items-center gap-3.5 rounded-control px-2 py-2 transition-colors hover:bg-surface-hover"
-							>
-								<span
-									class={[
-										'inline-flex h-8 min-w-24 shrink-0 items-center justify-center rounded-lg px-2.5 text-sm font-semibold whitespace-nowrap tabular-nums ring-1 ring-inset',
-										chipTones[gradeTone(gradeOn20(grade))]
-									]}
-								>
-									{displayGrade(grade)}
-								</span>
-								<span class="min-w-0 flex-1">
-									<span class="block truncate text-sm font-medium">
-										{grade.itemName}
-									</span>
-									<span class="block truncate text-[13px] text-muted">
-										{grade.courseName}{gradedAt
-											? ` · ${formatRelative(gradedAt, now)}`
-											: ''}
-									</span>
-								</span>
-							</a>
-						</li>
-					{/each}
-				</ul>
+				{@render skeleton()}
 			{/if}
-		{:else if grades.error}
-			<ErrorState
-				error={grades.error}
-				service="moodle"
-				compact
-				retrying={grades.loading}
-				onretry={() => void grades.load()}
-			/>
-		{:else}
-			{@render skeleton()}
-		{/if}
-	</ConnectGate>
+		</ConnectGate>
+	{/if}
 </Card>

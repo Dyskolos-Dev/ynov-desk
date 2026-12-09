@@ -160,7 +160,7 @@
 
 				<Switch
 					label="Nouvelles notes"
-					description="Une note Moodle apparaît ou change (vérifié toutes les 10 minutes)."
+					description="Une note Moodle (vérifié toutes les 10 minutes) ou Hyperplanning (à l'intervalle de synchronisation) apparaît ou change. Désactivé, la page Hyperplanning n'est plus relue en arrière-plan."
 					checked={prefs.grades}
 					disabled={settings.saving}
 					onchange={(grades: boolean) => update({ grades })}
