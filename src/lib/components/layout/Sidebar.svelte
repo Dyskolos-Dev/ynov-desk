@@ -6,6 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import logoMark from '#lib/assets/logo-mark.png';
+	import MadeBy from '#lib/components/layout/MadeBy.svelte';
 	import SiteDialog from '#lib/components/portal/SiteDialog.svelte';
 	import { MAX_CUSTOM_SITES, siteRoute } from '#lib/components/portal/sites.js';
 	import { Spinner } from '#lib/components/ui/index.js';
@@ -180,9 +181,13 @@
 				{/if}
 			</div>
 		{/each}
-		{#if updates.currentVersion}
-			<p class="px-2 pt-1 text-muted">Version {updates.currentVersion}</p>
-		{/if}
+		<p class="flex flex-wrap items-center gap-x-1.5 px-2 pt-1 text-muted">
+			{#if updates.currentVersion}
+				<span>Version {updates.currentVersion}</span>
+				<span aria-hidden="true">·</span>
+			{/if}
+			<MadeBy />
+		</p>
 	</footer>
 </aside>
 

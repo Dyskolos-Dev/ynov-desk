@@ -6,6 +6,14 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Ajouté
+
+- Crédit « Made with ❤ by Dyskolos_ » (lien vers dyskolos.fr) en bas de **Paramètres** et à côté du numéro de version, en bas de la barre latérale.
+
+### Corrigé
+
+- **Notes → Ouvrir Hyperplanning** : le bouton « Mes notes » est maintenant à gauche du titre et ne se superpose plus aux boutons de la barre d'outils ; l'en-tête des sites intégrés passe à la ligne au lieu de glisser sous les boutons quand la fenêtre est étroite.
+
 ## [1.1.0] - 2026-12-09
 
 ### Ajouté

@@ -4,6 +4,7 @@
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 
 	import ServiceConnect from '#lib/components/auth/ServiceConnect.svelte';
+	import MadeBy from '#lib/components/layout/MadeBy.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import { onboarding } from '#lib/components/onboarding/onboarding.svelte.js';
 	import AppearanceCard from '#lib/components/settings/AppearanceCard.svelte';
@@ -346,4 +347,8 @@
 			{/if}
 		</div>
 	</Card>
+
+	<p class="pb-2 text-center text-[13px] text-muted">
+		<MadeBy />
+	</p>
 </div>

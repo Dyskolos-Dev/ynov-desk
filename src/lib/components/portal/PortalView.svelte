@@ -197,7 +197,7 @@
 
 <div class="flex min-h-0 flex-1 flex-col">
 	<div class="mb-3 flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2">
-		<div class="flex min-w-0 flex-1 items-center gap-3">
+		<div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
 			{@render header?.()}
 			{#if loading && visible}
 				<Spinner size="sm" class="text-muted" label="Chargement de la page" />

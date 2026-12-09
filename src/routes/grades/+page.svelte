@@ -251,12 +251,20 @@
 
 {#if view === 'site'}
 	{#if hyperplanningUrl}
-		<PortalView site="hyperplanning" name="Hyperplanning" header={heading}>
+		{#snippet siteHeading()}
+			<Button
+				variant="secondary"
+				size="sm"
+				onclick={() => setView('hyperplanning')}
+				title="Revenir à mes notes"
+			>
+				<ArrowLeft size={14} aria-hidden="true" />
+				Mes notes
+			</Button>
+			{@render heading()}
+		{/snippet}
+		<PortalView site="hyperplanning" name="Hyperplanning" header={siteHeading}>
 			{#snippet actions()}
-				<Button variant="ghost" size="sm" onclick={() => setView('hyperplanning')}>
-					<ArrowLeft size={14} aria-hidden="true" />
-					Mes notes
-				</Button>
 				{@render editAddress()}
 			{/snippet}
 		</PortalView>
