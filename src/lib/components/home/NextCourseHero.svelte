@@ -88,7 +88,9 @@
 					<h3 class="mt-5 line-clamp-2 text-xl leading-snug font-semibold text-balance">
 						{item.event.title}
 					</h3>
-					<p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+					<p
+						class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted"
+					>
 						<span class="flex items-center gap-1.5 tabular-nums">
 							<Clock size={14} class="shrink-0" aria-hidden="true" />
 							{formatTime(item.start)} – {formatTime(item.end)}

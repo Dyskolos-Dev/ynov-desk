@@ -36,7 +36,7 @@
 	<div class="space-y-4" aria-busy="true">
 		{#each { length: 3 }, index (index)}
 			<div class="flex items-center gap-3 px-2">
-				<Skeleton class="h-8 w-18 rounded-lg" />
+				<Skeleton class="h-8 w-24 rounded-lg" />
 				<div class="flex-1 space-y-1.5">
 					<Skeleton class="h-3.5 w-3/4" />
 					<Skeleton class="h-3 w-1/2" />
@@ -78,7 +78,7 @@
 							>
 								<span
 									class={[
-										'inline-flex h-8 min-w-18 shrink-0 items-center justify-center rounded-lg px-2.5 text-sm font-semibold whitespace-nowrap tabular-nums ring-1 ring-inset',
+										'inline-flex h-8 min-w-24 shrink-0 items-center justify-center rounded-lg px-2.5 text-sm font-semibold whitespace-nowrap tabular-nums ring-1 ring-inset',
 										chipTones[gradeTone(gradeOn20(grade))]
 									]}
 								>
@@ -89,8 +89,9 @@
 										{grade.itemName}
 									</span>
 									<span class="block truncate text-[13px] text-muted">
-										{grade.courseName}{#if gradedAt}
-											· {formatRelative(gradedAt, now)}{/if}
+										{grade.courseName}{gradedAt
+											? ` · ${formatRelative(gradedAt, now)}`
+											: ''}
 									</span>
 								</span>
 							</a>

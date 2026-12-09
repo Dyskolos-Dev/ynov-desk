@@ -10,7 +10,8 @@
 	import DueThisWeekCard from '#lib/components/home/DueThisWeekCard.svelte';
 	import LatestGradesCard from '#lib/components/home/LatestGradesCard.svelte';
 	import NotificationsCard from '#lib/components/home/NotificationsCard.svelte';
-	import TodayHero, { type SummaryItem } from '#lib/components/home/TodayHero.svelte';
+	import type { SummaryItem } from '#lib/components/home/summary.js';
+	import TodayHero from '#lib/components/home/TodayHero.svelte';
 	import TodayScheduleCard from '#lib/components/home/TodayScheduleCard.svelte';
 	import { assignments, moodleGrades, notifications } from '#lib/stores/data.svelte.js';
 	import { session } from '#lib/stores/session.svelte.js';

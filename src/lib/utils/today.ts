@@ -57,7 +57,11 @@ export function greeting(now: Date): Greeting {
 	const weekend = isWeekend(now);
 	switch (period) {
 		case 'morning':
-			return { period, hello: 'Bonjour', line: weekend ? 'Bon week-end !' : 'Bonne matinée !' };
+			return {
+				period,
+				hello: 'Bonjour',
+				line: weekend ? 'Bon week-end !' : 'Bonne matinée !'
+			};
 		case 'noon':
 			return { period, hello: 'Bonjour', line: 'Bon appétit !' };
 		case 'afternoon':

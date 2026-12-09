@@ -1,18 +1,5 @@
-<script lang="ts" module>
-	import type { LucideIcon } from '@lucide/svelte';
-
-	/** Pastille de résumé sous la salutation : « 3 cours aujourd'hui », « 1 devoir en retard »… */
-	export interface SummaryItem {
-		key: string;
-		icon: LucideIcon;
-		label: string;
-		/** Page ouverte au clic. */
-		route?: '/calendar' | '/assignments';
-		tone?: 'neutral' | 'danger';
-	}
-</script>
-
 <script lang="ts">
+	import type { LucideIcon } from '@lucide/svelte';
 	import MoonStar from '@lucide/svelte/icons/moon-star';
 	import Sun from '@lucide/svelte/icons/sun';
 	import Sunrise from '@lucide/svelte/icons/sunrise';
@@ -25,6 +12,7 @@
 	import { greeting, type DayPeriod } from '#lib/utils/today.js';
 
 	import NextCourseHero from './NextCourseHero.svelte';
+	import type { SummaryItem } from './summary.js';
 
 	interface Props {
 		/** Prénom de l'étudiant, s'il est connu. */
@@ -74,7 +62,7 @@
 			<p
 				data-rise
 				style:--rise="0"
-				class="eyebrow flex items-center gap-1.5 text-primary-soft-foreground"
+				class="flex items-center gap-1.5 eyebrow text-primary-soft-foreground"
 			>
 				<PeriodIcon size={14} strokeWidth={2.25} aria-hidden="true" />
 				{formatDay(now)}

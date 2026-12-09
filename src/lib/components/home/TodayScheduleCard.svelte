@@ -56,10 +56,7 @@
 						aria-current={current ? 'time' : undefined}
 					>
 						<span
-							class={[
-								'w-14 shrink-0 text-right tabular-nums',
-								past && 'opacity-55'
-							]}
+							class={['w-14 shrink-0 text-right tabular-nums', past && 'opacity-55']}
 						>
 							{#if item.event.allDay}
 								<span class="block text-caption font-medium">Journée</span>

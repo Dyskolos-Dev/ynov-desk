@@ -28,7 +28,6 @@
 	let { assignments, now, limit = 5, class: className }: Props = $props();
 
 	const items = $derived(dueThisWeek(assignments.data ?? [], now));
-	const overdueCount = $derived(items.filter((item) => item.overdue).length);
 	const shown = $derived(items.slice(0, limit));
 	const hidden = $derived(items.length - shown.length);
 
@@ -74,9 +73,6 @@
 
 <Card title="À rendre cette semaine" class={className}>
 	{#snippet actions()}
-		{#if overdueCount > 0}
-			<Badge variant="danger" dot>{overdueCount} en retard</Badge>
-		{/if}
 		<a
 			href={resolve('/assignments')}
 			class="text-[13px] font-medium text-primary hover:underline"
