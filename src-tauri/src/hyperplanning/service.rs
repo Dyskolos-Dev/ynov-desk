@@ -227,21 +227,27 @@ async fn read_page(
     let started = Instant::now();
     let mut reading = Reading::new(started, has_account);
     let mut parse_error: Option<ParseError> = None;
+    // Relevé reçu avant l'ouverture de « Résultats » (page d'arrivée), gardé en dernier recours.
+    let mut landing: Option<HyperplanningReport> = None;
+    let found = |report: &HyperplanningReport, from: &str| {
+        log::info!(
+            "notes Hyperplanning lues ({from}) : {} note(s), {} matière(s) en {} s",
+            report.grades.len(),
+            report.subjects.len(),
+            started.elapsed().as_secs()
+        );
+        store(app, source, report, notify);
+        Some((HyperplanningStatus::Ok, None))
+    };
     loop {
         tokio::time::sleep(PROBE_INTERVAL).await;
         let probe = probe(&webview).await;
         if let Some(probe) = &probe {
             match parse::latest_report(&probe.messages()) {
-                Ok(Some(report)) => {
-                    log::info!(
-                        "notes Hyperplanning lues : {} note(s), {} matière(s) en {} s",
-                        report.grades.len(),
-                        report.subjects.len(),
-                        started.elapsed().as_secs()
-                    );
-                    store(app, source, &report, notify);
-                    return Some((HyperplanningStatus::Ok, None));
+                Ok(Some(report)) if reading.has_opened() => {
+                    return found(&report, "rubrique « Résultats »");
                 }
+                Ok(Some(report)) => landing = Some(report),
                 Ok(None) => {}
                 Err(err) => {
                     log::warn!("notes Hyperplanning illisibles : {err}");
@@ -249,16 +255,24 @@ async fn read_page(
                 }
             }
         }
+        if reading.landing_fallback_due(Instant::now()) {
+            if let Some(report) = landing.take() {
+                return found(&report, "page d'arrivée");
+            }
+        }
         match reading.next(probe.as_ref(), Instant::now()) {
             Step::Wait => {}
             Step::OpenNotes => open_notes(&webview).await,
             Step::Done(finish) => {
+                if let Some(report) = landing.take() {
+                    return found(&report, "page d'arrivée");
+                }
                 return Some(conclude(
                     finish,
                     parse_error.as_ref(),
                     &reading,
                     has_account,
-                ))
+                ));
             }
         }
     }

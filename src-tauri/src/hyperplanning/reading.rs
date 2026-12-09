@@ -3,8 +3,12 @@
 //! puis conclure.
 //!
 //! [`Reading::next`] reçoit chaque lecture de la page ([`PageProbe`], ou rien si la page ne
-//! répond pas) et dit quoi faire : attendre, ouvrir la page des notes, ou conclure
-//! ([`Finish`]). Le service (`super::service`) arrête dès qu'un relevé est lu.
+//! répond pas) et dit quoi faire : attendre, ouvrir la rubrique « Résultats », ou conclure
+//! ([`Finish`]). Le service (`super::service`) arrête dès qu'un relevé est lu **après**
+//! l'ouverture de « Résultats » ([`Reading::has_opened`]) : c'est ce que montre cette rubrique
+//! qui fait foi. Un relevé reçu avant (page d'arrivée déjà sur les notes) n'est gardé que si
+//! « Résultats » n'envoie rien de plus dans les [`LANDING_FALLBACK_DELAY`] qui suivent son
+//! ouverture ([`Reading::landing_fallback_due`]), ou à la fin de la lecture.
 
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
@@ -19,6 +23,9 @@ pub const READ_TIMEOUT: Duration = Duration::from_secs(60);
 pub const SETTLE_DELAY: Duration = Duration::from_secs(4);
 /// Intervalle entre deux tentatives d'ouverture de la page des notes.
 pub const OPEN_INTERVAL: Duration = Duration::from_secs(4);
+/// Attente, après la première ouverture de « Résultats », des notes qu'elle reçoit avant de
+/// garder celles reçues sur la page d'arrivée (rubrique déjà affichée, qui ne les renvoie pas).
+pub const LANDING_FALLBACK_DELAY: Duration = Duration::from_secs(10);
 /// Nombre maximal de tentatives d'ouverture.
 pub const MAX_OPEN_ATTEMPTS: u32 = 5;
 /// Attente après la dernière tentative avant de conclure qu'aucune note n'est reconnue.
@@ -60,6 +67,7 @@ pub struct Reading {
     /// Arrivée sur la page de connexion actuelle, et si elle peut se remplir seule.
     sign_in: Option<(Instant, bool)>,
     open_attempts: u32,
+    first_open: Option<Instant>,
     last_open: Option<Instant>,
     /// Fonctions Hyperplanning vues (journal quand aucune note n'est reconnue).
     functions: BTreeSet<String>,
@@ -73,9 +81,22 @@ impl Reading {
             landed_at: None,
             sign_in: None,
             open_attempts: 0,
+            first_open: None,
             last_open: None,
             functions: BTreeSet::new(),
         }
+    }
+
+    /// La rubrique « Résultats » a été ouverte : un relevé lu maintenant est celui qu'elle montre.
+    pub fn has_opened(&self) -> bool {
+        self.first_open.is_some()
+    }
+
+    /// Plus rien n'est attendu de « Résultats » : un relevé reçu sur la page d'arrivée peut être
+    /// gardé.
+    pub fn landing_fallback_due(&self, now: Instant) -> bool {
+        self.first_open
+            .is_some_and(|at| now.saturating_duration_since(at) >= LANDING_FALLBACK_DELAY)
     }
 
     /// Fonctions Hyperplanning vues pendant la lecture.
@@ -126,6 +147,7 @@ impl Reading {
         if self.open_attempts < MAX_OPEN_ATTEMPTS {
             if due {
                 self.open_attempts += 1;
+                self.first_open.get_or_insert(now);
                 self.last_open = Some(now);
                 return Step::OpenNotes;
             }
@@ -233,6 +255,25 @@ mod tests {
                 (29, Step::Done(Finish::Unrecognized)),
             ]
         );
+    }
+
+    #[test]
+    fn landing_reports_wait_for_the_results_section() {
+        let start = Instant::now();
+        let mut reading = Reading::new(start, true);
+        let at = |second| start + Duration::from_secs(second);
+        for second in 1..=4 {
+            assert_eq!(reading.next(Some(&probe(HP)), at(second)), Step::Wait);
+        }
+        // Avant l'ouverture de « Résultats », un relevé n'est pas définitif.
+        assert!(!reading.has_opened());
+        assert!(!reading.landing_fallback_due(at(4)));
+        assert_eq!(reading.next(Some(&probe(HP)), at(5)), Step::OpenNotes);
+        assert!(reading.has_opened());
+        // Les relances n'avancent pas l'échéance : elle part de la première ouverture.
+        assert_eq!(reading.next(Some(&probe(HP)), at(9)), Step::OpenNotes);
+        assert!(!reading.landing_fallback_due(at(14)));
+        assert!(reading.landing_fallback_due(at(15)));
     }
 
     #[test]

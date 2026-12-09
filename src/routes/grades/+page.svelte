@@ -25,11 +25,18 @@
 		Spinner,
 		TextField
 	} from '#lib/components/ui/index.js';
-	import { hyperplanningGrades, moodleGrades } from '#lib/stores/data.svelte.js';
+	import { courses, hyperplanningGrades, moodleGrades } from '#lib/stores/data.svelte.js';
 	import { session } from '#lib/stores/session.svelte.js';
 	import { settings } from '#lib/stores/settings.svelte.js';
-	import { formatNumber, formatRelative, parseDate } from '#lib/utils/format.js';
-	import { gradeTone, groupBySubject, groupGrades, scaleOn20 } from '#lib/utils/grades.js';
+	import { formatNumber, formatRelative, parseDate, plural } from '#lib/utils/format.js';
+	import {
+		currentSchoolYearGrades,
+		gradeTone,
+		groupBySubject,
+		groupGrades,
+		scaleOn20,
+		schoolYearStart
+	} from '#lib/utils/grades.js';
 
 	/**
 	 * Notes : les notes Hyperplanning lues dans la page Hyperplanning de l'étudiant et affichées
@@ -128,12 +135,22 @@
 		const current = view;
 		const moodle = session.moodleConnected;
 		untrack(() => {
-			if (current === 'moodle' && moodle) void moodleGrades.ensure();
+			if (current === 'moodle' && moodle) {
+				void moodleGrades.ensure();
+				// Les cours datent les notes sans date (filtre de l'année scolaire).
+				void courses.ensure();
+			}
 		});
 	});
 
+	// Seulement les notes de l'année scolaire en cours (depuis le 1er septembre).
+	const yearStart = schoolYearStart(new Date());
+	const yearLabel = `${yearStart.getFullYear()}-${yearStart.getFullYear() + 1}`;
+	const schoolYear = $derived(
+		currentSchoolYearGrades(moodleGrades.data ?? [], courses.data ?? [], new Date())
+	);
 	const moodleCourses = $derived(
-		groupGrades(moodleGrades.data ?? [], (grade) => grade.courseName).sort((a, b) =>
+		groupGrades(schoolYear.grades, (grade) => grade.courseName).sort((a, b) =>
 			a.name.localeCompare(b.name, 'fr')
 		)
 	);
@@ -429,12 +446,23 @@
 			loading={skeleton}
 		>
 			{#if moodleGrades.data}
+				<p class="mb-3 text-caption text-muted">
+					Année scolaire {yearLabel} : notes depuis le 1er septembre.
+					{#if schoolYear.hiddenUndated > 0}
+						{plural(
+							schoolYear.hiddenUndated,
+							'note sans date masquée',
+							'notes sans date masquées'
+						)}
+						(cours d'une année précédente ou non daté).
+					{/if}
+				</p>
 				{#if moodleCourses.length === 0}
 					<Card>
 						<EmptyState
 							icon={GraduationCap}
-							title="Aucune note Moodle"
-							description="Aucune activité notée dans vos cours pour le moment."
+							title="Aucune note Moodle cette année"
+							description="Aucune activité notée dans vos cours depuis le 1er septembre."
 						/>
 					</Card>
 				{:else}

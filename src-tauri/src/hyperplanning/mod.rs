@@ -17,8 +17,8 @@
 //! mot de passe manipulé ici. Un script d'initialisation ([`capture::CAPTURE_SCRIPT`]) observe
 //! les messages que l'application décode (`JSON.parse`…) et garde ceux qui portent des notes ;
 //! c'est indépendant de la mise en page, et seul le format des données compte. Rien n'est envoyé
-//! au serveur par Ynov Desktop : au plus, la page « Dernières notes » est ouverte comme d'un clic
-//! ([`capture::OPEN_NOTES_SCRIPT`]), ce qui ne modifie rien.
+//! au serveur par Ynov Desktop : au plus, la rubrique « Résultats » (celle où l'étudiant voit ses
+//! notes) est ouverte comme d'un clic ([`capture::OPEN_NOTES_SCRIPT`]), ce qui ne modifie rien.
 //!
 //! ## Déroulement d'une lecture ([`service`])
 //!
@@ -27,8 +27,9 @@
 //!    prend ce qu'elle a déjà reçu.
 //! 2. Toutes les 1,5 s, [`capture::PROBE_SCRIPT`] renvoie l'hôte de la page et les messages
 //!    copiés ; [`reading::Reading`] décide : attendre (connexion automatique en cours), ouvrir
-//!    « Dernières notes », ou conclure : pas connecté, page sans notes reconnues, Hyperplanning
-//!    injoignable (au plus une minute).
+//!    « Résultats », ou conclure : pas connecté, page sans notes reconnues, Hyperplanning
+//!    injoignable (au plus une minute). Le relevé gardé est celui reçu par « Résultats » ; celui
+//!    de la page d'arrivée ne sert que si « Résultats » n'en envoie pas (rubrique déjà affichée).
 //! 3. Le relevé lu ([`parse`], pur et testé sur des fixtures anonymes) est gardé en base (table
 //!    `cache`, clé [`CACHE_KEY`]) : la page Notes et l'accueil l'affichent hors ligne.
 //!

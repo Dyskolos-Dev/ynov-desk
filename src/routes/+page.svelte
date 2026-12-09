@@ -15,6 +15,7 @@
 	import TodayScheduleCard from '#lib/components/home/TodayScheduleCard.svelte';
 	import {
 		assignments,
+		courses,
 		hyperplanningGrades,
 		moodleGrades,
 		notifications
@@ -59,6 +60,8 @@
 			if (moodle) {
 				void assignments.ensure(60_000);
 				void moodleGrades.ensure(60_000);
+				// Les cours datent les notes Moodle sans date (filtre de l'année scolaire).
+				void courses.ensure(60_000);
 				void notifications.ensure(60_000);
 			}
 		});
@@ -148,6 +151,7 @@
 			<DueThisWeekCard {assignments} {now} />
 			<LatestGradesCard
 				grades={moodleGrades}
+				{courses}
 				hyperplanning={hyperplanningGrades.data}
 				{now}
 				class="@2xl:col-span-2"

@@ -10,8 +10,9 @@
 //!   reconnue.
 //! - [`PROBE_SCRIPT`] (toutes les secondes pendant une lecture) : renvoie l'hôte de la page, la
 //!   présence d'un champ mot de passe et **retire** les copies faites ([`PageProbe`]).
-//! - [`OPEN_NOTES_SCRIPT`] : ouvre la page « Dernières notes » comme le ferait un clic de
-//!   l'étudiant (menu « Résultats » ou « Notes », puis « Dernières notes »). Seuls des éléments
+//! - [`OPEN_NOTES_SCRIPT`] : ouvre la rubrique « Résultats » comme le ferait un clic de
+//!   l'étudiant (puis l'entrée « Notes »/« Dernières notes » si elle s'ouvre en menu) ; sans
+//!   rubrique « Résultats », la page « Dernières notes » ou le menu « Notes ». Seuls des éléments
 //!   dont le texte est exactement l'un de ces libellés sont cliqués : jamais un bouton de
 //!   formulaire ni un lien vers un autre site.
 
@@ -141,13 +142,16 @@ pub const PROBE_SCRIPT: &str = r#"(() => {
   }
 })()"#;
 
-/// Script d'ouverture de la page des notes : renvoie `"page"` (lien « Dernières notes » cliqué),
-/// `"menu"` (menu « Résultats »/« Notes » ouvert, puis la page cliquée dès qu'elle apparaît) ou
-/// `"none"` (rien trouvé).
+/// Script d'ouverture des notes : renvoie `"menu"` (rubrique « Résultats » ouverte, à défaut menu
+/// « Notes », puis l'entrée des notes cliquée si elle vient d'apparaître, comme un sous-menu),
+/// `"page"` (pas de rubrique « Résultats » : lien « Dernières notes » cliqué) ou `"none"` (rien
+/// trouvé).
 pub const OPEN_NOTES_SCRIPT: &str = r#"(() => {
   try {
-    const PAGES = ['dernieres notes', 'mes notes', 'releve de notes', 'last grades', 'my grades'];
-    const MENUS = ['resultats', 'notes', 'results', 'grades'];
+    // La rubrique « Résultats » d'abord : c'est elle que l'étudiant consulte pour ses notes.
+    const SECTIONS = ['resultats', 'mes resultats', 'results'];
+    const PAGES = ['dernieres notes', 'mes notes', 'releve de notes', 'notes', 'last grades', 'my grades', 'grades'];
+    const MENUS = ['notes', 'grades'];
     const norm = (text) => String(text || '')
       .normalize('NFD')
       .replace(/[̀-ͯ]/g, '')
@@ -208,21 +212,28 @@ pub const OPEN_NOTES_SCRIPT: &str = r#"(() => {
       el.dispatchEvent(new MouseEvent('mouseup', init));
       el.dispatchEvent(new MouseEvent('click', init));
     };
-    const page = find(PAGES);
+    // Ouvre la rubrique, puis l'entrée des notes si le clic vient de l'afficher (sous-menu) :
+    // une entrée déjà visible avant (encart d'accueil…) n'est pas suivie.
+    const openMenu = (menu) => {
+      const shown = find(PAGES);
+      click(menu);
+      setTimeout(() => {
+        try {
+          const next = find(PAGES);
+          if (next && next !== shown && !menu.contains(next)) click(next);
+        } catch (error) {}
+      }, 600);
+      return 'menu';
+    };
+    const section = find(SECTIONS);
+    if (section) return openMenu(section);
+    const page = find(PAGES.filter((label) => !MENUS.includes(label)));
     if (page) {
       click(page);
       return 'page';
     }
     const menu = find(MENUS);
-    if (!menu) return 'none';
-    click(menu);
-    setTimeout(() => {
-      try {
-        const next = find(PAGES);
-        if (next) click(next);
-      } catch (error) {}
-    }, 600);
-    return 'menu';
+    return menu ? openMenu(menu) : 'none';
   } catch (error) {
     return 'none';
   }
@@ -419,6 +430,13 @@ mod tests {
         assert!(!PROBE_SCRIPT.contains(".value"));
         // Seuls des libellés de navigation sont cliqués, jamais un envoi de formulaire.
         assert!(OPEN_NOTES_SCRIPT.contains("dernieres notes"));
+        // La rubrique « Résultats » est ouverte en premier.
+        let sections = OPEN_NOTES_SCRIPT
+            .find("const section = find(SECTIONS)")
+            .unwrap();
+        let pages = OPEN_NOTES_SCRIPT.find("const page = find(PAGES").unwrap();
+        assert!(sections < pages);
+        assert!(OPEN_NOTES_SCRIPT.contains("'resultats'"));
         assert!(OPEN_NOTES_SCRIPT.contains(r#"form button[type="submit"]"#));
         assert!(!OPEN_NOTES_SCRIPT.contains(".submit("));
     }

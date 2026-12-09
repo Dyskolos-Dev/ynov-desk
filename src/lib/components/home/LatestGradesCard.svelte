@@ -3,11 +3,12 @@
 	import type { ClassValue } from 'svelte/elements';
 
 	import { resolve } from '$app/paths';
-	import type { Grade, HyperplanningGrades } from '#lib/api/types.js';
+	import type { Course, Grade, HyperplanningGrades } from '#lib/api/types.js';
 	import ConnectGate from '#lib/components/auth/ConnectGate.svelte';
 	import { Card, EmptyState, ErrorState, Skeleton } from '#lib/components/ui/index.js';
 	import { formatRelative } from '#lib/utils/format.js';
 	import {
+		currentSchoolYearGrades,
 		gradeTone,
 		latestHyperplanning,
 		latestMoodle,
@@ -18,17 +19,19 @@
 
 	/**
 	 * Dernières notes de l'accueil : celles d'Hyperplanning dès qu'un relevé contient des notes,
-	 * sinon (Hyperplanning non renseigné, jamais lu ou sans note) celles de Moodle.
+	 * sinon (Hyperplanning non renseigné, jamais lu ou sans note) celles de Moodle de l'année
+	 * scolaire en cours (les cours servent à dater les notes sans date).
 	 */
 	interface Props {
 		grades: Resource<Grade[]>;
+		courses: Resource<Course[]>;
 		/** Notes Hyperplanning connues (`null` tant qu'elles ne sont pas chargées). */
 		hyperplanning: HyperplanningGrades | null;
 		now: Date;
 		class?: ClassValue;
 	}
 
-	let { grades, hyperplanning, now, class: className }: Props = $props();
+	let { grades, courses, hyperplanning, now, class: className }: Props = $props();
 
 	const hpReport = $derived(
 		hyperplanning && hyperplanning.status !== 'notConfigured' ? hyperplanning.report : null
@@ -37,11 +40,18 @@
 	const latest = $derived<LatestGradeItem[]>(
 		hpReport && fromHyperplanning
 			? latestHyperplanning(hpReport, LATEST_GRADES_COUNT)
-			: latestMoodle(latestGrades(grades.data ?? []))
+			: latestMoodle(
+					latestGrades(
+						currentSchoolYearGrades(grades.data ?? [], courses.data ?? [], now).grades
+					)
+				)
 	);
 	const gradesHref = $derived(
 		fromHyperplanning ? resolve('/grades') : `${resolve('/grades')}?vue=moodle`
 	);
+
+	const rowClass =
+		'flex items-center gap-3.5 rounded-control px-2 py-2 transition-colors hover:bg-surface-hover';
 
 	/** Pastille de note : mêmes couleurs que les badges du kit, en plus grand. */
 	const chipTones: Record<ReturnType<typeof gradeTone>, string> = {
@@ -71,10 +81,7 @@
 		{#each items as grade (grade.id)}
 			<li>
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- gradesHref vient de resolve() -->
-				<a
-					href={gradesHref}
-					class="flex items-center gap-3.5 rounded-control px-2 py-2 transition-colors hover:bg-surface-hover"
-				>
+				<a href={gradesHref} class={rowClass}>
 					<span
 						class={[
 							'inline-flex h-8 min-w-24 shrink-0 items-center justify-center rounded-lg px-2.5 text-sm font-semibold whitespace-nowrap tabular-nums ring-1 ring-inset',
@@ -117,7 +124,7 @@
 				{#if latest.length === 0}
 					<EmptyState
 						icon={GraduationCap}
-						title="Pas encore de note"
+						title="Pas encore de note cette année"
 						description="Tes prochaines notes s'afficheront ici dès leur publication."
 						class="py-6"
 					/>

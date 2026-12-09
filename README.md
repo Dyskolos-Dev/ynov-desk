@@ -2,9 +2,9 @@
 
 Application de bureau Windows qui réunit au même endroit les outils d'un étudiant YNOV :
 
-- **Moodle** : cours, fichiers (avec synchronisation locale), devoirs, notifications et notes ;
+- **Moodle** : cours, fichiers (avec synchronisation locale), devoirs, notifications et notes (celles de l'année scolaire en cours, depuis le 1er septembre) ;
 - **Extranet YNOV** : le site affiché tel quel dans la fenêtre de l'application ;
-- **Notes (Hyperplanning)** : les notes lues dans la page Hyperplanning de l'étudiant et affichées dans l'application (par matière avec les moyennes, ou les plus récentes d'abord), sur l'accueil et en notification Windows ; la page Hyperplanning elle-même reste à un clic (« Ouvrir Hyperplanning ») ;
+- **Notes (Hyperplanning)** : les notes de la rubrique « Résultats », lues dans la page Hyperplanning de l'étudiant et affichées dans l'application (par matière avec les moyennes, ou les plus récentes d'abord), sur l'accueil et en notification Windows ; la page Hyperplanning elle-même reste à un clic (« Ouvrir Hyperplanning ») ;
 - **Messagerie, Teams, OneDrive** et les **sites ajoutés** par l'étudiant (bouton « + » de la barre latérale) : affichés de la même façon, chacun dans sa rubrique ;
 - **Calendrier** : échéances Moodle et abonnements iCal (emploi du temps Hyperplanning, etc.) dans une seule vue.
 

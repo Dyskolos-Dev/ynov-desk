@@ -1,6 +1,12 @@
-import type { Grade, HyperplanningGrade, HyperplanningReport, IsoDate } from '#lib/api/types.js';
+import type {
+	Course,
+	Grade,
+	HyperplanningGrade,
+	HyperplanningReport,
+	IsoDate
+} from '#lib/api/types.js';
 
-import { formatNumber } from './format.js';
+import { formatNumber, parseDate } from './format.js';
 
 /** Note ramenée sur 20, ou `null` si elle n'est pas numérique. */
 export function gradeOn20(grade: Grade): number | null {
@@ -210,4 +216,56 @@ export function latestMoodle(grades: Grade[]): LatestGradeItem[] {
 		subject: grade.courseName,
 		date: grade.gradedAt ? new Date(grade.gradedAt) : null
 	}));
+}
+
+// ---------------------------------------------------------------------------
+// Année scolaire (notes Moodle)
+// ---------------------------------------------------------------------------
+
+/**
+ * Début de l'année scolaire en cours le `now` : le 1er septembre à minuit (heure locale) de
+ * l'année, ou de l'année précédente avant septembre (31 août 2026 → 1er sept. 2025 ;
+ * 1er sept. 2026 → 1er sept. 2026 ; janvier 2027 → 1er sept. 2026).
+ */
+export function schoolYearStart(now: Date): Date {
+	const year = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+	return new Date(year, 8, 1);
+}
+
+/** Notes Moodle de l'année scolaire en cours, et le nombre de notes sans date écartées. */
+export interface SchoolYearGrades {
+	grades: Grade[];
+	/** Notes sans date dont le cours n'est pas de cette année (ou de date inconnue). */
+	hiddenUndated: number;
+}
+
+/**
+ * Ne garde que les notes Moodle de l'année scolaire en cours (depuis le 1er septembre, voir
+ * {@link schoolYearStart}). Une note datée compte selon sa date. Une note sans date (total du
+ * cours, note posée sans date de correction) compte selon son cours : gardée si le cours commence
+ * cette année scolaire, écartée sinon, ou si le cours ou sa date de début sont inconnus.
+ */
+export function currentSchoolYearGrades(
+	grades: Grade[],
+	courses: Pick<Course, 'id' | 'startDate'>[],
+	now: Date
+): SchoolYearGrades {
+	const start = schoolYearStart(now).getTime();
+	const courseStart = new Map<number, number | null>();
+	for (const course of courses) {
+		courseStart.set(course.id, parseDate(course.startDate)?.getTime() ?? null);
+	}
+	const kept: Grade[] = [];
+	let hiddenUndated = 0;
+	for (const grade of grades) {
+		const at = parseDate(grade.gradedAt)?.getTime();
+		if (at !== undefined) {
+			if (at >= start) kept.push(grade);
+			continue;
+		}
+		const begins = grade.courseId === null ? null : (courseStart.get(grade.courseId) ?? null);
+		if (begins !== null && begins >= start) kept.push(grade);
+		else hiddenUndated += 1;
+	}
+	return { grades: kept, hiddenUndated };
 }
