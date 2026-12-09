@@ -40,12 +40,14 @@ pub const MINIMIZED_ARG: &str = "--minimized";
 /// échouer au lancement.
 const SMALL_ICON: Image<'static> = tauri::include_image!("./icons/32x32.png");
 
-const TRAY_ID: &str = "main";
+/// Identifiant de l'icône de la zone de notification (son infobulle donne aussi le nombre de
+/// messages non lus, voir `portal::unread`).
+pub(crate) const TRAY_ID: &str = "main";
 const MENU_OPEN: &str = "open";
 const MENU_QUIT: &str = "quit";
 
 /// Affiche, restaure et met au premier plan la fenêtre principale, avec les sites intégrés
-/// qu'elle montrait.
+/// qu'elle montrait et la pastille des messages non lus sur son icône de la barre des tâches.
 ///
 /// `get_window` et non `get_webview_window` : dès qu'un site intégré est affiché, la fenêtre
 /// a plusieurs webviews et `get_webview_window` renvoie `None`.
@@ -56,6 +58,8 @@ pub fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
         let _ = window.set_focus();
     }
     portal::resume(app);
+    // Windows oublie la pastille quand la fenêtre quitte la barre des tâches.
+    portal::unread::restore_taskbar_badge(app);
 }
 
 /// Masque la fenêtre dans la zone de notification, sites intégrés compris (voir [`portal::suspend`]).
@@ -138,6 +142,14 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn on_window_event(window: &Window, event: &WindowEvent) {
+    // Fenêtre réaffichée ou recréée dans la barre des tâches (le bouton de la barre des tâches
+    // peut naître après `show`) : la pastille des messages non lus est réappliquée.
+    if let WindowEvent::Focused(true) = event {
+        if window.label() == MAIN_WINDOW {
+            portal::unread::restore_taskbar_badge(window.app_handle());
+        }
+        return;
+    }
     if let WindowEvent::CloseRequested { api, .. } = event {
         if window.label() != MAIN_WINDOW {
             return;
@@ -214,6 +226,7 @@ pub fn run() {
             portal::commands::portal_reload,
             portal::commands::portal_navigate_home,
             portal::commands::portal_open_external,
+            portal::commands::portal_unread_counts,
             portal::commands::ynov_sso_status,
             portal::commands::ynov_sso_save,
             portal::commands::ynov_sso_clear,

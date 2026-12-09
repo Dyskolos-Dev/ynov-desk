@@ -467,6 +467,17 @@ pub struct PortalPageLoad {
     pub loading: bool,
 }
 
+/// Messages non lus de Messagerie et Teams, lus dans leur page (voir `crate::portal::unread`) :
+/// charge utile de l'événement `portal-unread` et réponse de `portal_unread_counts`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PortalUnread {
+    /// Nombre de non-lus par site ; un site sans non-lu (ou jamais lu) est absent.
+    pub counts: BTreeMap<SiteId, u32>,
+    /// Somme des nombres (barre des tâches).
+    pub total: u32,
+}
+
 /// Compte YNOV enregistré pour remplir la connexion `sso.ynov.com` des sites intégrés et la
 /// connexion Microsoft de Messagerie, Teams et OneDrive (voir `crate::portal::sso`). Ne contient
 /// jamais le mot de passe.
@@ -889,6 +900,15 @@ mod tests {
                 "url": "https://extranet.ynov.com/",
                 "loading": true
             })
+        );
+
+        let unread = PortalUnread {
+            counts: BTreeMap::from([(SiteId::parse("teams").unwrap(), 2)]),
+            total: 2,
+        };
+        assert_eq!(
+            serde_json::to_value(unread).unwrap(),
+            serde_json::json!({ "counts": { "teams": 2 }, "total": 2 })
         );
     }
 

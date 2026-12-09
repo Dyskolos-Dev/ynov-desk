@@ -10,6 +10,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 - **Accueil « Aujourd'hui »** : le prochain cours en tête de page (salle et compte à rebours : « dans 25 min », « en cours, fin à 11 h 30 », sinon le premier cours de demain), les devoirs Moodle à rendre cette semaine (retards signalés, un clic ouvre le devoir) et les 5 dernières notes, au-dessus de la frise du jour et des notifications.
 - Messagerie, Teams et OneDrive se connectent tout seuls avec le compte YNOV enregistré dans **Paramètres → Compte YNOV** (le même que pour l'extranet) : la connexion Microsoft choisit ce compte dans la liste des comptes, saisit l'adresse e-mail puis le mot de passe et répond « Oui » à « Rester connecté ? ». Une seule tentative par étape (un mot de passe refusé n'est jamais renvoyé) ; la validation en deux étapes (Microsoft Authenticator, code) reste à faire soi-même.
+- **Messages non lus** de Messagerie et Teams en un coup d'œil : une pastille sur leur rubrique de la barre latérale (« 99+ » au-delà de 99) et sur l'icône de la barre des tâches (total, « 9+ » au-delà de 9 ; nombre exact dans l'infobulle de la zone de notification), mises à jour en moins d'une minute même site fermé. Avec un compte YNOV enregistré, les deux sites se chargent masqués au lancement (environ 0,5 à 1 Go de mémoire ; masquer leur rubrique dans **Paramètres → Barre latérale** l'évite). Seul le nombre est lu, jamais le contenu des messages.
 
 ### Supprimé
 
