@@ -1,0 +1,209 @@
+{
+	"nom": "PageDernieresNotes",
+	"data": {
+		"avecDetailsDevoir": true,
+		"avecDetailsService": true,
+		"listeDevoirs": {
+			"_T": 24,
+			"V": [
+				{
+					"N": "12#dEv0aXq7Lm2_sT9kWp4R",
+					"G": 25,
+					"bareme": { "_T": 10, "V": "20" },
+					"coefficient": { "_T": 10, "V": "1" },
+					"commentaire": "",
+					"date": { "_T": 7, "V": "06/10/2026" },
+					"estDS": false,
+					"estFacultatifBonus": false,
+					"estFacultatifNote": false,
+					"estFacultatifSeuil": false,
+					"estRamenerSur20": false,
+					"genrePublic": 1,
+					"moyenne": { "_T": 10, "V": "12,35" },
+					"note": { "_T": 10, "V": "15" },
+					"noteMax": { "_T": 10, "V": "18" },
+					"noteMin": { "_T": 10, "V": "6" },
+					"service": { "_T": 24, "V": { "N": "12#sErVwEb4kQ9z-fRaMe7" } }
+				},
+				{
+					"N": "12#dEv1bYr8Mn3_tU0lXq5S",
+					"G": 25,
+					"bareme": { "_T": 10, "V": "20" },
+					"coefficient": { "_T": 10, "V": "1,5" },
+					"commentaire": "Projet",
+					"date": { "_T": 7, "V": "13/10/2026" },
+					"estDS": false,
+					"estFacultatifBonus": false,
+					"estFacultatifNote": false,
+					"estFacultatifSeuil": false,
+					"estRamenerSur20": false,
+					"genrePublic": 1,
+					"moyenne": { "_T": 10, "V": "13,08" },
+					"note": { "_T": 10, "V": "12" },
+					"noteMax": { "_T": 10, "V": "17" },
+					"noteMin": { "_T": 10, "V": "10" },
+					"service": { "_T": 24, "V": { "N": "12#sErVwEb4kQ9z-fRaMe7" } }
+				},
+				{
+					"N": "12#dEv2cZs9No4_uV1mYr6T",
+					"G": 25,
+					"bareme": { "_T": 10, "V": "20" },
+					"coefficient": { "_T": 10, "V": "1,5" },
+					"commentaire": "Partiel réseau",
+					"date": { "_T": 7, "V": "20/11/2026" },
+					"estDS": true,
+					"estFacultatifBonus": false,
+					"estFacultatifNote": false,
+					"estFacultatifSeuil": false,
+					"estRamenerSur20": false,
+					"genrePublic": 1,
+					"moyenne": { "_T": 10, "V": "11,42" },
+					"note": { "_T": 10, "V": "13,5" },
+					"noteMax": { "_T": 10, "V": "19" },
+					"noteMin": { "_T": 10, "V": "4,5" },
+					"service": { "_T": 24, "V": { "N": "12#3rEsEau1x8b2ZsEcU0r" } }
+				},
+				{
+					"N": "12#dEv3dAt0Op5_vW2nZs7U",
+					"G": 25,
+					"bareme": { "_T": 10, "V": "20" },
+					"coefficient": { "_T": 10, "V": "1" },
+					"commentaire": "TP noté",
+					"date": { "_T": 7, "V": "27/11/2026" },
+					"estDS": false,
+					"estFacultatifBonus": false,
+					"estFacultatifNote": false,
+					"estFacultatifSeuil": false,
+					"estRamenerSur20": false,
+					"genrePublic": 1,
+					"moyenne": { "_T": 10, "V": "9,75" },
+					"note": { "_T": 10, "V": "|1" },
+					"noteMax": { "_T": 10, "V": "16,25" },
+					"noteMin": { "_T": 10, "V": "2,5" },
+					"service": { "_T": 24, "V": { "N": "12#3rEsEau1x8b2ZsEcU0r" } }
+				},
+				{
+					"N": "12#dEv4eBu1Pq6_wX3oAt8V",
+					"G": 25,
+					"bareme": { "_T": 10, "V": "10" },
+					"coefficient": { "_T": 10, "V": "1" },
+					"commentaire": "Oral",
+					"date": { "_T": 7, "V": "02/12/2026" },
+					"estDS": false,
+					"estFacultatifBonus": false,
+					"estFacultatifNote": true,
+					"estFacultatifSeuil": false,
+					"estRamenerSur20": true,
+					"genrePublic": 1,
+					"moyenne": { "_T": 10, "V": "7,5" },
+					"note": { "_T": 10, "V": "8,5" },
+					"noteMax": { "_T": 10, "V": "10" },
+					"noteMin": { "_T": 10, "V": "3" },
+					"service": { "_T": 24, "V": { "N": "12#_aNgL4iS-c0mMuN1cA" } }
+				},
+				{
+					"N": "12#dEv5fCv2Qr7_xY4pBu9W",
+					"G": 25,
+					"bareme": { "_T": 10, "V": "20" },
+					"coefficient": { "_T": 10, "V": "0,5" },
+					"commentaire": "Quiz",
+					"date": { "_T": 7, "V": "04/12/2026" },
+					"estDS": false,
+					"estFacultatifBonus": true,
+					"estFacultatifNote": false,
+					"estFacultatifSeuil": false,
+					"estRamenerSur20": false,
+					"genrePublic": 1,
+					"moyenne": { "_T": 10, "V": "" },
+					"note": { "_T": 10, "V": "|2" },
+					"noteMax": { "_T": 10, "V": "" },
+					"noteMin": { "_T": 10, "V": "" },
+					"service": { "_T": 24, "V": { "N": "12#_aNgL4iS-c0mMuN1cA" } }
+				},
+				{
+					"N": "12#dEv6gDw3Rs8_yZ5qCv0X",
+					"G": 25,
+					"bareme": { "_T": 10, "V": "20" },
+					"coefficient": { "_T": 10, "V": "2" },
+					"commentaire": "Soutenance",
+					"date": { "_T": 7, "V": "04/12/2026" },
+					"estDS": false,
+					"estFacultatifBonus": false,
+					"estFacultatifNote": false,
+					"estFacultatifSeuil": true,
+					"estRamenerSur20": false,
+					"genrePublic": 1,
+					"moyenne": { "_T": 10, "V": "14" },
+					"note": { "_T": 10, "V": "14" },
+					"noteMax": { "_T": 10, "V": "16" },
+					"noteMin": { "_T": 10, "V": "12" },
+					"service": { "_T": 24, "V": { "N": "12#iNc0nNu-hOrSl1sTe00" } }
+				}
+			]
+		},
+		"listeServices": {
+			"_T": 24,
+			"V": [
+				{
+					"N": "12#sErVwEb4kQ9z-fRaMe7",
+					"G": 13,
+					"baremeService": { "_T": 10, "V": "20" },
+					"matiere": {
+						"_T": 24,
+						"V": {
+							"N": "12#mAtwEb0dEvEl0pPeMe",
+							"G": 7,
+							"L": "Développement web",
+							"couleur": "#3f8fd2",
+							"moyenneClasse": { "_T": 10, "V": "12,71" },
+							"moyenneEtudiant": { "_T": 10, "V": "13,2" },
+							"moyenneMax": { "_T": 10, "V": "17,5" },
+							"moyenneMin": { "_T": 10, "V": "8,25" },
+							"nbNotesEleve": 2
+						}
+					}
+				},
+				{
+					"N": "12#3rEsEau1x8b2ZsEcU0r",
+					"G": 13,
+					"baremeService": { "_T": 10, "V": "20" },
+					"matiere": {
+						"_T": 24,
+						"V": {
+							"N": "12#mAtrEsEau1xSeCuR1t",
+							"G": 7,
+							"L": "Réseaux & sécurité",
+							"couleur": "#a1c349",
+							"moyenneClasse": { "_T": 10, "V": "10,8" },
+							"moyenneEtudiant": { "_T": 10, "V": "13,5" },
+							"moyenneMax": { "_T": 10, "V": "18" },
+							"moyenneMin": { "_T": 10, "V": "4,5" },
+							"nbNotesEleve": 2
+						}
+					}
+				},
+				{
+					"N": "12#_aNgL4iS-c0mMuN1cA",
+					"G": 13,
+					"baremeService": { "_T": 10, "V": "20" },
+					"matiere": {
+						"_T": 24,
+						"V": {
+							"N": "12#mAtaNgL4iSpR0c0mMu",
+							"G": 7,
+							"L": "Anglais.pro & communication",
+							"couleur": "javascript:alert(1)",
+							"moyenneClasse": { "_T": 10, "V": "15" },
+							"moyenneEtudiant": { "_T": 10, "V": "" },
+							"moyenneMax": { "_T": 10, "V": "20" },
+							"moyenneMin": { "_T": 10, "V": "6" },
+							"nbNotesEleve": 2
+						}
+					}
+				}
+			]
+		},
+		"moyenneGeneraleEtudiant": { "_T": 10, "V": "13,42" },
+		"moyenneGeneralePromo": { "_T": 10, "V": "12,1" }
+	}
+}

@@ -229,35 +229,44 @@ async fn read_page(
     let mut parse_error: Option<ParseError> = None;
     // Relevé reçu avant l'ouverture de « Résultats » (page d'arrivée), gardé en dernier recours.
     let mut landing: Option<HyperplanningReport> = None;
-    let found = |report: &HyperplanningReport, from: &str| {
+    // Période affichée (message `PeriodeNotation`, juste avant les notes) : la page vient d'être
+    // chargée, c'est donc celle qu'Hyperplanning montre par défaut.
+    let mut period: Option<String> = None;
+    let found = |report: HyperplanningReport, period: Option<&str>, from: &str| {
+        let report = with_period(report, period);
         log::info!(
             "notes Hyperplanning lues ({from}) : {} note(s), {} matière(s) en {} s",
             report.grades.len(),
             report.subjects.len(),
             started.elapsed().as_secs()
         );
-        store(app, source, report, notify);
+        store(app, source, &report, notify);
         Some((HyperplanningStatus::Ok, None))
     };
     loop {
         tokio::time::sleep(PROBE_INTERVAL).await;
         let probe = probe(&webview).await;
         if let Some(probe) = &probe {
-            match parse::latest_report(&probe.messages()) {
+            let messages = probe.messages();
+            if let Some(label) = parse::latest_period(&messages) {
+                period = Some(label);
+            }
+            match parse::latest_report(&messages) {
                 Ok(Some(report)) if reading.has_opened() => {
-                    return found(&report, "rubrique « Résultats »");
+                    return found(report, period.as_deref(), "rubrique « Résultats »");
                 }
                 Ok(Some(report)) => landing = Some(report),
                 Ok(None) => {}
                 Err(err) => {
                     log::warn!("notes Hyperplanning illisibles : {err}");
+                    log_shapes(&messages);
                     parse_error = Some(err);
                 }
             }
         }
         if reading.landing_fallback_due(Instant::now()) {
             if let Some(report) = landing.take() {
-                return found(&report, "page d'arrivée");
+                return found(report, period.as_deref(), "page d'arrivée");
             }
         }
         match reading.next(probe.as_ref(), Instant::now()) {
@@ -265,7 +274,7 @@ async fn read_page(
             Step::OpenNotes => open_notes(&webview).await,
             Step::Done(finish) => {
                 if let Some(report) = landing.take() {
-                    return found(&report, "page d'arrivée");
+                    return found(report, period.as_deref(), "page d'arrivée");
                 }
                 return Some(conclude(
                     finish,
@@ -273,6 +282,29 @@ async fn read_page(
                     &reading,
                     has_account,
                 ));
+            }
+        }
+    }
+}
+
+/// Relevé avec la période affichée par Hyperplanning, s'il n'en porte pas lui-même.
+fn with_period(mut report: HyperplanningReport, period: Option<&str>) -> HyperplanningReport {
+    if report.period.is_none() {
+        report.period = period.map(str::to_owned);
+    }
+    report
+}
+
+/// Journal de diagnostic (niveau debug) : forme des notes illisibles, sans aucune valeur réelle
+/// (voir [`parse::shape`]), pour adapter la lecture à un format inattendu.
+fn log_shapes(messages: &[serde_json::Value]) {
+    if !log::log_enabled!(log::Level::Debug) {
+        return;
+    }
+    for message in messages {
+        if parse::parse_report(message).is_err() {
+            if let Some(shape) = parse::describe_grades(message) {
+                log::debug!("forme des notes Hyperplanning illisibles : {shape}");
             }
         }
     }
@@ -516,6 +548,25 @@ mod tests {
         assert!(json.contains("\"date\":\"2026-11-27\""));
         assert!(json.contains("\"kind\":\"notReturnedZero\""));
         assert_eq!(serde_json::from_str::<StoredReport>(&json).unwrap(), stored);
+    }
+
+    #[test]
+    fn the_period_is_added_only_when_missing() {
+        let report = |period: Option<&str>| HyperplanningReport {
+            period: period.map(str::to_owned),
+            ..HyperplanningReport::default()
+        };
+        assert_eq!(
+            with_period(report(None), Some("Annuel")).period.as_deref(),
+            Some("Annuel")
+        );
+        assert_eq!(
+            with_period(report(Some("Semestre 1")), Some("Annuel"))
+                .period
+                .as_deref(),
+            Some("Semestre 1")
+        );
+        assert_eq!(with_period(report(None), None).period, None);
     }
 
     #[test]

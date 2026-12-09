@@ -1,0 +1,21 @@
+{
+	"nom": "PeriodeNotation",
+	"data": {
+		"listePeriodes": [
+			{
+				"N": "12#p3r1oDeAnNuElLe2026",
+				"L": "Annuel",
+				"P": 1,
+				"abbr": "",
+				"calendrier": { "_T": 24, "V": { "N": "1#cAlEnDr1eRaNnUeL00", "L": "Annuel" } },
+				"couleur": "#a1b2c3",
+				"dates": {
+					"debut": { "_T": 7, "V": "01/09/2026" },
+					"fin": { "_T": 7, "V": "31/08/2027" }
+				},
+				"publique": { "_T": 24, "V": { "N": "12#pUbL1cPr0m0Gr0uPeA1", "G": 1, "L": "Bachelor | Groupe A1" } }
+			}
+		],
+		"periodeCourante": { "N": "12#p3r1oDeAnNuElLe2026", "L": "Annuel" }
+	}
+}
