@@ -1,9 +1,10 @@
 //! Rappels : une notification Windows quelques minutes avant un cours.
 //!
 //! Sont concernés les événements horaires qui ont un lieu (les cours d'un emploi du temps
-//! iCal). Le délai est fixe pour l'instant ([`LEAD_MINUTES`]) ; les rappels suivent le réglage
-//! `notificationsEnabled`. La source lue est locale (cache iCal) : la vérification, chaque
-//! minute, ne fait aucune requête réseau.
+//! iCal). Le délai se règle dans Paramètres → Notifications (5, 10, 15 ou 30 minutes, 15 par
+//! défaut) ; les rappels suivent l'interrupteur général `notificationsEnabled` et celui des
+//! cours (`notifications.courses`). La source lue est locale (cache iCal) : la vérification,
+//! chaque minute, ne fait aucune requête réseau.
 
 use std::collections::HashMap;
 use std::time::Duration as StdDuration;
@@ -17,8 +18,6 @@ use crate::db::Db;
 use crate::models::CalendarEvent;
 use crate::settings::SettingsState;
 
-/// Délai entre la notification et le début de l'événement.
-pub const LEAD_MINUTES: i64 = 15;
 /// Fréquence de vérification.
 const TICK: StdDuration = StdDuration::from_secs(60);
 
@@ -31,15 +30,16 @@ pub fn should_notify(event: &CalendarEvent) -> bool {
             .is_some_and(|location| !location.trim().is_empty())
 }
 
-/// Événements à annoncer maintenant : début dans `(now, now + LEAD_MINUTES]`, pas encore
-/// annoncés (`notified`, clé = id + début, pour réannoncer un cours déplacé).
+/// Événements à annoncer maintenant : début dans `(now, now + lead]`, pas encore annoncés
+/// (`notified`, clé = id + début, pour réannoncer un cours déplacé).
 pub fn due_reminders(
     events: Vec<CalendarEvent>,
     now: DateTime<Utc>,
+    lead: Duration,
     notified: &mut HashMap<String, DateTime<Utc>>,
 ) -> Vec<CalendarEvent> {
     notified.retain(|_, start| *start > now - Duration::hours(1));
-    let horizon = now + Duration::minutes(LEAD_MINUTES);
+    let horizon = now + lead;
     events
         .into_iter()
         .filter(|event| event.start > now && event.start <= horizon && should_notify(event))
@@ -74,14 +74,15 @@ pub fn spawn(app: AppHandle) {
 }
 
 async fn tick(app: &AppHandle, notified: &mut HashMap<String, DateTime<Utc>>) {
-    let enabled = app
-        .try_state::<SettingsState>()
-        .is_some_and(|settings| settings.get().notifications_enabled);
-    if !enabled {
+    let Some(settings) = app.try_state::<SettingsState>().map(|state| state.get()) else {
+        return;
+    };
+    if !settings.notifications_enabled || !settings.notifications.courses {
         return;
     }
+    let lead = Duration::minutes(settings.notifications.course_reminder_minutes().into());
     let now = Utc::now();
-    let horizon = now + Duration::minutes(LEAD_MINUTES + 1);
+    let horizon = now + lead + Duration::minutes(1);
     let mut events = Vec::new();
     if let Some(db) = app.try_state::<Db>() {
         match service::ical_events(&db, now, horizon) {
@@ -91,7 +92,7 @@ async fn tick(app: &AppHandle, notified: &mut HashMap<String, DateTime<Utc>>) {
     }
     let events = service::merge_events(events, Vec::new());
 
-    for event in due_reminders(events, now, notified) {
+    for event in due_reminders(events, now, lead, notified) {
         let result = app
             .notification()
             .builder()
@@ -158,14 +159,28 @@ mod tests {
             ),
             all_day,
         ];
+        let lead = Duration::minutes(15);
         let mut notified = HashMap::new();
-        let due = due_reminders(events.clone(), now, &mut notified);
+        let due = due_reminders(events.clone(), now, lead, &mut notified);
         assert_eq!(
             due.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(),
             ["salle", "cours"]
         );
         // Une minute plus tard : déjà annoncés.
-        assert!(due_reminders(events, now + Duration::minutes(1), &mut notified).is_empty());
+        assert!(due_reminders(
+            events.clone(),
+            now + Duration::minutes(1),
+            lead,
+            &mut notified
+        )
+        .is_empty());
+
+        // Rappel 30 minutes avant : le cours dans 20 minutes est annoncé aussi.
+        let due = due_reminders(events, now, Duration::minutes(30), &mut HashMap::new());
+        assert_eq!(
+            due.iter().map(|e| e.id.as_str()).collect::<Vec<_>>(),
+            ["salle", "cours", "trop-tard"]
+        );
 
         assert_eq!(
             reminder_body(&due[0], now).split(" (").next(),

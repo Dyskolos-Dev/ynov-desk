@@ -321,11 +321,38 @@ export interface Settings {
 	siteUrls: Partial<Record<PresetSiteId, string>>;
 	/** Sites ajoutés par l'utilisateur (20 au plus). */
 	customSites: CustomSite[];
+	/** Interrupteur général des notifications Windows (au-dessus de `notifications`). */
 	notificationsEnabled: boolean;
+	/** Notifications Windows par type et délais des rappels. */
+	notifications: NotificationSettings;
 	/** Intervalle de synchronisation en minutes (5 à 1440). */
 	syncIntervalMinutes: number;
 	/** Dossier de téléchargement ; `null` = dossier par défaut. */
 	downloadDir: string | null;
+}
+
+/** Délais proposés pour le rappel avant un cours, en minutes (miroir de `settings::COURSE_REMINDER_MINUTES`). */
+export type CourseReminderMinutes = 5 | 10 | 15 | 30;
+
+/** Horizons proposés pour les rappels d'échéance, en heures : 24 h, 48 h, une semaine (miroir de `settings::DUE_REMINDER_HOURS`). */
+export type DueReminderHours = 24 | 48 | 168;
+
+/**
+ * Notifications Windows par type (miroir de `settings::NotificationSettings`), sous
+ * l'interrupteur général `Settings.notificationsEnabled`. Par défaut : tout activé, rappel 15 min
+ * avant un cours, échéances à moins de 24 h.
+ */
+export interface NotificationSettings {
+	/** Rappel avant un cours (événement horaire avec un lieu). */
+	courses: boolean;
+	/** Devoirs Moodle à rendre bientôt. */
+	deadlines: boolean;
+	/** Nouvelles notes Moodle (ou notes modifiées). */
+	grades: boolean;
+	/** Nouvelles notifications Moodle. */
+	moodle: boolean;
+	courseReminderMinutes: CourseReminderMinutes;
+	dueReminderHours: DueReminderHours;
 }
 
 /** État du raccourci global (miroir de `models::ShortcutStatus`) : `error` explique, en français, pourquoi Windows ne l'a pas accepté. */

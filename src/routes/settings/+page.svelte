@@ -5,6 +5,7 @@
 	import ServiceConnect from '#lib/components/auth/ServiceConnect.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import AppearanceCard from '#lib/components/settings/AppearanceCard.svelte';
+	import NotificationsCard from '#lib/components/settings/NotificationsCard.svelte';
 	import SidebarCard from '#lib/components/settings/SidebarCard.svelte';
 	import SitesCard from '#lib/components/settings/SitesCard.svelte';
 	import ShortcutCard from '#lib/components/settings/ShortcutCard.svelte';
@@ -92,7 +93,7 @@
 
 <PageHeader
 	title="Paramètres"
-	description="Apparence, barre latérale, sites, raccourci clavier, démarrage, comptes et mises à jour."
+	description="Apparence, barre latérale, sites, raccourci clavier, notifications, démarrage, comptes et mises à jour."
 />
 
 {#if settings.current}
@@ -114,6 +115,8 @@
 		<SitesCard {current} />
 
 		<ShortcutCard {current} />
+
+		<NotificationsCard {current} />
 
 		<Card title="Démarrage et fenêtre">
 			<div class="space-y-5">

@@ -387,7 +387,11 @@ async fn fetch_grades(api: &Api, course_id: Option<i64>) -> AppResult<Vec<Grade>
 /// Notes d'un cours, ou de tous les cours.
 pub async fn grades(app: &AppHandle, course_id: Option<i64>) -> AppResult<Vec<Grade>> {
     let api = Api::connect(app)?;
-    online_or_cached(&api, &grades_key(course_id), fetch_grades(&api, course_id)).await
+    grades_with(&api, course_id).await
+}
+
+pub async fn grades_with(api: &Api, course_id: Option<i64>) -> AppResult<Vec<Grade>> {
+    online_or_cached(api, &grades_key(course_id), fetch_grades(api, course_id)).await
 }
 
 // ---------------------------------------------------------------------------
