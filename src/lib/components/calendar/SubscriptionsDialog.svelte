@@ -126,18 +126,16 @@
 							></span>
 							<div class="min-w-0 flex-1">
 								<p class="truncate text-sm font-medium">{subscription.name}</p>
-								<p class="truncate text-[12px] text-muted" title={subscription.url}>
+								<p class="truncate text-xs text-muted" title={subscription.url}>
 									{subscription.url}
 								</p>
 								{#if subscription.lastError}
-									<p
-										class="mt-0.5 flex items-center gap-1 text-[12px] text-danger"
-									>
+									<p class="mt-0.5 flex items-center gap-1 text-xs text-danger">
 										<TriangleAlert size={12} aria-hidden="true" />
 										{subscription.lastError}
 									</p>
 								{:else if synced}
-									<p class="mt-0.5 text-[12px] text-muted">
+									<p class="mt-0.5 text-xs text-muted">
 										Mis à jour {formatRelative(synced)}
 									</p>
 								{/if}
@@ -238,7 +236,7 @@
 				{/each}
 				<label
 					for={colorId}
-					class="ml-1 flex items-center gap-2 text-[13px] text-muted"
+					class="ml-1 flex items-center gap-2 text-caption text-muted"
 					title="Couleur personnalisée"
 				>
 					<input
@@ -252,7 +250,7 @@
 			</div>
 		</fieldset>
 		{#if formError}
-			<p class="text-[13px] text-danger" role="alert">{formError}</p>
+			<p class="text-caption text-danger" role="alert">{formError}</p>
 		{/if}
 		<div class="flex justify-end">
 			<Button

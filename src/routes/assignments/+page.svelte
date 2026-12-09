@@ -74,13 +74,14 @@
 		}).length
 	);
 
-	const groupStyles: Record<DueGroup, string> = {
-		overdue: 'text-danger',
-		today: 'text-warning-soft-foreground',
-		week: 'text-primary',
-		later: 'text-muted',
-		noDate: 'text-muted',
-		done: 'text-muted'
+	/** Titre et pastille de chaque groupe : l'urgence se lit d'un coup d'œil. */
+	const groupStyles: Record<DueGroup, { text: string; dot: string }> = {
+		overdue: { text: 'text-danger', dot: 'bg-danger' },
+		today: { text: 'text-warning-soft-foreground', dot: 'bg-warning' },
+		week: { text: 'text-primary', dot: 'bg-primary' },
+		later: { text: 'text-foreground', dot: 'bg-border-strong' },
+		noDate: { text: 'text-muted', dot: 'bg-border-strong' },
+		done: { text: 'text-muted', dot: 'bg-border' }
 	};
 </script>
 
@@ -101,14 +102,14 @@
 </PageHeader>
 
 {#snippet skeleton()}
-	<div class="space-y-6" aria-busy="true">
+	<div class="space-y-7" aria-busy="true">
 		{#each { length: 2 }, index (index)}
 			<div>
-				<Skeleton class="mb-3 h-4 w-28" />
+				<Skeleton class="mb-3 h-3.5 w-28" />
 				<Card padded={false}>
 					<div class="divide-y divide-border">
 						{#each { length: 3 }, row (row)}
-							<div class="flex items-center gap-4 px-5 py-4">
+							<div class="flex items-center gap-4 px-5 py-3.5">
 								<div class="flex-1 space-y-2">
 									<Skeleton class="h-4 w-1/2" />
 									<Skeleton class="h-3 w-1/3" />
@@ -173,11 +174,21 @@
 							id="group-{group}"
 							class={[
 								'mb-2.5 flex items-center gap-2 text-sm font-semibold',
-								groupStyles[group]
+								groupStyles[group].text
 							]}
 						>
+							<span
+								class={['size-2 shrink-0 rounded-full', groupStyles[group].dot]}
+								aria-hidden="true"
+							></span>
 							{DUE_GROUP_LABELS[group]}
-							<span class="text-[12px] font-medium text-muted">({items.length})</span>
+							<span
+								class="rounded-full bg-surface-muted px-1.5 text-xs font-medium text-muted tabular-nums"
+							>
+								<span class="sr-only">(</span>{items.length}<span class="sr-only">
+									)
+								</span>
+							</span>
 						</h2>
 						<Card padded={false}>
 							<ul class="divide-y divide-border">
@@ -185,10 +196,10 @@
 									{@const due = parseDate(assignment.dueDate)}
 									{@const status = STATUS_LABELS[assignment.submissionStatus]}
 									{@const description = htmlToText(assignment.description)}
-									<li class="flex items-start gap-4 px-5 py-4">
+									<li class="flex items-start gap-4 px-5 py-3.5">
 										<div class="min-w-0 flex-1">
 											<p class="text-sm font-medium">{assignment.name}</p>
-											<p class="mt-0.5 text-[13px] text-muted">
+											<p class="mt-0.5 text-caption text-muted">
 												{assignment.courseName ?? 'Cours inconnu'}
 												{#if due}
 													· <span
@@ -198,13 +209,15 @@
 													>
 														à rendre {formatDue(due, now)}
 													</span>
-													<span class="opacity-75">
+													<span class="tabular-nums">
 														({formatRelative(due, now)})
 													</span>
 												{/if}
 											</p>
 											{#if description}
-												<p class="mt-1 line-clamp-1 text-[13px] text-muted">
+												<p
+													class="mt-1 line-clamp-1 text-caption text-muted"
+												>
 													{description}
 												</p>
 											{/if}
@@ -229,7 +242,7 @@
 												{@const url = assignment.url}
 												<button
 													type="button"
-													class="rounded-md p-1.5 text-muted hover:bg-surface-hover hover:text-foreground"
+													class="rounded-md p-1.5 text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
 													aria-label="Ouvrir « {assignment.name} » dans Moodle"
 													title="Ouvrir dans Moodle"
 													onclick={() => void openExternal(url)}

@@ -14,18 +14,30 @@
 	let { variant = 'neutral', dot = false, class: className, children, ...rest }: Props = $props();
 
 	const variants: Record<Variant, { badge: string; dot: string }> = {
-		neutral: { badge: 'bg-surface-muted text-muted', dot: 'bg-muted' },
-		primary: { badge: 'bg-primary-soft text-primary-soft-foreground', dot: 'bg-primary' },
-		success: { badge: 'bg-success-soft text-success-soft-foreground', dot: 'bg-success' },
-		warning: { badge: 'bg-warning-soft text-warning-soft-foreground', dot: 'bg-warning' },
-		danger: { badge: 'bg-danger-soft text-danger-soft-foreground', dot: 'bg-danger' },
-		info: { badge: 'bg-info-soft text-info-soft-foreground', dot: 'bg-info' }
+		neutral: { badge: 'bg-surface-muted text-muted ring-border', dot: 'bg-muted' },
+		primary: {
+			badge: 'bg-primary-soft text-primary-soft-foreground ring-primary/15',
+			dot: 'bg-primary'
+		},
+		success: {
+			badge: 'bg-success-soft text-success-soft-foreground ring-success/20',
+			dot: 'bg-success'
+		},
+		warning: {
+			badge: 'bg-warning-soft text-warning-soft-foreground ring-warning/25',
+			dot: 'bg-warning'
+		},
+		danger: {
+			badge: 'bg-danger-soft text-danger-soft-foreground ring-danger/15',
+			dot: 'bg-danger'
+		},
+		info: { badge: 'bg-info-soft text-info-soft-foreground ring-info/20', dot: 'bg-info' }
 	};
 </script>
 
 <span
 	class={[
-		'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+		'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap tabular-nums ring-1 ring-inset',
 		variants[variant].badge,
 		className
 	]}

@@ -44,6 +44,16 @@
 					? WifiOff
 					: CircleAlert
 	);
+	// Fonction absente : neutre ; session expirée : invitation (accent) ; réseau : avertissement.
+	const tone = $derived(
+		view.kind === 'notImplemented'
+			? 'neutral'
+			: view.kind === 'notAuthenticated'
+				? 'primary'
+				: view.kind === 'network'
+					? 'warning'
+					: 'danger'
+	);
 	// Seul Moodle se connecte depuis Ynov Desktop (l'extranet se connecte dans son site intégré).
 	const loginService = $derived(
 		view.kind === 'notAuthenticated' && service === 'moodle' ? service : undefined
@@ -72,6 +82,7 @@
 <div role={view.kind === 'notImplemented' ? undefined : 'alert'} class="contents">
 	<EmptyState
 		{icon}
+		{tone}
 		title={view.title}
 		description={view.message}
 		action={loginService || canRetry ? actions : undefined}
