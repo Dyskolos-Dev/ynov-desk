@@ -8,6 +8,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ### Ajouté
 
+- **Accueil « Aujourd'hui »** : le prochain cours en tête de page (salle et compte à rebours : « dans 25 min », « en cours, fin à 11 h 30 », sinon le premier cours de demain), les devoirs Moodle à rendre cette semaine (retards signalés, un clic ouvre le devoir) et les 5 dernières notes, au-dessus de la frise du jour et des notifications.
 - Messagerie, Teams et OneDrive se connectent tout seuls avec le compte YNOV enregistré dans **Paramètres → Compte YNOV** (le même que pour l'extranet) : la connexion Microsoft choisit ce compte dans la liste des comptes, saisit l'adresse e-mail puis le mot de passe et répond « Oui » à « Rester connecté ? ». Une seule tentative par étape (un mot de passe refusé n'est jamais renvoyé) ; la validation en deux étapes (Microsoft Authenticator, code) reste à faire soi-même.
 
 ### Supprimé
