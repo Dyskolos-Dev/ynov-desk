@@ -76,7 +76,7 @@
 
 <Card
 	title="Compte YNOV"
-	description="Remplit automatiquement la connexion YNOV (adresse e-mail puis mot de passe) quand l'extranet ou Hyperplanning la demande."
+	description="Remplit automatiquement la connexion YNOV (adresse e-mail puis mot de passe) quand l'extranet ou Hyperplanning la demande, et connecte aussi Messagerie, Teams et OneDrive avec ce compte."
 >
 	{#snippet actions()}
 		{#if status?.email}
@@ -115,8 +115,9 @@
 			/>
 			<p class="text-[13px] text-muted">
 				Les identifiants sont rangés dans le Gestionnaire d'identification Windows, jamais
-				dans les données de l'application, et ne sont saisis que sur la page de connexion
-				sso.ynov.com.
+				dans les données de l'application, et ne sont saisis que sur les pages de connexion
+				sso.ynov.com et, pour Messagerie, Teams et OneDrive, login.microsoftonline.com. La
+				validation en deux étapes (Microsoft Authenticator, code) reste à faire vous-même.
 			</p>
 			{#if error}
 				<p class="text-[13px] text-danger" role="alert">{error}</p>

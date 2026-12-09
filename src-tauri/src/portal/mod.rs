@@ -1,6 +1,6 @@
 //! Sites intégrés : l'extranet YNOV, la page Hyperplanning des notes, la messagerie Outlook,
-//! Teams, OneDrive, la page Support et les sites ajoutés par l'utilisateur, affichés tels quels
-//! dans la zone de contenu de la fenêtre principale.
+//! Teams, OneDrive et les sites ajoutés par l'utilisateur, affichés tels quels dans la zone de
+//! contenu de la fenêtre principale.
 //!
 //! - Chaque site a un identifiant ([`SiteId`]) : celui d'un site préréglé
 //!   (`models::PRESET_SITES`) ou `custom-<aléatoire>` pour un site ajouté
@@ -23,7 +23,8 @@
 //!   réaffichés à la réouverture ([`resume`]).
 //! - Page de connexion YNOV (`sso.ynov.com`) : si un compte YNOV est enregistré dans les
 //!   paramètres, l'adresse e-mail et le mot de passe y sont saisis automatiquement, quel que soit
-//!   le site qui y mène ([`sso`]).
+//!   le site qui y mène. La connexion Microsoft (`login.microsoftonline.com`) de Messagerie,
+//!   Teams et OneDrive l'est aussi avec le même compte ([`sso`]).
 //!
 //! Les pages des sites sont distantes : elles n'ont accès à aucune commande de Ynov Desktop (les
 //! capacités de `capabilities/default.json` ne s'appliquent qu'aux pages de l'application).
@@ -181,7 +182,7 @@ pub struct PortalState {
     /// Une commande à la fois (la création d'une webview prend du temps).
     command_lock: tokio::sync::Mutex<()>,
     inner: Mutex<Inner>,
-    /// Connexions YNOV en cours (remplissage automatique, voir [`sso`]).
+    /// Connexions YNOV et Microsoft en cours (remplissage automatique, voir [`sso`]).
     sso: Mutex<sso::SsoFlows>,
 }
 
@@ -637,7 +638,7 @@ mod tests {
     }
 
     #[test]
-    fn preset_home_urls_default_until_changed_and_support_asks_for_one() {
+    fn preset_home_urls_default_until_changed_and_support_is_gone() {
         let mut settings = Settings::default();
         let home = |settings: &Settings, id: &str| {
             home_url(&site(id), settings).map(|url| url.to_string())
@@ -654,25 +655,23 @@ mod tests {
             home(&settings, "onedrive").unwrap(),
             "https://www.office.com/launch/onedrive"
         );
-        let missing = home_url(&site("support"), &settings).unwrap_err();
-        assert_eq!(missing.kind(), "invalidInput");
-        assert!(missing.to_string().contains("la page Support"), "{missing}");
 
-        settings
-            .site_urls
-            .insert("support".into(), "https://support.ynov.com/".into());
         settings.site_urls.insert(
             "mail".into(),
             "https://outlook.office.com/mail/inbox".into(),
         );
         assert_eq!(
-            home(&settings, "support").unwrap(),
-            "https://support.ynov.com/"
-        );
-        assert_eq!(
             home(&settings, "mail").unwrap(),
             "https://outlook.office.com/mail/inbox"
         );
+
+        // Support (retiré) n'est plus un site, même avec une ancienne adresse.
+        settings
+            .site_urls
+            .insert("support".into(), "https://support.ynov.com/".into());
+        let gone = home_url(&site("support"), &settings).unwrap_err();
+        assert_eq!(gone.kind(), "invalidInput");
+        assert!(gone.to_string().contains("n'existe plus"), "{gone}");
     }
 
     #[test]
@@ -779,7 +778,7 @@ mod tests {
         state.set_shown(&other, true);
         state
             .sso()
-            .page_finished(&wiki, true, std::time::Instant::now());
+            .page_finished(&wiki, Some(sso::LoginPage::Ynov), std::time::Instant::now());
 
         state.forget(&wiki);
         assert_eq!(state.home(&wiki), None);
