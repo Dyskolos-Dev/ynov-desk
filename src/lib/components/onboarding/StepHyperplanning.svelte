@@ -18,6 +18,7 @@
 <div class="space-y-6">
 	<StepHeader
 		icon={GraduationCap}
+		color="blue"
 		title="Votre lien Hyperplanning"
 		description="Chaque étudiant a sa propre adresse Hyperplanning. Collez-la ici : la rubrique Notes l'ouvrira directement dans Ynov Desktop."
 		optional

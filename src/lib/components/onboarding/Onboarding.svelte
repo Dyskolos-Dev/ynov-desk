@@ -17,8 +17,8 @@
 	} from '#lib/api/index.js';
 	import type { IcalSubscription, YnovSsoStatus } from '#lib/api/types.js';
 	import { ACCENTS } from '#lib/appearance.js';
-	import logo from '#lib/assets/logo-mark.png';
-	import { Button } from '#lib/components/ui/index.js';
+	import Signature from '#lib/components/auth/Signature.svelte';
+	import { Button, ProgressBar } from '#lib/components/ui/index.js';
 	import { session } from '#lib/stores/session.svelte.js';
 	import { settings } from '#lib/stores/settings.svelte.js';
 	import { PRESET_COLORS } from '#lib/utils/calendar.js';
@@ -62,6 +62,8 @@
 	let busy = $state(false);
 
 	const step = $derived(STEPS[index] ?? STEPS[0]!);
+	/** Remplissage de la barre de progression (au dégradé du logo) : l'étape en cours comptée. */
+	const progress = $derived(((index + 1) / STEPS.length) * 100);
 
 	// --- Compte YNOV ----------------------------------------------------------
 	let ssoStatus = $state<YnovSsoStatus | null>(null);
@@ -363,7 +365,6 @@
 >
 	<div class="glow glow-a" aria-hidden="true"></div>
 	<div class="glow glow-b" aria-hidden="true"></div>
-	<div class="dots pointer-events-none absolute inset-0" aria-hidden="true"></div>
 
 	<main
 		id="contenu"
@@ -371,37 +372,24 @@
 		class="relative flex min-h-full flex-col items-center justify-center px-6 py-10"
 	>
 		<div class="w-full max-w-xl">
-			<!-- En-tête : logo et progression. -->
-			<div class="mb-5 flex items-center gap-3">
-				<img src={logo} alt="" class="size-7" draggable="false" />
-				<span class="text-sm font-semibold">Ynov Desktop</span>
+			<!-- En-tête : signature et progression au dégradé du logo. -->
+			<div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+				<Signature layout="inline" />
 				<span class="ml-auto text-caption text-muted tabular-nums" aria-live="polite">
 					Étape {index + 1} sur {STEPS.length} · {step.label}
 				</span>
 			</div>
-			<ol class="mb-6 flex gap-1.5" aria-label="Progression de la configuration">
+			<ProgressBar value={progress} label="Progression de la configuration" gradient />
+			<ol class="sr-only" aria-label="Étapes de la configuration">
 				{#each STEPS as item, i (item.id)}
-					<li
-						class="h-1.5 flex-1 overflow-hidden rounded-full bg-border"
-						aria-current={i === index ? 'step' : undefined}
-					>
-						<span
-							class="block h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
-							style:width={i < index ? '100%' : i === index ? '55%' : '0%'}
-						></span>
-						<span class="sr-only">
-							{item.label}{i < index ? ' (fait)' : i === index ? ' (en cours)' : ''}
-						</span>
+					<li aria-current={i === index ? 'step' : undefined}>
+						{item.label}{i < index ? ' (fait)' : i === index ? ' (en cours)' : ''}
 					</li>
 				{/each}
 			</ol>
 
-			<form
-				class="card rounded-[1.25rem] border border-border shadow-overlay"
-				novalidate
-				{onsubmit}
-			>
-				<div class="grid overflow-hidden px-7 pt-7 pb-6 sm:px-9 sm:pt-9">
+			<form class="card mt-6 rounded-card-xl shadow-overlay" novalidate {onsubmit}>
+				<div class="grid overflow-hidden px-7 pt-8 pb-7 sm:px-10 sm:pt-10">
 					{#key step.id}
 						<div class="[grid-area:1/1]" in:slide out:slide={{ out: true }}>
 							{#if step.id === 'welcome'}
@@ -440,19 +428,31 @@
 				</div>
 
 				<div
-					class="flex items-center gap-2 rounded-b-[1.25rem] border-t border-border bg-surface-muted/60 px-7 py-4 sm:px-9"
+					class="flex flex-wrap items-center gap-2 rounded-b-card-xl border-t border-border bg-surface-muted/60 px-7 py-5 sm:px-10"
 				>
 					{#if index > 0 && index < LAST}
-						<Button variant="ghost" disabled={busy} onclick={() => go(index - 1)}>
+						<Button
+							variant="ghost"
+							size="lg"
+							disabled={busy}
+							onclick={() => go(index - 1)}
+						>
 							<ArrowLeft size={16} aria-hidden="true" />
 							Retour
 						</Button>
 					{/if}
 					<div class="flex-1"></div>
 					{#if step.optional && !stepSatisfied}
-						<Button variant="ghost" disabled={busy} onclick={skip}>Passer</Button>
+						<Button variant="secondary" size="lg" disabled={busy} onclick={skip}>
+							Passer
+						</Button>
 					{/if}
-					<Button type="submit" loading={busy} class="min-w-32">
+					<Button
+						type="submit"
+						size="lg"
+						loading={busy}
+						class="min-w-36 shadow-halo! disabled:shadow-none!"
+					>
 						{#if step.id === 'moodle' && !session.moodleConnected && !busy}
 							<LogIn size={16} aria-hidden="true" />
 						{/if}
@@ -500,7 +500,8 @@
 		bottom: -14rem;
 		width: 34rem;
 		height: 30rem;
-		background: color-mix(in oklch, var(--ring) 18%, transparent);
+		/* Second halo du site (sous la maquette de l'app) : le violet du logo. */
+		background: color-mix(in srgb, var(--color-brand-violet) 16%, transparent);
 		animation: drift 22s ease-in-out infinite alternate-reverse;
 	}
 
@@ -508,13 +509,15 @@
 		background: color-mix(in oklch, var(--primary) 28%, transparent);
 	}
 
-	.dots {
-		background-image: radial-gradient(
-			color-mix(in oklch, var(--foreground) 9%, transparent) 1px,
-			transparent 1.5px
-		);
-		background-size: 20px 20px;
-		mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, black, transparent 80%);
+	:global(.dark) .glow-b {
+		background: color-mix(in srgb, var(--color-brand-violet) 20%, transparent);
+	}
+
+	/* Halos immobiles si Windows demande de réduire les animations. */
+	@media (prefers-reduced-motion: reduce) {
+		.glow {
+			animation: none;
+		}
 	}
 
 	@keyframes drift {

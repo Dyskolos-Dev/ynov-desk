@@ -22,6 +22,7 @@
 <div class="space-y-6">
 	<StepHeader
 		icon={BookOpen}
+		color="green"
 		title="Connecter Moodle"
 		description="Une fenêtre de connexion YNOV (Microsoft) s'ouvre : connectez-vous, elle se ferme toute seule et Ynov Desktop récupère vos cours."
 		optional

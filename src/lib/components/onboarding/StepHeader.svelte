@@ -2,19 +2,24 @@
 	import type { LucideIcon } from '@lucide/svelte';
 	import type { Attachment } from 'svelte/attachments';
 
+	import { Badge, IconChip, type ChipColor } from '#lib/components/ui/index.js';
+
 	/**
 	 * Titre d'une étape de l'assistant. Le titre reçoit le focus à l'affichage de l'étape : un
-	 * lecteur d'écran l'annonce, et Tab mène ensuite au premier champ.
+	 * lecteur d'écran l'annonce, et Tab mène ensuite au premier champ. À la DA : pastille
+	 * d'icône de la couleur de la rubrique, grand titre en Outfit.
 	 */
 	interface Props {
 		icon: LucideIcon;
+		/** Couleur de la pastille : celle de la rubrique concernée (Moodle vert…). */
+		color?: ChipColor;
 		title: string;
 		description: string;
 		/** Étape facultative : petite mention à côté de l'icône. */
 		optional?: boolean;
 	}
 
-	let { icon: Icon, title, description, optional = false }: Props = $props();
+	let { icon, color = 'accent', title, description, optional = false }: Props = $props();
 
 	const focusOnShow: Attachment<HTMLElement> = (node) => {
 		node.focus({ preventScroll: true });
@@ -23,23 +28,14 @@
 
 <header class="space-y-3">
 	<div class="flex items-center gap-3">
-		<div
-			class="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-foreground shadow-xs"
-			aria-hidden="true"
-		>
-			<Icon size={22} />
-		</div>
+		<IconChip {icon} {color} size="lg" />
 		{#if optional}
-			<span
-				class="rounded-full border border-border px-2 py-0.5 text-label font-medium text-muted"
-			>
-				Facultatif
-			</span>
+			<Badge>Facultatif</Badge>
 		{/if}
 	</div>
 	<h2
 		tabindex="-1"
-		class="font-display text-title font-semibold outline-none"
+		class="pt-1 font-display text-[2rem] leading-tight font-semibold tracking-[-0.03em] text-balance outline-none"
 		{@attach focusOnShow}
 	>
 		{title}

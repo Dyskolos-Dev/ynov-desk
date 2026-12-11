@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import Clock from '@lucide/svelte/icons/clock';
 	import Coffee from '@lucide/svelte/icons/coffee';
 	import MapPin from '@lucide/svelte/icons/map-pin';
@@ -9,9 +10,9 @@
 	import { resolve } from '$app/paths';
 	import {
 		Badge,
-		Card,
 		EmptyState,
 		ErrorState,
+		IconChip,
 		ProgressBar,
 		Skeleton
 	} from '#lib/components/ui/index.js';
@@ -28,6 +29,10 @@
 		progressPercent
 	} from '#lib/utils/today.js';
 
+	/**
+	 * Carte du prochain cours, pièce maîtresse de l'accueil : grande carte (rayon 32) avec le
+	 * halo doux de la DA, compte à rebours en Outfit et barre de 6 px de la couleur du cours.
+	 */
 	interface Props {
 		/** Événements d'aujourd'hui et de demain. */
 		events: Resource<DisplayEvent[]>;
@@ -38,6 +43,8 @@
 
 	let { events, now, class: className }: Props = $props();
 
+	const id = $props.id();
+
 	const next = $derived(events.data ? nextCourse(events.data, now) : null);
 	const countdown = $derived(next ? countdownParts(next, now) : null);
 	const after = $derived(events.data && next ? courseAfter(events.data, next) : null);
@@ -47,24 +54,36 @@
 	);
 </script>
 
-<Card title="Prochain cours" class={['h-full', className]}>
-	{#snippet actions()}
-		{#if next?.phase === 'current'}
-			<Badge variant="primary" dot>En cours</Badge>
-		{:else if next?.day === 'tomorrow'}
-			<Badge>Demain</Badge>
-		{/if}
-		<a href={resolve('/calendar')} class="text-[13px] font-medium text-primary hover:underline">
-			Calendrier
-		</a>
-	{/snippet}
+<section
+	class={['h-full rounded-card-xl bg-surface p-6 shadow-halo @lg:p-7', className]}
+	aria-labelledby="{id}-title"
+>
+	<header class="mb-5 flex items-center justify-between gap-3">
+		<div class="flex min-w-0 items-center gap-3">
+			<IconChip icon={CalendarClock} color="blue" variant="solid" size="sm" />
+			<h2 id="{id}-title" class="font-display text-heading font-semibold">Prochain cours</h2>
+		</div>
+		<div class="flex shrink-0 items-center gap-2">
+			{#if next?.phase === 'current'}
+				<Badge variant="primary" dot>En cours</Badge>
+			{:else if next?.day === 'tomorrow'}
+				<Badge>Demain</Badge>
+			{/if}
+			<a
+				href={resolve('/calendar')}
+				class="text-[13px] font-medium text-primary hover:underline"
+			>
+				Calendrier
+			</a>
+		</div>
+	</header>
 
 	{#if events.data}
 		{#if next && countdown}
 			{@const { item, phase } = next}
 			<div class="flex items-stretch gap-4">
 				<span
-					class="w-1.5 shrink-0 rounded-full"
+					class="w-1.5 shrink-0 rounded-pill"
 					style:background={item.color}
 					aria-hidden="true"
 				></span>
@@ -73,7 +92,7 @@
 					<p class="text-caption font-medium text-muted">{countdown.lead}</p>
 					<p
 						class={[
-							'mt-1 font-display text-5xl leading-none font-semibold tracking-tight tabular-nums',
+							'mt-1 font-display text-5xl leading-none font-semibold tracking-[-0.035em] tabular-nums',
 							phase === 'current' || next.day === 'today'
 								? 'text-primary'
 								: 'text-foreground'
@@ -85,7 +104,9 @@
 						<p class="mt-2 text-caption text-muted tabular-nums">{countdown.detail}</p>
 					{/if}
 
-					<h3 class="mt-5 line-clamp-2 text-xl leading-snug font-semibold text-balance">
+					<h3
+						class="mt-5 line-clamp-2 font-display text-[1.375rem] leading-snug font-semibold tracking-tight text-balance"
+					>
 						{item.event.title}
 					</h3>
 					<p
@@ -105,7 +126,7 @@
 
 					{#if phase === 'current'}
 						<div class="mt-5">
-							<ProgressBar value={progress} label="Avancement du cours" />
+							<ProgressBar value={progress} label="Avancement du cours" gradient />
 							<div
 								class="mt-1.5 flex justify-between text-xs text-muted tabular-nums"
 								aria-hidden="true"
@@ -121,7 +142,7 @@
 
 			{#if after}
 				<p
-					class="mt-5 flex min-w-0 items-center gap-2 border-t border-border pt-4 text-caption text-muted"
+					class="mt-5 flex min-w-0 items-center gap-2 rounded-control bg-surface-muted px-3.5 py-2.5 text-caption text-muted"
 				>
 					<ArrowRight size={14} class="shrink-0" aria-hidden="true" />
 					<span class="shrink-0">Ensuite :</span>
@@ -156,7 +177,7 @@
 		/>
 	{:else}
 		<div class="flex items-stretch gap-4" aria-busy="true">
-			<Skeleton class="w-1.5 rounded-full" />
+			<Skeleton class="w-1.5 rounded-pill" />
 			<div class="min-w-0 flex-1 space-y-3">
 				<Skeleton class="h-3.5 w-24" />
 				<Skeleton class="h-12 w-40" />
@@ -165,4 +186,4 @@
 			</div>
 		</div>
 	{/if}
-</Card>
+</section>

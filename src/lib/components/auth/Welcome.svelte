@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { LucideIcon } from '@lucide/svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
@@ -9,11 +10,17 @@
 	import { fade } from 'svelte/transition';
 
 	import { resolve } from '$app/paths';
-	import logo from '#lib/assets/logo.png';
+	import { IconChip, type ChipColor } from '#lib/components/ui/index.js';
 	import { session } from '#lib/stores/session.svelte.js';
 	import { motion } from '#lib/utils/motion.js';
 
 	import ServiceConnect from './ServiceConnect.svelte';
+	import Signature from './Signature.svelte';
+
+	/**
+	 * Accueil sans Moodle connecté, dans l'esprit du site : la signature (logo, « Ynov Desktop »
+	 * au dégradé, devise), puis une carte par source (rayon 32) avec son bouton en pilule.
+	 */
 
 	const moodleFeatures = [
 		'Cours et fichiers synchronisés',
@@ -28,30 +35,43 @@
 		'Vos notes sur Hyperplanning, et vos propres sites',
 		"Connexion gardée d'un lancement à l'autre"
 	];
+
+	/** Lien en pilule, à l'allure du bouton secondaire du kit (fond de carte et trait). */
+	const pillLink =
+		'inline-flex h-11 items-center gap-2 rounded-pill border border-border-strong bg-surface px-5 text-[15px] font-semibold shadow-xs transition-colors hover:bg-surface-hover';
 </script>
 
-{#snippet card(id: string, name: string, Icon: LucideIcon, features: string[], footer: Snippet)}
+{#snippet card(
+	id: string,
+	name: string,
+	Icon: LucideIcon,
+	color: ChipColor,
+	features: string[],
+	footer: Snippet
+)}
 	<section
-		class="flex flex-col rounded-card border border-border bg-surface p-6 shadow-card"
+		class="flex flex-col rounded-card-xl bg-surface p-7 shadow-card"
 		aria-labelledby="welcome-{id}"
 	>
-		<div class="flex items-center gap-3">
-			<div
-				class="flex size-10 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-foreground"
-			>
-				<Icon size={20} aria-hidden="true" />
-			</div>
-			<h2 id="welcome-{id}" class="text-base font-semibold">{name}</h2>
+		<div class="flex items-center gap-3.5">
+			<IconChip icon={Icon} {color} size="lg" />
+			<h2 id="welcome-{id}" class="font-display text-[1.375rem] font-semibold tracking-tight">
+				{name}
+			</h2>
 		</div>
-		<ul class="mt-4 flex-1 space-y-2 text-sm text-muted">
+		<ul class="mt-5 flex-1 space-y-2.5 text-[15px] text-muted">
 			{#each features as feature (feature)}
-				<li class="flex items-center gap-2">
-					<CircleCheck size={15} class="shrink-0 text-success" aria-hidden="true" />
+				<li class="flex items-start gap-2.5">
+					<CircleCheck
+						size={17}
+						class="mt-0.5 shrink-0 text-success"
+						aria-hidden="true"
+					/>
 					{feature}
 				</li>
 			{/each}
 		</ul>
-		<div class="mt-6">{@render footer()}</div>
+		<div class="mt-7">{@render footer()}</div>
 	</section>
 {/snippet}
 
@@ -62,45 +82,35 @@
 			Connecté
 		</p>
 	{:else}
-		<ServiceConnect service="moodle" />
+		<ServiceConnect service="moodle" size="lg" />
 	{/if}
 {/snippet}
 
 {#snippet sitesFooter()}
-	<div class="flex flex-wrap items-center justify-center gap-2">
-		<a
-			href={resolve('/extranet')}
-			class="inline-flex h-9 items-center gap-2 rounded-control border border-border bg-surface px-4 text-sm font-medium shadow-card transition-colors hover:bg-surface-hover"
-		>
+	<div class="flex flex-wrap items-center justify-center gap-2.5">
+		<a href={resolve('/extranet')} class={pillLink}>
 			Ouvrir l'extranet
+			<ArrowRight size={16} aria-hidden="true" />
 		</a>
-		<a
-			href={resolve('/grades')}
-			class="inline-flex h-9 items-center gap-2 rounded-control border border-border bg-surface px-4 text-sm font-medium shadow-card transition-colors hover:bg-surface-hover"
-		>
-			Voir mes notes
-		</a>
+		<a href={resolve('/grades')} class={pillLink}>Voir mes notes</a>
 	</div>
 {/snippet}
 
-<div class="mx-auto max-w-3xl py-6" in:fade={{ duration: motion(150) }}>
+<div class="mx-auto max-w-3xl py-8" in:fade={{ duration: motion(150) }}>
 	<div class="text-center">
-		<img src={logo} alt="" class="mx-auto mb-4 size-28" draggable="false" />
-		<h1 class="font-display text-3xl font-semibold tracking-tight">
-			Bienvenue sur Ynov Desktop
-		</h1>
-		<p class="mx-auto mt-2 max-w-xl text-[15px] text-muted">
+		<Signature as="h1" tagline halo />
+		<p class="mx-auto mt-4 max-w-xl text-[17px] leading-relaxed text-pretty text-muted">
 			Vos cours, devoirs, notes et emploi du temps réunis dans une seule application.
 			Connectez Moodle pour commencer.
 		</p>
 	</div>
 
-	<div class="mt-10 grid gap-5 sm:grid-cols-2">
-		{@render card('moodle', 'Moodle', BookOpen, moodleFeatures, moodleFooter)}
-		{@render card('sites', "Sites de l'école", Globe, siteFeatures, sitesFooter)}
+	<div class="mt-12 grid gap-5 sm:grid-cols-2">
+		{@render card('moodle', 'Moodle', BookOpen, 'green', moodleFeatures, moodleFooter)}
+		{@render card('sites', "Sites de l'école", Globe, 'indigo', siteFeatures, sitesFooter)}
 	</div>
 
-	<div class="mt-8 space-y-2 text-center text-[13px] text-muted">
+	<div class="mt-10 space-y-2 text-center text-[13px] text-muted">
 		<p class="flex items-center justify-center gap-1.5">
 			<ShieldCheck size={14} aria-hidden="true" />
 			Moodle se connecte avec votre compte Microsoft YNOV dans une fenêtre séparée ; les sites intégrés,

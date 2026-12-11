@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
 	import PartyPopper from '@lucide/svelte/icons/party-popper';
 	import type { ClassValue } from 'svelte/elements';
 
@@ -17,6 +18,10 @@
 		type DueUrgency
 	} from '#lib/utils/today.js';
 
+	/**
+	 * Devoirs à rendre dans la semaine : chaque ligne porte une barre de 6 px de la couleur de
+	 * l'urgence, et la carte se termine par la fine barre au dégradé du logo, comme la maquette.
+	 */
 	interface Props {
 		assignments: Resource<Assignment[]>;
 		now: Date;
@@ -46,7 +51,7 @@
 	<div class="space-y-4" aria-busy="true">
 		{#each { length: 3 }, index (index)}
 			<div class="flex items-center gap-3 px-2">
-				<Skeleton class="h-9 w-1 rounded-full" />
+				<Skeleton class="h-9 w-1.5 rounded-pill" />
 				<div class="flex-1 space-y-1.5">
 					<Skeleton class="h-3.5 w-3/4" />
 					<Skeleton class="h-3 w-1/2" />
@@ -59,9 +64,9 @@
 {#snippet row(item: DueItem)}
 	{@const style = urgencyStyles[dueUrgency(item, now)]}
 	<span class="flex items-center gap-3">
-		<span class={['w-1 self-stretch rounded-full', style.bar]} aria-hidden="true"></span>
+		<span class={['w-1.5 self-stretch rounded-pill', style.bar]} aria-hidden="true"></span>
 		<span class="min-w-0 flex-1">
-			<span class="block truncate text-sm font-medium">{item.assignment.name}</span>
+			<span class="block truncate text-[15px] font-semibold">{item.assignment.name}</span>
 			<span class="block truncate text-[13px] text-muted">
 				<span class={style.text}>{formatDue(item.due, now)}</span>
 				{#if item.assignment.courseName}· {item.assignment.courseName}{/if}
@@ -71,7 +76,7 @@
 	</span>
 {/snippet}
 
-<Card title="À rendre cette semaine" class={className}>
+<Card title="À rendre cette semaine" icon={ClipboardList} iconColor="turquoise" class={className}>
 	{#snippet actions()}
 		<a
 			href={resolve('/assignments')}
@@ -103,7 +108,7 @@
 							{#if url}
 								<button
 									type="button"
-									class="block w-full rounded-control px-2 py-2 text-left transition-colors hover:bg-surface-hover"
+									class="block w-full rounded-control px-2 py-2.5 text-left transition-colors hover:bg-surface-hover"
 									onclick={() => void openExternal(url)}
 								>
 									{@render row(item)}
@@ -111,7 +116,7 @@
 							{:else}
 								<a
 									href={resolve('/assignments')}
-									class="block rounded-control px-2 py-2 transition-colors hover:bg-surface-hover"
+									class="block rounded-control px-2 py-2.5 transition-colors hover:bg-surface-hover"
 								>
 									{@render row(item)}
 								</a>
@@ -140,4 +145,5 @@
 			{@render skeleton()}
 		{/if}
 	</ConnectGate>
+	<div class="mt-4 h-1.5 rounded-pill bg-gradient-brand" aria-hidden="true"></div>
 </Card>

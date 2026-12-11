@@ -139,23 +139,26 @@
 {#if session.ready && !session.moodleConnected}
 	<Welcome />
 {:else}
-	<div class="home @container space-y-5">
+	<div class="home @container space-y-8">
 		<TodayHero {firstName} {now} {events} {summary} />
 
 		<!--
 			Grille : une colonne en fenêtre étroite, deux puis trois quand la place le permet.
-			`grid-flow-row-dense` remonte les petites cartes dans les trous laissés par les grandes.
+			Comme la maquette du site, les cartes de cours sont à gauche et « Dernières notes » à
+			droite. `grid-flow-row-dense` remonte les petites cartes dans les trous laissés par les
+			grandes.
 		-->
-		<div class="cards grid grid-flow-row-dense gap-5 @2xl:grid-cols-2 @4xl:grid-cols-3">
+		<div
+			class="cards grid grid-flow-row-dense items-start gap-5 @2xl:grid-cols-2 @4xl:grid-cols-3"
+		>
 			<TodayScheduleCard {events} {now} class="@2xl:col-span-2" />
-			<DueThisWeekCard {assignments} {now} />
 			<LatestGradesCard
 				grades={moodleGrades}
 				{courses}
 				hyperplanning={hyperplanningGrades.data}
 				{now}
-				class="@2xl:col-span-2"
 			/>
+			<DueThisWeekCard {assignments} {now} class="@2xl:col-span-2" />
 			<NotificationsCard {notifications} {now} />
 		</div>
 	</div>
