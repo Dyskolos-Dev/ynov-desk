@@ -4,6 +4,7 @@
 	import Eye from '@lucide/svelte/icons/eye';
 	import EyeOff from '@lucide/svelte/icons/eye-off';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import Rocket from '@lucide/svelte/icons/rocket';
 	import { tick } from 'svelte';
 
 	import type { Settings } from '#lib/api/types.js';
@@ -15,8 +16,10 @@
 		type NavRoute,
 		type SidebarEntry
 	} from '#lib/components/layout/nav.js';
-	import { Button, Card } from '#lib/components/ui/index.js';
+	import { Button, Card, IconChip, Select, type ChipColor } from '#lib/components/ui/index.js';
 	import { settings } from '#lib/stores/settings.svelte.js';
+
+	import SettingRow from './SettingRow.svelte';
 
 	/**
 	 * Paramètres → Barre latérale : ordre des rubriques (boutons Monter / Descendre), rubriques
@@ -30,6 +33,18 @@
 	let { current }: Props = $props();
 
 	const id = $props.id();
+
+	/** Une couleur de la DA par rubrique, la même que dans la barre latérale (voir TOKENS.md). */
+	const ROUTE_COLORS: Partial<Record<NavRoute, ChipColor>> = {
+		'/': 'orange',
+		'/courses': 'green',
+		'/assignments': 'turquoise',
+		'/calendar': 'violet',
+		'/grades': 'rose',
+		'/extranet': 'indigo',
+		'/settings': 'gray'
+	};
+	const routeColor = (route: NavRoute): ChipColor => ROUTE_COLORS[route] ?? 'blue';
 
 	const nav = $derived(settings.sidebar);
 	const visibleCount = $derived(nav.entries.filter((entry) => !entry.hidden).length);
@@ -102,30 +117,30 @@
 
 	<div class="space-y-5">
 		<ul
-			class="divide-y divide-border rounded-control border border-border"
+			class="divide-y divide-border rounded-control bg-surface-muted px-3.5"
 			aria-label="Rubriques"
 		>
 			{#each nav.entries as entry, index (entry.route)}
 				{@const key = keys.get(entry.route)}
 				{@const lastVisible = !entry.hidden && visibleCount === 1}
-				<li class="flex items-center gap-3 px-3 py-2">
-					<entry.icon
-						size={18}
-						strokeWidth={1.75}
-						class={entry.hidden ? 'text-muted' : 'text-primary'}
-						aria-hidden="true"
+				<li class="flex items-center gap-3 py-2.5">
+					<IconChip
+						icon={entry.icon}
+						color={entry.hidden ? 'gray' : routeColor(entry.route)}
+						variant={entry.hidden ? 'soft' : 'solid'}
+						size="sm"
 					/>
 					<div class="min-w-0 flex-1">
 						<p class={['truncate text-sm font-medium', entry.hidden && 'text-muted']}>
 							{entry.label}
 						</p>
 						{#if entry.hidden}
-							<p class="text-[12px] text-muted">Masquée · accessible avec Ctrl+K</p>
+							<p class="text-xs text-muted">Masquée · accessible avec Ctrl+K</p>
 						{/if}
 					</div>
 					{#if key}
 						<kbd
-							class="rounded border border-border bg-surface-muted px-1.5 font-sans text-[11px] font-medium text-muted"
+							class="rounded-chip bg-surface px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted shadow-xs"
 							title="Raccourci clavier"
 						>
 							Ctrl {key}
@@ -134,8 +149,7 @@
 					<div class="flex shrink-0 items-center gap-0.5">
 						<Button
 							variant="ghost"
-							size="sm"
-							class="px-2"
+							size="icon"
 							aria-label={entry.hidden
 								? `Afficher ${entry.label}`
 								: `Masquer ${entry.label}`}
@@ -153,44 +167,44 @@
 								<Eye size={15} aria-hidden="true" />
 							{/if}
 						</Button>
-						<button
+						<Button
 							id={moveId('up', entry.route)}
-							type="button"
+							variant="ghost"
+							size="icon"
 							aria-label="Monter {entry.label}"
 							title="Monter"
 							disabled={index === 0}
 							onclick={() => void move(entry, -1)}
-							class="inline-flex size-8 items-center justify-center rounded-control transition-colors hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-40"
 						>
 							<ArrowUp size={15} aria-hidden="true" />
-						</button>
-						<button
+						</Button>
+						<Button
 							id={moveId('down', entry.route)}
-							type="button"
+							variant="ghost"
+							size="icon"
 							aria-label="Descendre {entry.label}"
 							title="Descendre"
 							disabled={index === nav.entries.length - 1}
 							onclick={() => void move(entry, 1)}
-							class="inline-flex size-8 items-center justify-center rounded-control transition-colors hover:bg-surface-hover disabled:pointer-events-none disabled:opacity-40"
 						>
 							<ArrowDown size={15} aria-hidden="true" />
-						</button>
+						</Button>
 					</div>
 				</li>
 			{/each}
-			<li class="flex items-center gap-3 px-3 py-2">
-				<SETTINGS_NAV.icon
-					size={18}
-					strokeWidth={1.75}
-					class="text-primary"
-					aria-hidden="true"
+			<li class="flex items-center gap-3 py-2.5">
+				<IconChip
+					icon={SETTINGS_NAV.icon}
+					color={routeColor(SETTINGS_NAV.route)}
+					variant="solid"
+					size="sm"
 				/>
 				<div class="min-w-0 flex-1">
 					<p class="text-sm font-medium">{SETTINGS_NAV.label}</p>
-					<p class="text-[12px] text-muted">Toujours affiché, en bas de la barre</p>
+					<p class="text-xs text-muted">Toujours affiché, en bas de la barre</p>
 				</div>
 				<kbd
-					class="rounded border border-border bg-surface-muted px-1.5 font-sans text-[11px] font-medium text-muted"
+					class="rounded-chip bg-surface px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted shadow-xs"
 					title="Raccourci clavier"
 				>
 					Ctrl ,
@@ -198,23 +212,26 @@
 			</li>
 		</ul>
 
-		<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-			<div class="min-w-0">
-				<label for="{id}-start" class="text-sm font-medium">Page de démarrage</label>
-				<p class="text-[13px] text-muted">
-					Ouverte au lancement de Ynov Desktop ; l'Accueil si elle est masquée.
-				</p>
-			</div>
-			<select
-				id="{id}-start"
-				value={nav.startPage}
-				onchange={(event) => setStartPage(event.currentTarget.value as NavRoute)}
-				class="h-9 min-w-48 rounded-control border border-border bg-surface px-3 text-sm shadow-card transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
+		<ul>
+			<SettingRow
+				icon={Rocket}
+				color="accent"
+				label="Page de démarrage"
+				description="Ouverte au lancement de Ynov Desktop ; l'Accueil si elle est masquée."
 			>
-				{#each startOptions as option (option.route)}
-					<option value={option.route}>{option.label}</option>
-				{/each}
-			</select>
-		</div>
+				<Select
+					label="Page de démarrage"
+					hideLabel
+					class="min-w-48"
+					value={nav.startPage}
+					options={startOptions.map((option) => ({
+						value: option.route,
+						label: option.label
+					}))}
+					onchange={(event: Event & { currentTarget: HTMLSelectElement }) =>
+						setStartPage(event.currentTarget.value as NavRoute)}
+				/>
+			</SettingRow>
+		</ul>
 	</div>
 </Card>

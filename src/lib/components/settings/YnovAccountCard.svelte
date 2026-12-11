@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import UserRound from '@lucide/svelte/icons/user-round';
 
 	import { toApiError, ynovSsoClear, ynovSsoSave, ynovSsoStatus } from '#lib/api/index.js';
 	import type { YnovSsoStatus } from '#lib/api/types.js';
@@ -76,6 +77,8 @@
 
 <Card
 	title="Compte YNOV"
+	icon={UserRound}
+	iconColor="indigo"
 	description="Remplit automatiquement la connexion YNOV (adresse e-mail puis mot de passe) quand l'extranet ou Hyperplanning la demande, et connecte aussi Messagerie, Teams et OneDrive avec ce compte."
 >
 	{#snippet actions()}
@@ -113,14 +116,14 @@
 					? 'Mot de passe enregistré : laissez vide pour le garder.'
 					: undefined}
 			/>
-			<p class="text-[13px] text-muted">
+			<p class="rounded-control bg-surface-muted px-3.5 py-2.5 text-caption text-muted">
 				Les identifiants sont rangés dans le Gestionnaire d'identification Windows, jamais
 				dans les données de l'application, et ne sont saisis que sur les pages de connexion
 				sso.ynov.com et, pour Messagerie, Teams et OneDrive, login.microsoftonline.com. La
 				validation en deux étapes (Microsoft Authenticator, code) reste à faire vous-même.
 			</p>
 			{#if error}
-				<p class="text-[13px] text-danger" role="alert">{error}</p>
+				<p class="text-caption text-danger" role="alert">{error}</p>
 			{/if}
 			<div class="flex flex-wrap items-center gap-3">
 				<Button type="submit" disabled={!canSave || clearing} loading={saving}>
@@ -138,7 +141,7 @@
 					</Button>
 				{/if}
 				{#if saved && !dirty}
-					<span class="text-[13px] text-muted" role="status">
+					<span class="text-caption text-muted" role="status">
 						Compte YNOV enregistré.
 					</span>
 				{/if}
