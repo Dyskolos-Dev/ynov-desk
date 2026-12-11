@@ -8,13 +8,13 @@
 
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Dialog, Spinner } from '#lib/components/ui/index.js';
+	import { Dialog, IconChip, Spinner, type ChipColor } from '#lib/components/ui/index.js';
 	import { courses } from '#lib/stores/data.svelte.js';
 	import { session } from '#lib/stores/session.svelte.js';
 	import { settings } from '#lib/stores/settings.svelte.js';
 	import { matchesSearch } from '#lib/utils/html.js';
 
-	import { SETTINGS_NAV, navHref } from './nav.js';
+	import { SETTINGS_NAV, navColor, navHref } from './nav.js';
 
 	interface Props {
 		open: boolean;
@@ -29,6 +29,8 @@
 		label: string;
 		detail: string | null;
 		icon: LucideIcon;
+		/** Couleur de la pastille : celle de la rubrique (les cours, celle de Cours). */
+		color: ChipColor;
 		favourite: boolean;
 		href: string;
 	}
@@ -56,6 +58,7 @@
 			label: item.label,
 			detail: null,
 			icon: item.icon,
+			color: item.color,
 			favourite: false,
 			href: navHref(item.route)
 		}))
@@ -71,6 +74,7 @@
 				detail:
 					course.shortName !== course.fullName ? course.shortName : course.categoryName,
 				icon: BookOpen,
+				color: navColor('/courses'),
 				favourite: course.isFavourite,
 				href: resolve('/courses/[id]', { id: String(course.id) })
 			}))
@@ -106,6 +110,10 @@
 		}
 	}
 
+	/** Touche affichée dans le pied de la fenêtre. */
+	const kbd =
+		'mr-1 inline-block rounded-md bg-surface-hover px-1.5 font-sans text-label leading-5 font-medium text-foreground';
+
 	function scrollIntoView(node: HTMLElement, active: boolean) {
 		const run = (value: boolean) => {
 			if (value) node.scrollIntoView({ block: 'nearest' });
@@ -116,8 +124,8 @@
 </script>
 
 <Dialog {open} {onclose} title="Recherche rapide" hideHeader class="max-w-xl">
-	<div class="flex items-center gap-3 border-b border-border px-4">
-		<Search size={18} class="shrink-0 text-muted" aria-hidden="true" />
+	<div class="flex items-center gap-3 border-b border-border px-5">
+		<Search size={18} strokeWidth={2.25} class="shrink-0 text-muted" aria-hidden="true" />
 		<input
 			bind:this={input}
 			bind:value={query}
@@ -133,7 +141,7 @@
 			placeholder="Rechercher une page ou un cours…"
 			autocomplete="off"
 			spellcheck={false}
-			class="h-13 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted"
+			class="h-14 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
 		/>
 		{#if courses.loading}
 			<Spinner size="sm" class="text-muted" label="Chargement des cours" />
@@ -144,10 +152,7 @@
 		{#each results as item, index (item.id)}
 			{@const previous = results[index - 1]}
 			{#if !previous || previous.group !== item.group}
-				<li
-					role="presentation"
-					class="px-2 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase"
-				>
+				<li role="presentation" class="px-3 pt-3 pb-1.5 eyebrow text-muted">
 					{item.group}
 				</li>
 			{/if}
@@ -157,18 +162,18 @@
 				role="option"
 				aria-selected={index === selected}
 				class={[
-					'flex cursor-pointer items-center gap-3 rounded-control px-3 py-2 text-sm',
-					index === selected ? 'bg-primary-soft text-primary-soft-foreground' : ''
+					'flex cursor-pointer items-center gap-3 rounded-control px-3 py-2 text-[15px]',
+					index === selected ? 'bg-surface-hover' : ''
 				]}
 				onclick={() => select(item)}
 				onmousemove={() => (activeIndex = index)}
 				use:scrollIntoView={index === selected}
 			>
-				<item.icon size={16} class="shrink-0 opacity-70" aria-hidden="true" />
+				<IconChip icon={item.icon} color={item.color} variant="solid" size="sm" />
 				<span class="min-w-0 flex-1 truncate">
-					{item.label}
+					<span class="font-medium">{item.label}</span>
 					{#if item.detail}
-						<span class="ml-1 text-[13px] opacity-60">{item.detail}</span>
+						<span class="ml-1 text-caption text-muted">{item.detail}</span>
 					{/if}
 				</span>
 				{#if item.favourite}
@@ -179,7 +184,7 @@
 					/>
 				{/if}
 				{#if index === selected}
-					<CornerDownLeft size={14} class="shrink-0 opacity-60" aria-hidden="true" />
+					<CornerDownLeft size={14} class="shrink-0 text-muted" aria-hidden="true" />
 				{/if}
 			</li>
 		{:else}
@@ -198,9 +203,11 @@
 		{/if}
 	</ul>
 
-	<footer class="flex gap-4 border-t border-border px-4 py-2 text-[12px] text-muted">
-		<span><kbd class="font-sans">↑↓</kbd> naviguer</span>
-		<span><kbd class="font-sans">Entrée</kbd> ouvrir</span>
-		<span><kbd class="font-sans">Échap</kbd> fermer</span>
+	<footer
+		class="flex flex-wrap gap-x-4 gap-y-1 border-t border-border px-5 py-2.5 text-xs text-muted"
+	>
+		<span><kbd class={kbd}>↑↓</kbd> naviguer</span>
+		<span><kbd class={kbd}>Entrée</kbd> ouvrir</span>
+		<span><kbd class={kbd}>Échap</kbd> fermer</span>
 	</footer>
 </Dialog>

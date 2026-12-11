@@ -7,6 +7,7 @@ import Settings from '@lucide/svelte/icons/settings';
 
 import { resolve } from '$app/paths';
 import type { CustomSite, SiteId } from '#lib/api/types.js';
+import type { ChipColor } from '#lib/components/ui/chip.js';
 import {
 	PRESET_SITES,
 	SITE_ROUTE_PREFIX,
@@ -26,6 +27,8 @@ export interface NavItem {
 	route: NavRoute;
 	label: string;
 	icon: LucideIcon;
+	/** Couleur de la DA de la rubrique (pastille d'icône), voir `navColor`. */
+	color: ChipColor;
 	/**
 	 * Raccourci Ctrl+<touche>. Celui des rubriques principales suit leur rang parmi les
 	 * rubriques visibles (voir `sidebarNav`) ; absent pour une rubrique masquée.
@@ -68,25 +71,74 @@ export function navHref(route: NavRoute): string {
 }
 
 /**
+ * Une couleur de la DA par rubrique, la même partout (barre latérale, recherche rapide, cartes
+ * qui y mènent) : table de `branding/da-v2/TOKENS.md`. Clés : routes des rubriques.
+ */
+const NAV_COLORS: Partial<Record<NavRoute, ChipColor>> = {
+	'/': 'orange',
+	'/courses': 'green',
+	'/assignments': 'turquoise',
+	'/calendar': 'violet',
+	'/grades': 'rose',
+	'/extranet': 'indigo',
+	'/site/mail': 'blue',
+	'/site/teams': 'blue',
+	'/site/onedrive': 'blue',
+	'/settings': 'gray'
+};
+
+/**
+ * Couleurs des sites ajoutés : chacun garde la sienne, tirée de son identifiant (stable d'un
+ * lancement à l'autre, quel que soit l'ordre de la barre latérale).
+ */
+const CUSTOM_SITE_COLORS: readonly ChipColor[] = [
+	'turquoise',
+	'indigo',
+	'violet',
+	'rose',
+	'orange',
+	'green',
+	'blue'
+];
+
+/** Couleur de la pastille d'une rubrique (pages, sites préréglés, sites ajoutés). */
+export function navColor(route: NavRoute): ChipColor {
+	const color = NAV_COLORS[route];
+	if (color) return color;
+	let hash = 0;
+	for (const char of route) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+	return CUSTOM_SITE_COLORS[hash % CUSTOM_SITE_COLORS.length] ?? 'blue';
+}
+
+/**
  * Rubriques principales dans l'ordre par défaut, sites préréglés compris. Miroir de
  * `MAIN_NAV_ROUTES` dans `src-tauri/src/models.rs`, qui valide l'ordre et les rubriques
  * masquées enregistrés. Les sites ajoutés viennent ensuite (`customNav`).
  */
 export const MAIN_NAV: readonly NavItem[] = [
-	{ route: '/', label: 'Accueil', icon: House },
-	{ route: '/courses', label: 'Cours', icon: BookOpen },
-	{ route: '/assignments', label: 'Devoirs', icon: ClipboardList },
-	{ route: '/calendar', label: 'Calendrier', icon: CalendarDays },
-	...PRESET_SITES.map(({ route, label, icon }) => ({ route, label, icon }))
+	{ route: '/', label: "Aujourd'hui", icon: House, color: navColor('/') },
+	{ route: '/courses', label: 'Cours', icon: BookOpen, color: navColor('/courses') },
+	{
+		route: '/assignments',
+		label: 'Devoirs',
+		icon: ClipboardList,
+		color: navColor('/assignments')
+	},
+	{ route: '/calendar', label: 'Calendrier', icon: CalendarDays, color: navColor('/calendar') },
+	...PRESET_SITES.map(({ route, label, icon }) => ({
+		route,
+		label,
+		icon,
+		color: navColor(route)
+	}))
 ];
 
 /** Rubriques des sites ajoutés, dans leur ordre d'ajout. */
 export function customNav(sites: readonly CustomSite[]): NavItem[] {
-	return sites.map((site) => ({
-		route: siteRoute(site.id),
-		label: site.name,
-		icon: siteIcon(site.icon)
-	}));
+	return sites.map((site) => {
+		const route = siteRoute(site.id);
+		return { route, label: site.name, icon: siteIcon(site.icon), color: navColor(route) };
+	});
 }
 
 /** Paramètres : toujours visible, en bas de la barre latérale. */
@@ -94,6 +146,7 @@ export const SETTINGS_NAV: NavItem = {
 	route: '/settings',
 	label: 'Paramètres',
 	icon: Settings,
+	color: navColor('/settings'),
 	key: ','
 };
 
@@ -164,10 +217,11 @@ export function sidebarNav(prefs: SidebarPrefs, sites: readonly CustomSite[] = [
 
 	const visible = entries
 		.filter((entry) => !entry.hidden)
-		.map(({ route, label, icon }, index) => ({
+		.map(({ route, label, icon, color }, index) => ({
 			route,
 			label,
 			icon,
+			color,
 			key: index < 9 ? String(index + 1) : undefined
 		}));
 

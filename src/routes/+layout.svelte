@@ -81,7 +81,7 @@
 
 <a
 	href="#contenu"
-	class="sr-only z-50 rounded-control bg-surface px-3 py-2 shadow-raised focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+	class="sr-only z-50 rounded-pill bg-surface px-4 py-2 text-sm font-medium shadow-overlay focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
 >
 	Aller au contenu
 </a>
@@ -94,10 +94,11 @@
 {#if onboarding.visible}
 	<Onboarding />
 {:else if !onboarding.deciding}
-	<div class="flex h-screen overflow-hidden">
+	<!-- Cadre de la DA : fond de fenêtre (#F5F5F7 / #000), cartes posées dessus. -->
+	<div class="flex h-screen overflow-hidden bg-background text-foreground">
 		<Sidebar onsearch={() => (paletteOpen = true)} />
 		<div class="flex min-w-0 flex-1 flex-col">
-			<UpdateBanner />
+			<UpdateBanner wide={portalPage} />
 			<main
 				id="contenu"
 				tabindex="-1"
@@ -110,7 +111,7 @@
 					<div
 						class={portalPage
 							? 'flex h-full min-h-0 flex-col px-6 pt-5 pb-6'
-							: 'mx-auto max-w-6xl px-8 py-8'}
+							: 'mx-auto max-w-6xl px-8 pt-7 pb-10'}
 						in:fade={{ duration: motion(120) }}
 					>
 						{@render children()}
