@@ -635,22 +635,23 @@ pub enum Theme {
     Dark,
 }
 
-/// Couleur d'accent de l'interface (boutons, liens, badges, anneau de focus).
+/// Couleur d'accent de l'interface (boutons, liens, badges, anneau de focus) : une des sept
+/// couleurs de la direction artistique v2, bleu par défaut.
 ///
-/// Comme `TextSize` et `Density`, une valeur inconnue (réglages écrits par une version plus
-/// récente) redevient la valeur par défaut au chargement (voir [`unknown_as_default`]).
+/// Les réglages enregistrés passent par [`crate::settings::saved_accent`] : les couleurs
+/// retirées en 2.0 prennent la plus proche, une valeur inconnue (réglages écrits par une
+/// version plus récente) redevient la valeur par défaut.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Accent {
     #[default]
-    Violet,
     Blue,
-    Cyan,
     Green,
-    Orange,
+    Turquoise,
+    Indigo,
+    Violet,
     Rose,
-    Red,
-    Slate,
+    Orange,
 }
 
 /// Taille du texte de l'interface (échelle de la taille de police racine).
@@ -713,7 +714,7 @@ pub struct ShortcutStatus {
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub theme: Theme,
-    #[serde(deserialize_with = "unknown_as_default")]
+    #[serde(deserialize_with = "crate::settings::saved_accent")]
     pub accent: Accent,
     #[serde(deserialize_with = "unknown_as_default")]
     pub text_size: TextSize,
@@ -767,7 +768,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: Theme::System,
-            accent: Accent::Violet,
+            accent: Accent::Blue,
             text_size: TextSize::Normal,
             density: Density::Comfortable,
             sidebar_order: MAIN_NAV_ROUTES
@@ -988,7 +989,7 @@ mod tests {
         }"#;
         let settings: Settings = serde_json::from_str(saved).unwrap();
         assert_eq!(settings.theme, Theme::Dark);
-        assert_eq!(settings.accent, Accent::Violet);
+        assert_eq!(settings.accent, Accent::Blue);
         assert_eq!(settings.text_size, TextSize::Normal);
         assert_eq!(settings.density, Density::Comfortable);
         assert_eq!(settings.sidebar_order, MAIN_NAV_ROUTES);
@@ -1015,10 +1016,10 @@ mod tests {
         // Valeurs écrites par une version plus récente : on retombe sur les valeurs par défaut
         // au lieu de perdre tous les réglages.
         let newer: Settings = serde_json::from_str(
-            r#"{"accent":"turquoise","textSize":"huge","density":"spacious"}"#,
+            r#"{"accent":"chartreuse","textSize":"huge","density":"spacious"}"#,
         )
         .unwrap();
-        assert_eq!(newer.accent, Accent::Violet);
+        assert_eq!(newer.accent, Accent::Blue);
         assert_eq!(newer.text_size, TextSize::Normal);
         assert_eq!(newer.density, Density::Comfortable);
     }

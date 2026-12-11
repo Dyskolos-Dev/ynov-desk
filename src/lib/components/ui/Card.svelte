@@ -3,11 +3,20 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
+	import type { ChipColor } from './chip.js';
+	import IconChip from './IconChip.svelte';
+
+	/**
+	 * Carte de la DA : fond de carte, coins de 18 px, ombre douce et pas de bordure. Les cartes
+	 * se posent sur le fond de la fenêtre (`bg-background`), jamais les unes dans les autres.
+	 */
 	interface Props extends HTMLAttributes<HTMLElement> {
 		title?: string;
 		description?: string;
 		/** Icône Lucide affichée dans une pastille avant le titre, ex. `icon={BookOpen}`. */
 		icon?: LucideIcon;
+		/** Couleur de la pastille de l'icône : l'accent, ou la couleur DA de la rubrique. */
+		iconColor?: ChipColor;
 		/** Boutons affichés à droite du titre. */
 		actions?: Snippet;
 		children?: Snippet;
@@ -20,7 +29,8 @@
 	let {
 		title,
 		description,
-		icon: Icon,
+		icon,
+		iconColor = 'accent',
 		actions,
 		children,
 		padded = true,
@@ -33,27 +43,18 @@
 </script>
 
 <section
-	class={[
-		'rounded-card border border-border bg-surface shadow-card',
-		interactive && 'card-interactive',
-		className
-	]}
+	class={['rounded-card bg-surface shadow-card', interactive && 'card-interactive', className]}
 	{...rest}
 >
 	{#if hasHeader}
-		<header class="flex items-start justify-between gap-4 px-5 pt-4">
+		<header class="flex items-start justify-between gap-4 px-5 pt-5">
 			<div class="flex min-w-0 items-start gap-3">
-				{#if Icon}
-					<div
-						class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground"
-						aria-hidden="true"
-					>
-						<Icon size={16} />
-					</div>
+				{#if icon}
+					<IconChip {icon} color={iconColor} />
 				{/if}
-				<div class={['min-w-0', Icon && !description && 'flex min-h-8 items-center']}>
+				<div class={['min-w-0', icon && !description && 'flex min-h-8 items-center']}>
 					{#if title}
-						<h2 class="text-heading font-semibold">{title}</h2>
+						<h2 class="font-display text-heading font-semibold">{title}</h2>
 					{/if}
 					{#if description}
 						<p class="mt-0.5 text-caption text-muted">{description}</p>
@@ -67,6 +68,8 @@
 	{/if}
 	{#if children}
 		<!-- Sans marge : contenu bord à bord, juste séparé du titre s'il y en a un. -->
-		<div class={[padded ? 'p-5' : hasHeader && 'pt-3']}>{@render children()}</div>
+		<div class={[padded ? (hasHeader ? 'px-5 pt-4 pb-5' : 'p-5') : hasHeader && 'pt-3']}>
+			{@render children()}
+		</div>
 	{/if}
 </section>

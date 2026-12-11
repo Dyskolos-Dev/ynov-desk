@@ -26,31 +26,28 @@
 		class: className
 	}: Props = $props();
 
-	// Pastille : fond doux de la couleur, halo plus clair autour.
+	// Pastille de la DA : carré arrondi au fond doux de la couleur, icône de la couleur.
 	const tones: Record<Tone, string> = {
-		primary: 'bg-primary-soft text-primary-soft-foreground ring-primary-soft/50',
-		neutral: 'bg-surface-muted text-muted ring-surface-muted/60',
-		success: 'bg-success-soft text-success-soft-foreground ring-success-soft/50',
-		warning: 'bg-warning-soft text-warning-soft-foreground ring-warning-soft/50',
-		danger: 'bg-danger-soft text-danger-soft-foreground ring-danger-soft/50'
+		primary: 'bg-primary-soft text-primary-soft-foreground',
+		neutral: 'bg-surface-hover text-muted',
+		success: 'bg-success-soft text-success-soft-foreground',
+		warning: 'bg-warning-soft text-warning-soft-foreground',
+		danger: 'bg-danger-soft text-danger-soft-foreground'
 	};
 </script>
 
 <div class={['flex flex-col items-center justify-center px-6 py-12 text-center', className]}>
 	{#if Icon}
 		<div
-			class={[
-				'mb-5 flex size-12 items-center justify-center rounded-2xl ring-8',
-				tones[tone]
-			]}
+			class={['mb-5 flex size-14 items-center justify-center rounded-card', tones[tone]]}
 			aria-hidden="true"
 		>
-			<Icon size={22} strokeWidth={1.75} />
+			<Icon size={26} strokeWidth={1.75} />
 		</div>
 	{/if}
-	<h3 class="text-heading font-semibold">{title}</h3>
+	<h3 class="font-display text-lg font-semibold tracking-tight">{title}</h3>
 	{#if description}
-		<p class="mt-1.5 max-w-md text-caption text-pretty text-muted">{description}</p>
+		<p class="mt-1.5 max-w-md text-sm text-pretty text-muted">{description}</p>
 	{/if}
 	{#if action}
 		<div class="mt-5">{@render action()}</div>

@@ -1,249 +1,366 @@
 @import 'tailwindcss';
 
 /*
- * Jetons de design de Ynov Desktop.
+ * Jetons de design de Ynov Desktop — direction artistique v2 (branding/da-v2/, mode d'emploi
+ * dans branding/da-v2/TOKENS.md).
  *
  * Les couleurs sont des variables CSS qui changent avec la classe `.dark` sur <html>
  * (posée par src/lib/theme.ts selon le réglage Système / Clair / Sombre).
  * Le bloc @theme les expose comme utilitaires Tailwind : bg-surface, text-muted,
- * border-border, bg-primary, text-primary-foreground, ring-ring, etc.
+ * border-border, bg-primary, text-primary-foreground, ring-ring, bg-brand-green, etc.
  *
- * Neutres : un gris à peine bleuté (teinte 265, chroma très faible) en couches discrètes,
- * du plus bas au plus haut :
- *   background (fond de fenêtre) < surface-muted (encarts, pistes) < surface (cartes)
- *   < surface-raised (popovers, dialogues, notifications) ; surface-hover pour les survols.
- * Bordures : border (séparateurs, contours de cartes) et border-strong (champs, interrupteurs :
- * contraste ≥ 3:1 avec la surface, comme le demande le WCAG pour les composants).
+ * Neutres de la DA (esprit Apple), du plus bas au plus haut :
+ *   background (fond de fenêtre #F5F5F7 / #000) < surface (cartes #FFF / #1C1C1E)
+ *   < surface-raised (popovers, dialogues, notifications) ; surface-muted (encarts, pistes :
+ *   « surface douce ») et surface-hover (survols, puces) se posent sur une carte.
+ * Bordures : border (filets, séparateurs) et border-strong (« trait » de la DA : bouton
+ * secondaire, champs, interrupteur éteint). Les cartes n'ont pas de bordure : une ombre douce.
  *
- * Contrastes vérifiés (WCAG AA, texte ≥ 4,5:1) en clair et en sombre avec chaque accent :
- * foreground et muted sur toutes les surfaces, textes des badges sur leur fond, texte des
- * boutons sur primary/danger, primary en texte (liens) sur surface et background.
+ * Contrastes (WCAG AA, texte ≥ 4,5:1) : foreground et muted sur toutes les surfaces ; en clair,
+ * texte blanc sur primary et primary en texte (liens) sur les cartes, pour chaque accent ;
+ * textes des badges sur leur fond doux. En sombre, primary est la couleur vive de la DA
+ * (lisible en texte, ≥ 4,6:1 sur une carte) ; le texte blanc sur un bouton bleu, indigo,
+ * violet ou rose y atteint 3,5:1 comme sur macOS (seuil « grand texte et composants »), et
+ * passe en encre sur le vert, le turquoise et l'orange.
  */
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Polices embarquées (application hors ligne, aucune requête à Google Fonts) : Outfit pour les
+ * titres, Inter pour le reste ; sous-ensembles latin et latin étendu, woff2. Licence SIL OFL 1.1
+ * à côté des fichiers (src/lib/assets/fonts/). Les deux ont des chiffres tabulaires (`tnum`).
+ */
+@font-face {
+	font-family: 'Inter';
+	font-style: normal;
+	font-weight: 400;
+	font-display: fallback;
+	src: url('./lib/assets/fonts/inter-latin-400-normal.woff2') format('woff2');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+		U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: 'Inter';
+	font-style: normal;
+	font-weight: 400;
+	font-display: fallback;
+	src: url('./lib/assets/fonts/inter-latin-ext-400-normal.woff2') format('woff2');
+	unicode-range:
+		U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+		U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+		U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: 'Inter';
+	font-style: normal;
+	font-weight: 500;
+	font-display: fallback;
+	src: url('./lib/assets/fonts/inter-latin-500-normal.woff2') format('woff2');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+		U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: 'Inter';
+	font-style: normal;
+	font-weight: 500;
+	font-display: fallback;
+	src: url('./lib/assets/fonts/inter-latin-ext-500-normal.woff2') format('woff2');
+	unicode-range:
+		U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+		U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+		U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: 'Inter';
+	font-style: normal;
+	font-weight: 600;
+	font-display: fallback;
+	src: url('./lib/assets/fonts/inter-latin-600-normal.woff2') format('woff2');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+		U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: 'Inter';
+	font-style: normal;
+	font-weight: 600;
+	font-display: fallback;
+	src: url('./lib/assets/fonts/inter-latin-ext-600-normal.woff2') format('woff2');
+	unicode-range:
+		U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+		U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+		U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: 'Outfit';
+	font-style: normal;
+	font-weight: 500;
+	font-display: fallback;
+	src: url('./lib/assets/fonts/outfit-latin-500-normal.woff2') format('woff2');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+		U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: 'Outfit';
+	font-style: normal;
+	font-weight: 500;
+	font-display: fallback;
+	src: url('./lib/assets/fonts/outfit-latin-ext-500-normal.woff2') format('woff2');
+	unicode-range:
+		U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+		U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+		U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: 'Outfit';
+	font-style: normal;
+	font-weight: 600;
+	font-display: fallback;
+	src: url('./lib/assets/fonts/outfit-latin-600-normal.woff2') format('woff2');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+		U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: 'Outfit';
+	font-style: normal;
+	font-weight: 600;
+	font-display: fallback;
+	src: url('./lib/assets/fonts/outfit-latin-ext-600-normal.woff2') format('woff2');
+	unicode-range:
+		U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+		U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+		U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: 'Outfit';
+	font-style: normal;
+	font-weight: 700;
+	font-display: fallback;
+	src: url('./lib/assets/fonts/outfit-latin-700-normal.woff2') format('woff2');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+		U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: 'Outfit';
+	font-style: normal;
+	font-weight: 700;
+	font-display: fallback;
+	src: url('./lib/assets/fonts/outfit-latin-ext-700-normal.woff2') format('woff2');
+	unicode-range:
+		U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+		U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+		U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
 	color-scheme: light;
 
-	--background: oklch(0.977 0.003 265);
-	--foreground: oklch(0.21 0.014 265);
-	--surface: oklch(1 0 0);
-	--surface-muted: oklch(0.965 0.004 265);
-	--surface-hover: oklch(0.948 0.006 265);
-	--surface-raised: oklch(1 0 0);
-	--sidebar: oklch(0.963 0.004 265);
-	--border: oklch(0.912 0.005 265);
-	--border-strong: oklch(0.7 0.01 265);
-	--muted: oklch(0.5 0.014 265);
-	/* --ring et --primary* : voir « Couleur d'accent » plus bas. */
-	--primary-foreground: oklch(0.99 0 0);
+	--background: #f5f5f7;
+	--foreground: #1d1d1f;
+	--surface: #ffffff;
+	--surface-muted: #f5f5f7;
+	--surface-hover: #ececef;
+	--surface-raised: #ffffff;
+	--sidebar: #f1f1f5;
+	--border: #e3e3e8;
+	--border-strong: #d2d2d7;
+	--muted: #6e6e73;
+	/* --accent, --ring et --primary* : voir « Couleur d'accent » plus bas. */
+	--primary-foreground: #ffffff;
 
-	--success: oklch(0.53 0.13 155);
-	--success-soft: oklch(0.955 0.04 155);
-	--success-soft-foreground: oklch(0.42 0.1 155);
-	--warning: oklch(0.75 0.16 70);
-	--warning-soft: oklch(0.962 0.05 85);
-	--warning-soft-foreground: oklch(0.47 0.11 60);
-	--danger: oklch(0.55 0.2 25);
-	--danger-hover: oklch(0.5 0.19 25);
-	--danger-foreground: oklch(0.99 0 0);
-	--danger-soft: oklch(0.955 0.03 25);
-	--danger-soft-foreground: oklch(0.48 0.18 25);
-	--info: oklch(0.6 0.14 240);
-	--info-soft: oklch(0.955 0.027 240);
-	--info-soft-foreground: oklch(0.45 0.12 240);
+	/* États : couleurs de la DA (vert, orange, rose, bleu), foncées là où elles portent du texte. */
+	--success: #048230;
+	--success-soft: #e3f7e8;
+	--success-soft-foreground: #057e2f;
+	--warning: #ff9500;
+	--warning-soft: #fff0db;
+	--warning-soft-foreground: #a15c03;
+	--danger: #e00448;
+	--danger-hover: #c4003d;
+	--danger-foreground: #ffffff;
+	--danger-soft: #ffe3e9;
+	--danger-soft-foreground: #d00242;
+	--info: #0a84ff;
+	--info-soft: #ddeeff;
+	--info-soft-foreground: #0067cc;
 
-	/* Ombres : teinte des neutres ; `--shadow-strength` les renforce en sombre. */
-	--shadow-color: 265 25% 18%;
+	/*
+	 * Dégradé du logo : un accent (barre fine, texte d'un titre, anneau de progression), jamais
+	 * un fond. Utilitaires `bg-gradient-brand` et `text-gradient-brand` plus bas.
+	 */
+	--gradient-brand: linear-gradient(
+		90deg,
+		#34c759 0%,
+		#00c2c7 24%,
+		#0a84ff 50%,
+		#6c5cf5 70%,
+		#c44fe0 86%,
+		#ff375f 100%
+	);
+
+	/* Ombres : noir transparent comme la DA ; `--shadow-strength` les renforce en sombre. */
+	--shadow-color: 0 0% 0%;
 	--shadow-strength: 1;
 	/* Liseré clair en haut des surfaces (cartes, boutons, popovers), visible seulement en sombre. */
 	--highlight-alpha: 0;
-	/* Reflet du chargement (Skeleton). */
-	--shimmer: oklch(1 0 0 / 0.7);
+	/* Blocs de chargement (Skeleton) et leur reflet. */
+	--skeleton: #ececef;
+	--shimmer: rgb(255 255 255 / 0.75);
 }
 
 .dark {
 	color-scheme: dark;
 
-	--background: oklch(0.158 0.005 265);
-	--foreground: oklch(0.95 0.004 265);
-	--surface: oklch(0.198 0.006 265);
-	--surface-muted: oklch(0.228 0.007 265);
-	--surface-hover: oklch(0.252 0.008 265);
-	--surface-raised: oklch(0.232 0.007 265);
-	--sidebar: oklch(0.178 0.006 265);
-	--border: oklch(0.285 0.008 265);
-	--border-strong: oklch(0.53 0.01 265);
-	--muted: oklch(0.72 0.01 265);
-	/* --ring et --primary* : voir « Couleur d'accent » plus bas. */
+	--background: #000000;
+	--foreground: #f5f5f7;
+	--surface: #1c1c1e;
+	--surface-muted: #2c2c2e;
+	--surface-hover: #3a3a3c;
+	--surface-raised: #1c1c1e;
+	--sidebar: #111113;
+	--border: #38383a;
+	--border-strong: #48484a;
+	--muted: #a1a1a6;
 
-	--success: oklch(0.7 0.15 155);
-	--success-soft: oklch(0.3 0.055 155);
-	--success-soft-foreground: oklch(0.86 0.1 155);
-	--warning: oklch(0.8 0.15 75);
-	--warning-soft: oklch(0.31 0.055 75);
-	--warning-soft-foreground: oklch(0.88 0.11 85);
-	--danger: oklch(0.66 0.19 25);
-	--danger-hover: oklch(0.7 0.18 25);
-	--danger-foreground: oklch(0.16 0.02 25);
-	--danger-soft: oklch(0.3 0.065 25);
-	--danger-soft-foreground: oklch(0.86 0.08 25);
-	--info: oklch(0.7 0.13 240);
-	--info-soft: oklch(0.3 0.055 240);
-	--info-soft-foreground: oklch(0.86 0.07 240);
+	--success: #34c759;
+	--success-soft: #21422b;
+	--success-soft-foreground: #71bc7b;
+	--warning: #ff9500;
+	--warning-soft: #4e3717;
+	--warning-soft-foreground: #e9a15d;
+	--danger: #ff375f;
+	--danger-hover: #f0244e;
+	--danger-foreground: #ffffff;
+	--danger-soft: #4e222c;
+	--danger-soft-foreground: #de7d84;
+	--info: #0a84ff;
+	--info-soft: #183350;
+	--info-soft-foreground: #679de4;
 
-	--shadow-color: 265 30% 1%;
 	--shadow-strength: 3;
-	--highlight-alpha: 0.05;
-	--shimmer: oklch(1 0 0 / 0.045);
+	--highlight-alpha: 0.06;
+	--skeleton: #2c2c2e;
+	--shimmer: rgb(255 255 255 / 0.05);
 }
 
 /*
  * Couleur d'accent (Paramètres → Apparence) : attribut `data-accent` sur <html>, posé par
- * src/lib/appearance.ts et, avant le premier rendu, par le script de src/app.html.
+ * src/lib/appearance.ts et, avant le premier rendu, par le script de src/app.html. Bleu par
+ * défaut, comme le bouton principal de la DA (#0071E3, halo #0A84FF).
  *
- * Chaque palette garde la luminosité de chaque rôle (bouton, survol, badge doux, texte du
- * badge, anneau de focus) en clair comme en sombre, avec une saturation ramenée dans le gamut
- * sRGB : le contraste reste celui du violet d'origine (texte des boutons ≥ 4,5:1). Le vert et
- * le cyan, plus lumineux à luminosité égale, sont un peu plus foncés en mode clair.
+ * Par accent :
+ *   --accent                  la couleur de la palette (halo, anneau de progression, pastilles) ;
+ *   --primary                 bouton principal, liens, sélection : en clair une version foncée
+ *                             (texte blanc ≥ 4,5:1), en sombre la couleur vive (texte ≥ 4,6:1) ;
+ *   --primary-foreground      texte sur primary ;
+ *   --primary-soft-foreground texte sur le fond doux (badges).
+ * Le reste (survol, fond doux, anneau de focus) en découle, plus bas.
  *
  * Les sélecteurs `[data-accent]` s'appliquent aussi à un élément (pastilles de couleur des
  * Paramètres), d'où les formes `.dark [data-accent]` en plus de `.dark[data-accent]`.
  */
 :root,
-[data-accent='violet'] {
-	--ring: oklch(0.6 0.19 275);
-	--primary: oklch(0.55 0.21 275);
-	--primary-hover: oklch(0.5 0.21 275);
-	--primary-soft: oklch(0.95 0.035 275);
-	--primary-soft-foreground: oklch(0.45 0.19 275);
+[data-accent='blue'] {
+	--accent: #0a84ff;
+	--primary: #0071e3;
+	--primary-soft-foreground: #0067cc;
 }
 .dark,
-.dark[data-accent='violet'],
-.dark [data-accent='violet'] {
-	--ring: oklch(0.68 0.17 275);
-	--primary: oklch(0.65 0.18 275);
-	--primary-hover: oklch(0.7 0.17 275);
-	--primary-soft: oklch(0.3 0.07 275);
-	--primary-soft-foreground: oklch(0.85 0.08 275);
-	--primary-foreground: oklch(0.16 0.02 275);
-}
-[data-accent='blue'] {
-	--ring: oklch(0.6 0.19 255);
-	--primary: oklch(0.55 0.181 255);
-	--primary-hover: oklch(0.5 0.165 255);
-	--primary-soft: oklch(0.95 0.024 255);
-	--primary-soft-foreground: oklch(0.45 0.149 255);
-}
 .dark[data-accent='blue'],
 .dark [data-accent='blue'] {
-	--ring: oklch(0.68 0.17 255);
-	--primary: oklch(0.65 0.18 255);
-	--primary-hover: oklch(0.7 0.159 255);
-	--primary-soft: oklch(0.3 0.07 255);
-	--primary-soft-foreground: oklch(0.85 0.075 255);
-	--primary-foreground: oklch(0.16 0.02 255);
-}
-[data-accent='cyan'] {
-	--ring: oklch(0.58 0.102 215);
-	--primary: oklch(0.53 0.093 215);
-	--primary-hover: oklch(0.48 0.085 215);
-	--primary-soft: oklch(0.95 0.035 215);
-	--primary-soft-foreground: oklch(0.43 0.076 215);
-}
-.dark[data-accent='cyan'],
-.dark [data-accent='cyan'] {
-	--ring: oklch(0.68 0.12 215);
-	--primary: oklch(0.65 0.115 215);
-	--primary-hover: oklch(0.7 0.123 215);
-	--primary-soft: oklch(0.3 0.054 215);
-	--primary-soft-foreground: oklch(0.85 0.08 215);
-	--primary-foreground: oklch(0.16 0.02 215);
+	--primary: #0a84ff;
+	--primary-foreground: #ffffff;
+	--primary-soft-foreground: #679de4;
 }
 [data-accent='green'] {
-	--ring: oklch(0.57 0.157 150);
-	--primary: oklch(0.52 0.143 150);
-	--primary-hover: oklch(0.47 0.13 150);
-	--primary-soft: oklch(0.95 0.035 150);
-	--primary-soft-foreground: oklch(0.42 0.116 150);
+	--accent: #34c759;
+	--primary: #048230;
+	--primary-soft-foreground: #057e2f;
 }
 .dark[data-accent='green'],
 .dark [data-accent='green'] {
-	--ring: oklch(0.68 0.17 150);
-	--primary: oklch(0.65 0.179 150);
-	--primary-hover: oklch(0.7 0.17 150);
-	--primary-soft: oklch(0.3 0.07 150);
-	--primary-soft-foreground: oklch(0.85 0.08 150);
-	--primary-foreground: oklch(0.16 0.02 150);
+	--primary: #34c759;
+	--primary-foreground: #1d1d1f;
+	--primary-soft-foreground: #71bc7b;
 }
-[data-accent='orange'] {
-	--ring: oklch(0.6 0.159 50);
-	--primary: oklch(0.55 0.146 50);
-	--primary-hover: oklch(0.5 0.132 50);
-	--primary-soft: oklch(0.95 0.028 50);
-	--primary-soft-foreground: oklch(0.45 0.119 50);
+[data-accent='turquoise'] {
+	--accent: #00c2c7;
+	--primary: #097d81;
+	--primary-soft-foreground: #05787b;
 }
-.dark[data-accent='orange'],
-.dark [data-accent='orange'] {
-	--ring: oklch(0.68 0.17 50);
-	--primary: oklch(0.65 0.172 50);
-	--primary-hover: oklch(0.7 0.17 50);
-	--primary-soft: oklch(0.3 0.07 50);
-	--primary-soft-foreground: oklch(0.85 0.08 50);
-	--primary-foreground: oklch(0.16 0.02 50);
+.dark[data-accent='turquoise'],
+.dark [data-accent='turquoise'] {
+	--primary: #00c2c7;
+	--primary-foreground: #1d1d1f;
+	--primary-soft-foreground: #23c1c6;
+}
+[data-accent='indigo'] {
+	--accent: #6c5cf5;
+	--primary: #6958f1;
+	--primary-soft-foreground: #624fe7;
+}
+.dark[data-accent='indigo'],
+.dark [data-accent='indigo'] {
+	--primary: #7b72fe;
+	--primary-foreground: #ffffff;
+	--primary-soft-foreground: #8e90e2;
+}
+[data-accent='violet'] {
+	--accent: #c44fe0;
+	--primary: #af38ca;
+	--primary-soft-foreground: #a72fc2;
+}
+.dark[data-accent='violet'],
+.dark [data-accent='violet'] {
+	--primary: #c752e3;
+	--primary-foreground: #ffffff;
+	--primary-soft-foreground: #be85cd;
 }
 [data-accent='rose'] {
-	--ring: oklch(0.6 0.19 350);
-	--primary: oklch(0.55 0.21 350);
-	--primary-hover: oklch(0.5 0.209 350);
-	--primary-soft: oklch(0.95 0.029 350);
-	--primary-soft-foreground: oklch(0.45 0.188 350);
+	--accent: #ff375f;
+	--primary: #e00448;
+	--primary-soft-foreground: #d00242;
 }
 .dark[data-accent='rose'],
 .dark [data-accent='rose'] {
-	--ring: oklch(0.68 0.17 350);
-	--primary: oklch(0.65 0.18 350);
-	--primary-hover: oklch(0.7 0.17 350);
-	--primary-soft: oklch(0.3 0.07 350);
-	--primary-soft-foreground: oklch(0.85 0.08 350);
-	--primary-foreground: oklch(0.16 0.02 350);
+	--primary: #ff375f;
+	--primary-foreground: #ffffff;
+	--primary-soft-foreground: #de7d84;
 }
-[data-accent='red'] {
-	--ring: oklch(0.6 0.19 25);
-	--primary: oklch(0.55 0.21 25);
-	--primary-hover: oklch(0.5 0.203 25);
-	--primary-soft: oklch(0.95 0.024 25);
-	--primary-soft-foreground: oklch(0.45 0.183 25);
+[data-accent='orange'] {
+	--accent: #ff9500;
+	--primary: #a65f00;
+	--primary-soft-foreground: #a15c03;
 }
-.dark[data-accent='red'],
-.dark [data-accent='red'] {
-	--ring: oklch(0.68 0.17 25);
-	--primary: oklch(0.65 0.18 25);
-	--primary-hover: oklch(0.7 0.17 25);
-	--primary-soft: oklch(0.3 0.07 25);
-	--primary-soft-foreground: oklch(0.85 0.08 25);
-	--primary-foreground: oklch(0.16 0.02 25);
+.dark[data-accent='orange'],
+.dark [data-accent='orange'] {
+	--primary: #ff9500;
+	--primary-foreground: #1d1d1f;
+	--primary-soft-foreground: #e9a15d;
 }
-[data-accent='slate'] {
-	--ring: oklch(0.6 0.038 255);
-	--primary: oklch(0.55 0.042 255);
-	--primary-hover: oklch(0.5 0.042 255);
-	--primary-soft: oklch(0.95 0.007 255);
-	--primary-soft-foreground: oklch(0.45 0.038 255);
+
+/* Jetons dérivés de l'accent, recalculés sur chaque élément qui en déclare un. */
+:root,
+[data-accent] {
+	--ring: var(--primary);
+	--primary-hover: color-mix(in oklab, var(--primary) 88%, black);
+	--primary-soft: color-mix(in srgb, var(--accent) 14%, var(--surface));
 }
-.dark[data-accent='slate'],
-.dark [data-accent='slate'] {
-	--ring: oklch(0.68 0.034 255);
-	--primary: oklch(0.65 0.036 255);
-	--primary-hover: oklch(0.7 0.034 255);
-	--primary-soft: oklch(0.3 0.014 255);
-	--primary-soft-foreground: oklch(0.85 0.016 255);
-	--primary-foreground: oklch(0.16 0.02 255);
+.dark,
+.dark [data-accent] {
+	--primary-hover: color-mix(in oklab, var(--primary) 88%, white);
+	--primary-soft: color-mix(in srgb, var(--accent) 22%, var(--surface));
 }
 
 /*
  * Taille du texte (attribut `data-text-size`) : la taille de police racine change, et avec elle
- * tout ce qui est en rem (textes, espacements et dimensions Tailwind).
+ * tout ce qui est en rem (textes, espacements, rayons et dimensions Tailwind).
  */
 :root[data-text-size='small'] {
 	font-size: 93.75%;
@@ -262,10 +379,9 @@
 }
 
 @theme inline {
-	--font-sans:
-		'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial,
-		sans-serif;
-	--font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+	/* Titres : Outfit (font-display) ; tout le reste : Inter (font-sans). */
+	--font-sans: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+	--font-display: 'Outfit', 'Inter', 'Segoe UI Variable Display', 'Segoe UI', sans-serif;
 
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
@@ -279,6 +395,7 @@
 	--color-muted: var(--muted);
 	--color-ring: var(--ring);
 
+	--color-accent: var(--accent);
 	--color-primary: var(--primary);
 	--color-primary-hover: var(--primary-hover);
 	--color-primary-foreground: var(--primary-foreground);
@@ -301,47 +418,82 @@
 	--color-info-soft-foreground: var(--info-soft-foreground);
 
 	/*
-	 * Rayons : control (boutons, champs, onglets) < card (cartes, dialogues, popovers) ;
-	 * rounded-md (0,375 rem) pour les petits éléments imbriqués, rounded-full pour les pastilles.
-	 */
-	--radius-control: 0.5rem;
-	--radius-card: 0.875rem;
-
-	/*
-	 * Ombres douces en couches : xs (contrôles), card (cartes au repos), raised (survol d'un
-	 * élément cliquable), overlay (popovers, dialogues, notifications).
+	 * Ombres douces (valeurs de la DA) : xs (contrôles), card (cartes au repos), raised (survol
+	 * d'un élément cliquable, grandes cartes), overlay (popovers, dialogues, notifications).
 	 */
 	--shadow-xs:
 		inset 0 1px 0 0 hsl(0 0% 100% / var(--highlight-alpha)),
 		0 1px 2px hsl(var(--shadow-color) / calc(0.05 * var(--shadow-strength)));
 	--shadow-card:
 		inset 0 1px 0 0 hsl(0 0% 100% / var(--highlight-alpha)),
-		0 1px 2px hsl(var(--shadow-color) / calc(0.04 * var(--shadow-strength))),
-		0 2px 6px -1px hsl(var(--shadow-color) / calc(0.04 * var(--shadow-strength)));
+		0 1px 3px hsl(var(--shadow-color) / calc(0.06 * var(--shadow-strength)));
 	--shadow-raised:
 		inset 0 1px 0 0 hsl(0 0% 100% / var(--highlight-alpha)),
-		0 2px 4px -1px hsl(var(--shadow-color) / calc(0.06 * var(--shadow-strength))),
-		0 12px 24px -8px hsl(var(--shadow-color) / calc(0.14 * var(--shadow-strength)));
+		0 1px 2px hsl(var(--shadow-color) / calc(0.04 * var(--shadow-strength))),
+		0 12px 32px hsl(var(--shadow-color) / calc(0.08 * var(--shadow-strength)));
 	--shadow-overlay:
 		inset 0 1px 0 0 hsl(0 0% 100% / var(--highlight-alpha)),
-		0 4px 10px -2px hsl(var(--shadow-color) / calc(0.08 * var(--shadow-strength))),
-		0 24px 48px -12px hsl(var(--shadow-color) / calc(0.22 * var(--shadow-strength)));
+		0 8px 24px hsl(var(--shadow-color) / calc(0.08 * var(--shadow-strength))),
+		0 24px 56px -12px hsl(var(--shadow-color) / calc(0.14 * var(--shadow-strength)));
+
+	/*
+	 * Halo coloré doux sous les éléments importants (bouton principal, carte mise en avant) :
+	 * `shadow-halo` (accent, mesure de la DA : 0 10px 24px à 30 %), `shadow-halo-sm` (accent,
+	 * pour un bouton de taille courante) et `shadow-halo-<couleur>` pour une couleur de la DA.
+	 */
+	--shadow-halo: 0 10px 24px color-mix(in srgb, var(--accent) 30%, transparent);
+	--shadow-halo-sm: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
-/*
- * Échelle typographique (en rem : suit la taille du texte choisie) :
- *   text-title   24 px — titre de page          text-heading 15 px — titre de carte, de section
- *   text-sm      14 px — texte courant          text-caption 13 px — texte secondaire
- *   text-xs      12 px — métadonnées            text-label   11 px — étiquettes (avec `eyebrow`)
- * Les nombres (notes, heures, compteurs) s'écrivent en chiffres tabulaires (`tabular-nums`).
- */
 @theme {
-	--text-title: 1.5rem;
-	--text-title--line-height: 2rem;
-	--text-title--letter-spacing: -0.02em;
-	--text-heading: 0.9375rem;
+	/*
+	 * Les sept couleurs de la DA (pastilles d'icône par rubrique, barres de couleur, halos) :
+	 * bg-brand-green, text-brand-blue, bg-brand-rose/12… Vives : jamais pour un petit texte sur
+	 * fond clair (utiliser primary, success… ou les -soft-foreground).
+	 */
+	--color-brand-green: #34c759;
+	--color-brand-turquoise: #00c2c7;
+	--color-brand-blue: #0a84ff;
+	--color-brand-indigo: #6c5cf5;
+	--color-brand-violet: #c44fe0;
+	--color-brand-rose: #ff375f;
+	--color-brand-orange: #ff9500;
+	--color-brand-ink: #1d1d1f;
+	--color-brand-gray: #6e6e73;
+
+	--shadow-halo-green: 0 10px 24px rgb(52 199 89 / 0.3);
+	--shadow-halo-turquoise: 0 10px 24px rgb(0 194 199 / 0.3);
+	--shadow-halo-blue: 0 10px 24px rgb(10 132 255 / 0.3);
+	--shadow-halo-indigo: 0 10px 24px rgb(108 92 245 / 0.3);
+	--shadow-halo-violet: 0 10px 24px rgb(196 79 224 / 0.3);
+	--shadow-halo-rose: 0 10px 24px rgb(255 55 95 / 0.3);
+	--shadow-halo-orange: 0 10px 24px rgb(255 149 0 / 0.3);
+
+	/*
+	 * Rayons (tout est arrondi) : chip 8 px (pastilles d'icône) < control 12 px (champs, éléments
+	 * de liste, rubriques) < card 18 px (cartes) < card-lg 24 px (dialogues, grandes cartes)
+	 * < card-xl 32 px (carte mise en avant) ; pill pour les boutons et contrôles segmentés.
+	 */
+	--radius-chip: 0.5rem;
+	--radius-control: 0.75rem;
+	--radius-card: 1.125rem;
+	--radius-card-lg: 1.5rem;
+	--radius-card-xl: 2rem;
+	--radius-pill: 9999px;
+
+	/*
+	 * Échelle typographique (en rem : suit la taille du texte choisie) :
+	 *   text-title   28 px — titre de page (font-display)   text-heading 16 px — titre de carte
+	 *   text-sm      14 px — texte courant                   text-caption 13 px — texte secondaire
+	 *   text-xs      12 px — métadonnées                     text-label   11 px — étiquettes (`eyebrow`)
+	 * Les nombres (notes, heures, compteurs) s'écrivent en chiffres tabulaires (`tabular-nums`).
+	 */
+	--text-title: 1.75rem;
+	--text-title--line-height: 2.125rem;
+	--text-title--letter-spacing: -0.025em;
+	--text-heading: 1rem;
 	--text-heading--line-height: 1.375rem;
-	--text-heading--letter-spacing: -0.006em;
+	--text-heading--letter-spacing: -0.01em;
 	--text-caption: 0.8125rem;
 	--text-caption--line-height: 1.25rem;
 	--text-label: 0.6875rem;
@@ -389,7 +541,7 @@
 
 	* {
 		scrollbar-width: thin;
-		scrollbar-color: color-mix(in oklch, var(--border-strong) 45%, transparent) transparent;
+		scrollbar-color: color-mix(in oklab, var(--muted) 45%, transparent) transparent;
 	}
 
 	/* Boutons : curseur main comme dans une application native. */
@@ -420,6 +572,9 @@
 	.text-\[15px\] {
 		font-size: 0.9375rem;
 	}
+	.text-\[17px\] {
+		font-size: 1.0625rem;
+	}
 }
 
 /* Étiquette en petites capitales espacées (en-têtes de groupes, jours de la semaine…). */
@@ -427,8 +582,21 @@
 	font-size: var(--text-label);
 	line-height: var(--text-label--line-height);
 	font-weight: 600;
-	letter-spacing: 0.06em;
+	letter-spacing: 0.08em;
 	text-transform: uppercase;
+}
+
+/* Dégradé du logo en fond : barre d'accent fine, anneau, liseré (jamais un grand fond). */
+@utility bg-gradient-brand {
+	background-image: var(--gradient-brand);
+}
+
+/* Dégradé du logo dans le texte (un mot d'un titre, une étiquette mise en avant). */
+@utility text-gradient-brand {
+	background-image: var(--gradient-brand);
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
 }
 
 /* Carte cliquable : se soulève légèrement au survol. */
@@ -440,7 +608,6 @@
 	&:hover {
 		transform: translateY(-2px);
 		box-shadow: var(--shadow-raised);
-		border-color: color-mix(in oklch, var(--border-strong) 45%, var(--border));
 	}
 
 	&:active {
@@ -450,7 +617,7 @@
 
 /* Bloc de chargement : reflet qui balaie la forme (immobile si les animations sont réduites). */
 @utility skeleton {
-	background-color: var(--surface-hover);
+	background-color: var(--skeleton);
 	background-image: linear-gradient(100deg, transparent 35%, var(--shimmer) 50%, transparent 65%);
 	background-size: 250% 100%;
 	background-repeat: no-repeat;
@@ -459,6 +626,16 @@
 	@media (prefers-reduced-motion: reduce) {
 		background-image: none;
 		animation: none;
+	}
+}
+
+/*
+ * Rayon par défaut d'un bloc de chargement (composant Skeleton) : dans la couche components,
+ * sous les utilitaires, pour qu'un `rounded-*` passé en classe le remplace toujours.
+ */
+@layer components {
+	[data-skeleton] {
+		border-radius: var(--radius-chip);
 	}
 }
 

@@ -22,7 +22,7 @@
 <div class={['relative', className]}>
 	<Search
 		size={16}
-		class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+		class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted"
 		aria-hidden="true"
 	/>
 	<input
@@ -32,20 +32,20 @@
 		aria-label={label}
 		autocomplete="off"
 		spellcheck={false}
-		class="h-9 w-full rounded-control border border-border-strong/70 bg-surface pr-8 pl-9 text-sm shadow-xs transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-muted hover:border-border-strong focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+		class="h-9 w-full rounded-pill border border-border-strong bg-surface pr-9 pl-10 text-sm transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-muted hover:border-muted/60 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/20 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
 		{...rest}
 	/>
 	{#if value}
 		<button
 			type="button"
-			class="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-md p-1 text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
+			class="absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-surface-hover p-1 text-muted transition-colors hover:bg-border-strong hover:text-foreground"
 			aria-label="Effacer la recherche"
 			onclick={() => {
 				value = '';
 				input?.focus();
 			}}
 		>
-			<X size={14} aria-hidden="true" />
+			<X size={12} strokeWidth={2.5} aria-hidden="true" />
 		</button>
 	{/if}
 </div>

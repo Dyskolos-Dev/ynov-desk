@@ -18,9 +18,9 @@ use crate::auth::store::SESSION_KV_KEY;
 use crate::db::Db;
 use crate::error::{AppError, AppResult};
 use crate::models::{
-    custom_site_route, is_custom_site_id, preset_site, uses_site_urls, CustomSite, Settings,
-    DEFAULT_SITE_ICON, HOME_ROUTE, MAIN_NAV_ROUTES, MAX_CUSTOM_SITES, MAX_SITE_NAME_CHARS,
-    SETTINGS_ROUTE, SITE_ICONS,
+    custom_site_route, is_custom_site_id, preset_site, uses_site_urls, Accent, CustomSite,
+    Settings, DEFAULT_SITE_ICON, HOME_ROUTE, MAIN_NAV_ROUTES, MAX_CUSTOM_SITES,
+    MAX_SITE_NAME_CHARS, SETTINGS_ROUTE, SITE_ICONS,
 };
 use crate::{portal, secrets, shortcut};
 
@@ -38,6 +38,12 @@ pub const AUTOSTART_NAME_KEY: &str = "autostart-app-name";
 /// Sites préréglés retirés de l'application (Support, après la 1.0.0) : leur rubrique et leur
 /// adresse sont oubliées au chargement des réglages ([`forget_retired_sites`]).
 const RETIRED_SITES: &[&str] = &["support"];
+/// Clé `kv` : palette des couleurs d'accent des réglages enregistrés. Absente : réglages d'une
+/// version 1.x, convertis au chargement ([`migrate_1_x_accent`]), puis la clé est écrite.
+pub const ACCENT_PALETTE_KEY: &str = "accent-palette";
+/// Palette actuelle : les sept couleurs de la direction artistique v2 (depuis la 2.0.0).
+/// Même valeur que `ACCENT_PALETTE` dans `src/lib/appearance.ts`.
+const ACCENT_PALETTE: u32 = 2;
 
 /// Délais proposés pour le rappel avant un cours, en minutes.
 pub const COURSE_REMINDER_MINUTES: [u32; 4] = [5, 10, 15, 30];
@@ -136,9 +142,14 @@ impl SettingsState {
     /// [`load`](Self::load), avec la lecture du compte YNOV enregistré (Gestionnaire
     /// d'identification) fournie par l'appelant : les tests ne touchent pas au vrai coffre.
     fn load_with(db: &Db, ynov_account_stored: impl FnOnce() -> bool) -> AppResult<Self> {
+        let legacy_palette = legacy_accent_palette(db);
+        let mut accent_migrated = false;
         let mut settings = match db.kv_get::<Settings>(SETTINGS_KEY)? {
             Some(mut saved) => {
                 forget_retired_sites(&mut saved);
+                if legacy_palette {
+                    accent_migrated = migrate_1_x_accent(&mut saved);
+                }
                 normalize(saved.clone()).unwrap_or_else(|err| {
                     log::warn!("réglages enregistrés gardés sans normalisation : {err}");
                     saved
@@ -146,13 +157,21 @@ impl SettingsState {
             }
             None => Settings::default(),
         };
-        if skip_onboarding_for_existing_user(&mut settings, || {
+        let onboarding_skipped = skip_onboarding_for_existing_user(&mut settings, || {
             moodle_session_stored(db) || ynov_account_stored()
-        }) {
+        });
+        let mut saved = true;
+        if accent_migrated || onboarding_skipped {
             if let Err(err) = db.kv_set(SETTINGS_KEY, &settings) {
-                log::warn!(
-                    "assistant de configuration marqué terminé, mais non enregistré : {err}"
-                );
+                log::warn!("réglages mis à jour au chargement, mais non enregistrés : {err}");
+                saved = false;
+            }
+        }
+        // Écrite aussi au premier lancement : un « violet » enregistré ensuite est celui de la
+        // DA v2. Pas avant que l'accent converti soit enregistré, sinon il serait relu tel quel.
+        if legacy_palette && saved {
+            if let Err(err) = db.kv_set(ACCENT_PALETTE_KEY, &ACCENT_PALETTE) {
+                log::warn!("palette des couleurs d'accent non enregistrée : {err}");
             }
         }
         Ok(Self {
@@ -188,6 +207,47 @@ fn skip_onboarding_for_existing_user(
         return false;
     }
     settings.onboarding_completed = true;
+    true
+}
+
+/// Les réglages enregistrés datent d'avant la palette de la DA v2 : la clé
+/// [`ACCENT_PALETTE_KEY`] est absente (illisible : on la tient pour présente, sans conversion).
+fn legacy_accent_palette(db: &Db) -> bool {
+    match db.kv_get::<u32>(ACCENT_PALETTE_KEY) {
+        Ok(palette) => palette.is_none(),
+        Err(err) => {
+            log::warn!("lecture de la palette des couleurs d'accent impossible : {err}");
+            false
+        }
+    }
+}
+
+/// Lit l'accent enregistré. Les couleurs retirées en 2.0 prennent la plus proche de la palette
+/// de la DA v2 : cyan → turquoise, rouge → rose, ardoise (un bleu gris) → bleu. Une valeur
+/// inconnue (réglages écrits par une version plus récente) donne l'accent par défaut au lieu de
+/// faire échouer le chargement de tous les réglages. Le « violet » de la 1.x (un indigo) est
+/// converti à part, au chargement ([`migrate_1_x_accent`]) : le nom désigne depuis la 2.0 le
+/// violet rosé de la DA.
+pub fn saved_accent<'de, D>(deserializer: D) -> Result<Accent, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = serde_json::Value::deserialize(deserializer)?;
+    Ok(match value.as_str() {
+        Some("cyan") => Accent::Turquoise,
+        Some("red") => Accent::Rose,
+        Some("slate") => Accent::Blue,
+        _ => Accent::deserialize(value).unwrap_or_default(),
+    })
+}
+
+/// Réglages d'une version 1.x : leur « violet » (teinte 275, entre le bleu et le violet) devient
+/// Indigo, la couleur la plus proche de la DA v2. Renvoie `true` si l'accent a changé.
+fn migrate_1_x_accent(settings: &mut Settings) -> bool {
+    if settings.accent != Accent::Violet {
+        return false;
+    }
+    settings.accent = Accent::Indigo;
     true
 }
 
@@ -612,7 +672,7 @@ pub fn save_settings(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::{Accent, Density, TextSize, Theme};
+    use crate::models::{Density, TextSize, Theme};
 
     #[test]
     fn defaults_are_valid_and_already_normalized() {
@@ -736,7 +796,7 @@ mod tests {
         assert_eq!(defaults.sidebar_order, routes(&MAIN_NAV_ROUTES));
         assert!(defaults.hidden_nav_items.is_empty());
         assert_eq!(defaults.start_page, HOME_ROUTE);
-        assert_eq!(defaults.accent, Accent::Violet);
+        assert_eq!(defaults.accent, Accent::Blue);
         assert_eq!(defaults.text_size, TextSize::Normal);
         assert_eq!(defaults.density, Density::Comfortable);
     }
@@ -1508,6 +1568,92 @@ mod tests {
         // Réglages d'une version précédente : champ absent → false.
         let old: Settings = serde_json::from_value(serde_json::json!({ "theme": "dark" })).unwrap();
         assert!(!old.onboarding_completed);
+    }
+
+    #[test]
+    fn accents_of_1_x_become_the_nearest_da_v2_colour() {
+        for (saved, expected) in [
+            ("violet", Accent::Indigo),
+            ("blue", Accent::Blue),
+            ("cyan", Accent::Turquoise),
+            ("green", Accent::Green),
+            ("orange", Accent::Orange),
+            ("rose", Accent::Rose),
+            ("red", Accent::Rose),
+            ("slate", Accent::Blue),
+        ] {
+            let db = Db::open_in_memory().unwrap();
+            db.kv_set(
+                SETTINGS_KEY,
+                &serde_json::json!({ "theme": "dark", "accent": saved }),
+            )
+            .unwrap();
+            let settings = SettingsState::load_with(&db, no_account).unwrap().get();
+            assert_eq!(settings.accent, expected, "accent 1.x « {saved} »");
+            assert_eq!(settings.theme, Theme::Dark);
+            assert_eq!(
+                db.kv_get::<u32>(ACCENT_PALETTE_KEY).unwrap(),
+                Some(ACCENT_PALETTE)
+            );
+            // Relu au lancement suivant : la conversion est faite une fois pour toutes.
+            let again = SettingsState::load_with(&db, no_account).unwrap().get();
+            assert_eq!(again.accent, expected, "accent 1.x « {saved} », relu");
+        }
+        // L'ancien violet converti est enregistré sous son nouveau nom.
+        let db = Db::open_in_memory().unwrap();
+        db.kv_set(SETTINGS_KEY, &serde_json::json!({ "accent": "violet" }))
+            .unwrap();
+        SettingsState::load_with(&db, no_account).unwrap();
+        assert_eq!(saved_settings(&db).unwrap()["accent"], "indigo");
+    }
+
+    #[test]
+    fn violet_chosen_since_2_0_stays_violet() {
+        // Premier lancement : la palette est notée, puis Violet est choisi et enregistré.
+        let db = Db::open_in_memory().unwrap();
+        SettingsState::load_with(&db, no_account).unwrap();
+        db.kv_set(
+            SETTINGS_KEY,
+            &Settings {
+                accent: Accent::Violet,
+                ..Settings::default()
+            },
+        )
+        .unwrap();
+        let settings = SettingsState::load_with(&db, no_account).unwrap().get();
+        assert_eq!(settings.accent, Accent::Violet);
+        assert_eq!(saved_settings(&db).unwrap()["accent"], "violet");
+    }
+
+    #[test]
+    fn accents_default_to_blue_and_use_the_da_v2_names() {
+        assert_eq!(Settings::default().accent, Accent::Blue);
+        for (accent, name) in [
+            (Accent::Blue, "blue"),
+            (Accent::Green, "green"),
+            (Accent::Turquoise, "turquoise"),
+            (Accent::Indigo, "indigo"),
+            (Accent::Violet, "violet"),
+            (Accent::Rose, "rose"),
+            (Accent::Orange, "orange"),
+        ] {
+            let json = serde_json::to_value(Settings {
+                accent,
+                ..Settings::default()
+            })
+            .unwrap();
+            assert_eq!(json["accent"], name);
+            let read: Settings = serde_json::from_value(json).unwrap();
+            assert_eq!(read.accent, accent);
+        }
+        // Valeur inconnue ou d'un autre type : accent par défaut, le reste est gardé.
+        for unknown in [serde_json::json!("chartreuse"), serde_json::json!(3)] {
+            let read: Settings =
+                serde_json::from_value(serde_json::json!({ "theme": "light", "accent": unknown }))
+                    .unwrap();
+            assert_eq!(read.accent, Accent::Blue);
+            assert_eq!(read.theme, Theme::Light);
+        }
     }
 
     #[test]

@@ -61,7 +61,7 @@
 	}}
 	{onclick}
 	class={[
-		'm-auto w-full max-w-lg rounded-card border border-border bg-surface-raised p-0 text-foreground shadow-overlay backdrop:bg-black/45 backdrop:backdrop-blur-[2px]',
+		'm-auto w-full max-w-lg rounded-card-lg bg-surface-raised p-0 text-foreground shadow-overlay ring-1 ring-black/5 backdrop:bg-black/40 backdrop:backdrop-blur-sm dark:ring-white/10',
 		className
 	]}
 >
@@ -69,12 +69,14 @@
 		<div class="flex max-h-[80vh] flex-col">
 			<header
 				class={[
-					'flex items-start justify-between gap-4 px-5 pt-4',
+					'flex items-start justify-between gap-4 px-6 pt-5',
 					hideHeader && 'sr-only'
 				]}
 			>
 				<div class="min-w-0">
-					<h2 id="{id}-title" class="text-heading font-semibold">{title}</h2>
+					<h2 id="{id}-title" class="font-display text-lg font-semibold tracking-tight">
+						{title}
+					</h2>
 					{#if description}
 						<p id="{id}-description" class="mt-0.5 text-caption text-muted">
 							{description}
@@ -83,20 +85,18 @@
 				</div>
 				<button
 					type="button"
-					class="-m-1 rounded-md p-1 text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
+					class="-m-0.5 shrink-0 rounded-full bg-surface-hover p-1.5 text-muted transition-colors hover:bg-border-strong hover:text-foreground"
 					aria-label="Fermer"
 					onclick={onclose}
 				>
-					<X size={18} aria-hidden="true" />
+					<X size={14} strokeWidth={2.5} aria-hidden="true" />
 				</button>
 			</header>
-			<div class={['min-h-0 flex-1 overflow-y-auto', hideHeader ? '' : 'px-5 pt-4 pb-5']}>
+			<div class={['min-h-0 flex-1 overflow-y-auto', hideHeader ? '' : 'px-6 pt-4 pb-6']}>
 				{@render children()}
 			</div>
 			{#if footer}
-				<footer
-					class="flex justify-end gap-2 rounded-b-card border-t border-border bg-surface-muted/60 px-5 py-3"
-				>
+				<footer class="flex justify-end gap-2 border-t border-border px-6 py-4">
 					{@render footer()}
 				</footer>
 			{/if}
@@ -106,7 +106,7 @@
 
 <style>
 	dialog[open] {
-		animation: dialog-in 180ms cubic-bezier(0.2, 0, 0, 1);
+		animation: dialog-in 200ms cubic-bezier(0.2, 0, 0, 1);
 	}
 
 	dialog[open]::backdrop {
@@ -116,7 +116,7 @@
 	@keyframes dialog-in {
 		from {
 			opacity: 0;
-			transform: translateY(6px) scale(0.98);
+			transform: translateY(8px) scale(0.97);
 		}
 	}
 

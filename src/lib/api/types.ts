@@ -375,8 +375,12 @@ export interface YnovSsoStatus {
 
 export type Theme = 'system' | 'light' | 'dark';
 
-/** Couleur d'accent (boutons, liens, badges, anneau de focus). */
-export type Accent = 'violet' | 'blue' | 'cyan' | 'green' | 'orange' | 'rose' | 'red' | 'slate';
+/**
+ * Couleur d'accent (boutons, liens, badges, anneau de focus) : une couleur de la DA v2, bleu par
+ * défaut. Les couleurs retirées en 2.0 (cyan, rouge, ardoise, ancien violet) sont converties par
+ * le backend au chargement des réglages.
+ */
+export type Accent = 'blue' | 'green' | 'turquoise' | 'indigo' | 'violet' | 'rose' | 'orange';
 
 /** Taille du texte : échelle de la taille de police racine. */
 export type TextSize = 'small' | 'normal' | 'large';
