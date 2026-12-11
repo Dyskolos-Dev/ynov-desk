@@ -9,9 +9,6 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 ### Modifié
 
 - **Nouveau logo** (direction artistique v2) partout : icône de l'application et de l'installeur, barre des tâches, menu Démarrer, zone de notification, barre de titre, favicon et logos de l'interface (versions claire et sombre) ; les petites tailles (16 à 32 px) utilisent une variante sans ombre, plus lisible.
-
-### Modifié
-
 - **Nouvelle direction artistique** (fondations) : couleurs, polices Outfit et Inter embarquées, coins arrondis, boutons en pilule avec halo, contrôles segmentés façon iOS, cartes sans bordure ; la couleur d'accent propose les sept couleurs du logo (bleu par défaut) et une couleur retirée devient la plus proche.
 - **Barre latérale, en-têtes, recherche rapide et bannière de mise à jour** dans la nouvelle direction artistique : logo clair ou sombre selon le thème, chaque rubrique a sa pastille d'icône de couleur (Aujourd'hui orange, Cours vert, Devoirs turquoise, Calendrier violet, Notes rose, Extranet indigo, Messagerie, Teams et OneDrive bleu, une couleur fixe pour chaque site ajouté), rubrique active en carte, titres en Outfit ; l'accueil s'appelle désormais « Aujourd'hui » dans la barre latérale.
 - **Paramètres** refaits dans la nouvelle direction artistique : cartes groupées aux coins arrondis, une pastille d'icône colorée devant chaque réglage, interrupteurs, listes et boutons en pilule, mêmes réglages et même comportement.
