@@ -1,5 +1,10 @@
 <script lang="ts">
+	import BookOpen from '@lucide/svelte/icons/book-open';
+	import Globe from '@lucide/svelte/icons/globe';
 	import LogOut from '@lucide/svelte/icons/log-out';
+	import Minimize2 from '@lucide/svelte/icons/minimize-2';
+	import Package from '@lucide/svelte/icons/package';
+	import Power from '@lucide/svelte/icons/power';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 
@@ -11,6 +16,7 @@
 	import NotificationsCard from '#lib/components/settings/NotificationsCard.svelte';
 	import SidebarCard from '#lib/components/settings/SidebarCard.svelte';
 	import SitesCard from '#lib/components/settings/SitesCard.svelte';
+	import SettingRow from '#lib/components/settings/SettingRow.svelte';
 	import ShortcutCard from '#lib/components/settings/ShortcutCard.svelte';
 	import YnovAccountCard from '#lib/components/settings/YnovAccountCard.svelte';
 	import {
@@ -99,12 +105,13 @@
 	description="Apparence, barre latérale, sites, raccourci clavier, notifications, démarrage, comptes et mises à jour."
 />
 
-{#if settings.current}
-	{@const current = settings.current}
-	<div class="space-y-5">
+<!-- Cartes groupées de la DA : coins de 24 px pour toutes les cartes de la page (Apparence comprise). -->
+<div class="space-y-5 pb-2 [&>section]:rounded-card-lg!">
+	{#if settings.current}
+		{@const current = settings.current}
 		{#if settings.error && !urlsDirty}
 			<p
-				class="rounded-control border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-soft-foreground"
+				class="rounded-control bg-danger-soft px-4 py-3 text-sm text-danger-soft-foreground"
 				role="alert"
 			>
 				{settings.error.message}
@@ -122,28 +129,35 @@
 		<NotificationsCard {current} />
 
 		<Card title="Démarrage et fenêtre">
-			<div class="space-y-5">
-				<Switch
-					label="Lancer Ynov Desktop au démarrage de Windows"
-					description="L'application démarre réduite dans la zone de notification."
-					checked={current.launchAtStartup}
-					disabled={settings.saving}
-					onchange={(checked: boolean) =>
-						void settings.update({ launchAtStartup: checked })}
-				/>
-				<Switch
-					label="Garder Ynov Desktop ouvert à la fermeture de la fenêtre"
-					description="La fenêtre se réduit dans la zone de notification ; « Quitter » depuis l'icône ferme l'application."
-					checked={current.closeToTray}
-					disabled={settings.saving}
-					onchange={(checked: boolean) => void settings.update({ closeToTray: checked })}
-				/>
-			</div>
+			<ul class="divide-y divide-border">
+				<SettingRow icon={Power} color="green">
+					<Switch
+						label="Lancer Ynov Desktop au démarrage de Windows"
+						description="L'application démarre réduite dans la zone de notification."
+						checked={current.launchAtStartup}
+						disabled={settings.saving}
+						onchange={(checked: boolean) =>
+							void settings.update({ launchAtStartup: checked })}
+					/>
+				</SettingRow>
+				<SettingRow icon={Minimize2} color="blue">
+					<Switch
+						label="Garder Ynov Desktop ouvert à la fermeture de la fenêtre"
+						description="La fenêtre se réduit dans la zone de notification ; « Quitter » depuis l'icône ferme l'application."
+						checked={current.closeToTray}
+						disabled={settings.saving}
+						onchange={(checked: boolean) =>
+							void settings.update({ closeToTray: checked })}
+					/>
+				</SettingRow>
+			</ul>
 		</Card>
 
 		<Card
 			title="Adresses des services"
 			description="Moodle et l'extranet : à modifier seulement si votre établissement utilise d'autres adresses."
+			icon={Globe}
+			iconColor="blue"
 		>
 			<form class="space-y-4" onsubmit={saveUrls}>
 				<TextField
@@ -176,38 +190,34 @@
 					hint="L'adresse de la page Hyperplanning où vous consultez vos notes."
 				/>
 				{#if settings.error && urlsDirty}
-					<p class="text-[13px] text-danger" role="alert">{settings.error.message}</p>
+					<p class="text-caption text-danger" role="alert">{settings.error.message}</p>
 				{/if}
 				<div class="flex items-center gap-3">
 					<Button type="submit" disabled={!urlsDirty} loading={settings.saving}>
 						Enregistrer
 					</Button>
 					{#if urlsSaved && !urlsDirty}
-						<span class="text-[13px] text-muted">Adresses enregistrées.</span>
+						<span class="text-caption text-muted">Adresses enregistrées.</span>
 					{/if}
 				</div>
 			</form>
 		</Card>
-	</div>
-{:else if settings.error}
-	<Card>
-		<div class="flex items-center justify-between gap-4">
-			<p class="text-sm text-danger" role="alert">{settings.error.message}</p>
-			<Button variant="secondary" onclick={() => void settings.load()}>Réessayer</Button>
-		</div>
-	</Card>
-{:else}
-	<div class="space-y-5">
+	{:else if settings.error}
+		<Card>
+			<div class="flex items-center justify-between gap-4">
+				<p class="text-sm text-danger" role="alert">{settings.error.message}</p>
+				<Button variant="secondary" onclick={() => void settings.load()}>Réessayer</Button>
+			</div>
+		</Card>
+	{:else}
 		{#each { length: 3 }, index (index)}
 			<Card>
 				<Skeleton class="mb-4 h-5 w-40" />
 				<Skeleton lines={2} />
 			</Card>
 		{/each}
-	</div>
-{/if}
+	{/if}
 
-<div class="mt-5 space-y-5">
 	<Card
 		title="Comptes"
 		description="Connexion à Moodle. L'extranet et Hyperplanning se connectent directement sur leur page, dans Ynov Desktop, et restent connectés d'un lancement à l'autre (voir Compte YNOV ci-dessous pour remplir cette connexion automatiquement)."
@@ -215,54 +225,63 @@
 		<ul class="divide-y divide-border">
 			{#each accounts as account (account.service)}
 				{@const since = parseDate(account.session?.authenticatedAt)}
-				<li class="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
-					<div class="min-w-0 flex-1">
-						<p class="text-sm font-medium">{account.name}</p>
-						{#if !session.ready}
-							<Skeleton class="mt-1 h-3 w-40" />
-						{:else if account.session}
-							<p class="truncate text-[13px] text-muted">
-								{account.session.fullName ?? account.session.username ?? 'Connecté'}
-								{#if since}· connecté {formatRelative(since)}{/if}
-							</p>
-						{:else}
-							<p class="text-[13px] text-muted">Non connecté</p>
+				<SettingRow icon={BookOpen} color="green">
+					<div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+						<div class="min-w-0 flex-1 basis-56">
+							<p class="text-sm font-medium">{account.name}</p>
+							{#if !session.ready}
+								<Skeleton class="mt-1 h-3 w-40" />
+							{:else if account.session}
+								<p class="truncate text-caption text-muted">
+									{account.session.fullName ??
+										account.session.username ??
+										'Connecté'}
+									{#if since}· connecté {formatRelative(since)}{/if}
+								</p>
+							{:else}
+								<p class="text-caption text-muted">Non connecté</p>
+							{/if}
+						</div>
+						{#if session.ready}
+							{#if account.session}
+								<Button
+									variant="secondary"
+									size="sm"
+									loading={session.pending === account.service}
+									disabled={session.busy && session.pending !== account.service}
+									onclick={() => void session.logout(account.service)}
+								>
+									{#if session.pending !== account.service}<LogOut
+											size={14}
+											aria-hidden="true"
+										/>{/if}
+									Se déconnecter
+								</Button>
+							{:else}
+								<ServiceConnect service={account.service} size="sm" />
+							{/if}
 						{/if}
 					</div>
-					{#if session.ready}
-						{#if account.session}
-							<Button
-								variant="secondary"
-								size="sm"
-								loading={session.pending === account.service}
-								disabled={session.busy && session.pending !== account.service}
-								onclick={() => void session.logout(account.service)}
-							>
-								{#if session.pending !== account.service}<LogOut
-										size={14}
-										aria-hidden="true"
-									/>{/if}
-								Se déconnecter
-							</Button>
-						{:else}
-							<ServiceConnect service={account.service} size="sm" />
-						{/if}
-					{/if}
-				</li>
+				</SettingRow>
 			{/each}
 		</ul>
 	</Card>
 
 	<YnovAccountCard />
 
-	<Card
-		title="Assistant de configuration"
-		description="Reprend pas à pas le compte YNOV, Moodle, Hyperplanning, l'emploi du temps et les préférences, comme au premier lancement. Ce qui est déjà configuré est gardé."
-	>
-		<Button variant="secondary" onclick={() => onboarding.start()}>
-			<Sparkles size={15} aria-hidden="true" />
-			Relancer l'assistant de configuration
-		</Button>
+	<Card title="Assistant de configuration">
+		<ul>
+			<SettingRow
+				icon={Sparkles}
+				color="violet"
+				label="Reprendre la configuration"
+				description="Reprend pas à pas le compte YNOV, Moodle, Hyperplanning, l'emploi du temps et les préférences, comme au premier lancement. Ce qui est déjà configuré est gardé."
+			>
+				<Button variant="secondary" onclick={() => onboarding.start()}>
+					Relancer l'assistant de configuration
+				</Button>
+			</SettingRow>
+		</ul>
 	</Card>
 
 	<Card title="Mises à jour">
@@ -280,39 +299,42 @@
 		{/snippet}
 
 		<div class="space-y-4">
-			<p class="text-sm">
-				Version installée :
-				{#if updates.currentVersion}
-					<span class="font-medium">{updates.currentVersion}</span>
-				{:else}
-					<Skeleton class="inline-block h-4 w-12 align-middle" />
-				{/if}
-			</p>
+			<ul>
+				<SettingRow icon={Package} color="green" label="Version installée">
+					{#if updates.currentVersion}
+						<span class="text-sm font-medium tabular-nums">
+							{updates.currentVersion}
+						</span>
+					{:else}
+						<Skeleton class="inline-block h-4 w-12 align-middle" />
+					{/if}
+				</SettingRow>
+			</ul>
 
 			{#if updates.error}
-				<p class="text-[13px] text-danger" role="alert">{updates.error.message}</p>
+				<p class="text-caption text-danger" role="alert">{updates.error.message}</p>
 			{/if}
 
 			{#if updates.available && updates.info}
 				{@const info = updates.info}
-				<div class="space-y-3 rounded-control border border-border bg-surface-muted p-4">
+				<div class="space-y-3 rounded-control bg-surface-muted p-4">
 					<div class="flex flex-wrap items-center gap-2">
 						<Badge variant="primary">Nouvelle version</Badge>
 						<span class="text-sm font-medium">Ynov Desktop {info.version}</span>
 						{#if info.date}
-							<span class="text-[13px] text-muted">
+							<span class="text-caption text-muted">
 								publiée le {formatDate(info.date)}
 							</span>
 						{/if}
 					</div>
 					{#if info.notes}
-						<p class="text-[13px] whitespace-pre-line text-muted" data-selectable>
+						<p class="text-caption whitespace-pre-line text-muted" data-selectable>
 							{info.notes}
 						</p>
 					{/if}
 					{#if updates.downloaded}
 						<div class="flex flex-wrap items-center gap-3">
-							<p class="text-[13px] text-muted" role="status">
+							<p class="text-caption text-muted" role="status">
 								Mise à jour téléchargée : l'installation est en cours et
 								l'application va redémarrer.
 							</p>
@@ -326,7 +348,7 @@
 						</div>
 					{:else if updates.installing}
 						<div class="space-y-1.5" role="status">
-							<p class="text-[13px] text-muted">
+							<p class="text-caption text-muted">
 								{updates.progressPercent === null
 									? 'Téléchargement de la mise à jour…'
 									: `Téléchargement : ${updates.progressPercent} %`}
@@ -348,7 +370,7 @@
 		</div>
 	</Card>
 
-	<p class="pb-2 text-center text-[13px] text-muted">
+	<p class="pb-2 text-center text-caption text-muted">
 		<MadeBy />
 	</p>
 </div>

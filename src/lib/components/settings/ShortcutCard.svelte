@@ -1,10 +1,13 @@
 <script lang="ts">
+	import Command from '@lucide/svelte/icons/command';
 	import Keyboard from '@lucide/svelte/icons/keyboard';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 
 	import type { Settings } from '#lib/api/types.js';
 	import { Badge, Button, Card, Switch } from '#lib/components/ui/index.js';
 	import { settings } from '#lib/stores/settings.svelte.js';
+
+	import SettingRow from './SettingRow.svelte';
 
 	import {
 		DEFAULT_GLOBAL_SHORTCUT,
@@ -105,74 +108,75 @@
 	title="Raccourci clavier"
 	description="Depuis n'importe quelle application, affiche Ynov Desktop (même réduit dans la zone de notification) ou le masque s'il est déjà au premier plan."
 >
-	<div class="space-y-5">
-		<Switch
-			label="Activer le raccourci clavier global"
-			description="Désactivé, Ynov Desktop ne réserve aucune combinaison de touches."
-			checked={enabled}
-			disabled={settings.saving}
-			onchange={toggle}
-		/>
+	<ul class="divide-y divide-border">
+		<SettingRow icon={Command} color="orange">
+			<Switch
+				label="Activer le raccourci clavier global"
+				description="Désactivé, Ynov Desktop ne réserve aucune combinaison de touches."
+				checked={enabled}
+				disabled={settings.saving}
+				onchange={toggle}
+			/>
+		</SettingRow>
 
 		{#if shortcut !== null}
-			<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-				<div class="min-w-0">
-					<p class="text-sm font-medium" id="{id}-label">Combinaison</p>
-					<p class="text-[13px] text-muted" id="{id}-help">
-						Cliquez sur la combinaison puis appuyez sur les touches (au moins Ctrl, Alt,
-						Maj ou Windows, plus une touche). Échap annule.
-					</p>
-				</div>
-				<div class="flex shrink-0 items-center gap-2">
-					<button
-						type="button"
-						aria-labelledby="{id}-label"
-						aria-describedby="{id}-help"
-						disabled={settings.saving}
-						onclick={startCapture}
-						{onkeydown}
-						{onkeyup}
-						onblur={() => {
-							if (capturing) stopCapture();
-						}}
-						class={[
-							'inline-flex h-9 min-w-44 items-center justify-center gap-2 rounded-control border bg-surface px-3 text-sm shadow-card transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring disabled:opacity-50',
-							capturing ? 'border-primary text-muted' : 'border-border font-medium'
-						]}
-					>
-						<Keyboard size={15} aria-hidden="true" />
-						{#if capturing}
-							{pressed.length
-								? `${formatShortcut(pressed.join('+'))} + …`
-								: 'Appuyez sur les touches…'}
-						{:else}
-							{formatShortcut(shortcut)}
-						{/if}
-					</button>
-					<Button
-						variant="secondary"
-						size="sm"
-						disabled={isDefault || settings.saving}
-						onclick={reset}
-					>
-						<RotateCcw size={14} aria-hidden="true" />
-						Réinitialiser
-					</Button>
-				</div>
-			</div>
-
-			<div class="min-h-6 text-[13px]" role="status" aria-live="polite">
-				{#if hint}
-					<p class="text-danger">{hint}</p>
-				{:else if status?.error}
-					<p class="text-danger" role="alert">
-						<Badge variant="danger" dot>Non enregistré</Badge>
-						{status.error}
-					</p>
-				{:else if status?.registered}
-					<Badge variant="success" dot>Actif</Badge>
-				{/if}
-			</div>
+			<SettingRow
+				icon={Keyboard}
+				color="gray"
+				label="Combinaison"
+				description="Cliquez sur la combinaison puis appuyez sur les touches (au moins Ctrl, Alt, Maj ou Windows, plus une touche). Échap annule."
+				labelId="{id}-label"
+				descriptionId="{id}-help"
+			>
+				<button
+					type="button"
+					aria-labelledby="{id}-label"
+					aria-describedby="{id}-help"
+					disabled={settings.saving}
+					onclick={startCapture}
+					{onkeydown}
+					{onkeyup}
+					onblur={() => {
+						if (capturing) stopCapture();
+					}}
+					class={[
+						'inline-flex h-9 min-w-44 items-center justify-center gap-2 rounded-pill border bg-surface-muted px-4 text-sm shadow-xs transition-colors outline-none focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring disabled:opacity-50',
+						capturing ? 'border-primary text-muted' : 'border-border-strong font-medium'
+					]}
+				>
+					{#if capturing}
+						{pressed.length
+							? `${formatShortcut(pressed.join('+'))} + …`
+							: 'Appuyez sur les touches…'}
+					{:else}
+						{formatShortcut(shortcut)}
+					{/if}
+				</button>
+				<Button
+					variant="secondary"
+					size="sm"
+					disabled={isDefault || settings.saving}
+					onclick={reset}
+				>
+					<RotateCcw size={14} aria-hidden="true" />
+					Réinitialiser
+				</Button>
+			</SettingRow>
 		{/if}
-	</div>
+	</ul>
+
+	{#if shortcut !== null}
+		<div class="mt-3 min-h-6 text-caption" role="status" aria-live="polite">
+			{#if hint}
+				<p class="text-danger">{hint}</p>
+			{:else if status?.error}
+				<p class="text-danger" role="alert">
+					<Badge variant="danger" dot>Non enregistré</Badge>
+					{status.error}
+				</p>
+			{:else if status?.registered}
+				<Badge variant="success" dot>Actif</Badge>
+			{/if}
+		</div>
+	{/if}
 </Card>

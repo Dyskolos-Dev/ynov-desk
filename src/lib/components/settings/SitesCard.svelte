@@ -11,7 +11,14 @@
 		siteRoute,
 		type Site
 	} from '#lib/components/portal/sites.js';
-	import { Badge, Button, Card, Dialog } from '#lib/components/ui/index.js';
+	import {
+		Badge,
+		Button,
+		Card,
+		Dialog,
+		IconChip,
+		type ChipColor
+	} from '#lib/components/ui/index.js';
 	import { settings } from '#lib/stores/settings.svelte.js';
 	import { toast } from '#lib/stores/toast.svelte.js';
 
@@ -34,6 +41,14 @@
 	let editing = $state.raw<Site | null | undefined>(undefined);
 	/** Site dont la suppression est demandée. */
 	let deleting = $state.raw<Site | null>(null);
+
+	/** Notes en rose, Extranet en indigo, les outils Microsoft en bleu (voir TOKENS.md) ; un site ajouté prend l'accent. */
+	function siteColor(site: Site): ChipColor {
+		if (site.custom) return 'accent';
+		if (site.route === '/grades') return 'rose';
+		if (site.route === '/extranet') return 'indigo';
+		return 'blue';
+	}
 
 	function isDefault(site: Site): boolean {
 		return site.preset !== null && site.url !== null && site.url === site.preset.defaultUrl;
@@ -69,13 +84,13 @@
 		</Button>
 	{/snippet}
 
-	<ul class="divide-y divide-border rounded-control border border-border" aria-label="Sites">
+	<ul class="divide-y divide-border rounded-control bg-surface-muted px-3.5" aria-label="Sites">
 		{#each sites as site (site.id)}
-			<li class="flex items-center gap-3 px-3 py-2">
-				<site.icon size={18} strokeWidth={1.75} class="text-primary" aria-hidden="true" />
+			<li class="flex items-center gap-3 py-2.5">
+				<IconChip icon={site.icon} color={siteColor(site)} variant="solid" size="sm" />
 				<div class="min-w-0 flex-1">
 					<p class="truncate text-sm font-medium">{site.label}</p>
-					<p class="truncate text-[12px] text-muted" title={site.url ?? undefined}>
+					<p class="truncate text-xs text-muted" title={site.url ?? undefined}>
 						{#if site.url}
 							{site.url}{#if isDefault(site)}&nbsp;· par défaut{/if}
 						{:else}
@@ -89,8 +104,7 @@
 				<div class="flex shrink-0 items-center gap-0.5">
 					<Button
 						variant="ghost"
-						size="sm"
-						class="px-2"
+						size="icon"
 						aria-label="Modifier {site.label}"
 						title={site.custom ? 'Modifier' : "Modifier l'adresse"}
 						onclick={() => (editing = site)}
@@ -100,8 +114,7 @@
 					{#if site.custom}
 						<Button
 							variant="ghost"
-							size="sm"
-							class="px-2"
+							size="icon"
 							aria-label="Supprimer {site.label}"
 							title="Supprimer"
 							onclick={() => (deleting = site)}
@@ -113,7 +126,7 @@
 			</li>
 		{/each}
 	</ul>
-	<p class="mt-3 text-[13px] text-muted">
+	<p class="mt-3 text-caption text-muted">
 		{#if customCount === 0}
 			Ajoutez un site avec « Ajouter un site » ou le bouton + de la barre latérale.
 		{:else}

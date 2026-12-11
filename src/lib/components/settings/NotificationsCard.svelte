@@ -1,5 +1,10 @@
 <script lang="ts">
+	import Bell from '@lucide/svelte/icons/bell';
 	import BellRing from '@lucide/svelte/icons/bell-ring';
+	import BookOpen from '@lucide/svelte/icons/book-open';
+	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
+	import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
 	import {
 		isPermissionGranted,
 		requestPermission,
@@ -14,6 +19,8 @@
 	} from '#lib/api/types.js';
 	import { Button, Card, Segmented, Switch } from '#lib/components/ui/index.js';
 	import { settings } from '#lib/stores/settings.svelte.js';
+
+	import SettingRow from './SettingRow.svelte';
 
 	/**
 	 * Paramètres → Notifications : l'interrupteur général des notifications Windows, puis chaque
@@ -88,6 +95,32 @@
 	}
 </script>
 
+{#snippet courseLead()}
+	<p class="text-caption text-muted">Prévenir avant le début du cours</p>
+	<Segmented
+		label="Délai du rappel avant un cours"
+		options={LEADS}
+		value={`${prefs.courseReminderMinutes}`}
+		onchange={(value) => {
+			const minutes = Number(value) as CourseReminderMinutes;
+			if (minutes !== prefs.courseReminderMinutes) update({ courseReminderMinutes: minutes });
+		}}
+	/>
+{/snippet}
+
+{#snippet dueHorizon()}
+	<p class="text-caption text-muted">Prévenir quand la date limite est à moins de</p>
+	<Segmented
+		label="Horizon des rappels d'échéance"
+		options={HORIZONS}
+		value={`${prefs.dueReminderHours}`}
+		onchange={(value) => {
+			const hours = Number(value) as DueReminderHours;
+			if (hours !== prefs.dueReminderHours) update({ dueReminderHours: hours });
+		}}
+	/>
+{/snippet}
+
 <Card
 	title="Notifications"
 	description="Notifications Windows, même quand Ynov Desktop est réduit dans la zone de notification."
@@ -99,17 +132,24 @@
 		</Button>
 	{/snippet}
 
-	<div class="space-y-5">
-		<Switch
-			label="Afficher les notifications Windows"
-			description="Désactivé, Ynov Desktop n'affiche aucune notification, quels que soient les choix ci-dessous."
-			checked={current.notificationsEnabled}
-			disabled={settings.saving}
-			onchange={(checked: boolean) => void settings.update({ notificationsEnabled: checked })}
-		/>
+	<ul class="divide-y divide-border">
+		<SettingRow icon={Bell} color="rose">
+			<Switch
+				label="Afficher les notifications Windows"
+				description="Désactivé, Ynov Desktop n'affiche aucune notification, quels que soient les choix ci-dessous."
+				checked={current.notificationsEnabled}
+				disabled={settings.saving}
+				onchange={(checked: boolean) =>
+					void settings.update({ notificationsEnabled: checked })}
+			/>
+		</SettingRow>
 
 		{#if current.notificationsEnabled}
-			<div class="space-y-5 border-t border-border pt-5">
+			<SettingRow
+				icon={CalendarClock}
+				color="violet"
+				sub={prefs.courses ? courseLead : undefined}
+			>
 				<Switch
 					label="Rappel avant les cours"
 					description="Les cours de vos calendriers (événements avec une salle)."
@@ -117,22 +157,13 @@
 					disabled={settings.saving}
 					onchange={(courses: boolean) => update({ courses })}
 				/>
-				{#if prefs.courses}
-					<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pl-4">
-						<p class="text-[13px] text-muted">Prévenir avant le début du cours</p>
-						<Segmented
-							label="Délai du rappel avant un cours"
-							options={LEADS}
-							value={`${prefs.courseReminderMinutes}`}
-							onchange={(value) => {
-								const minutes = Number(value) as CourseReminderMinutes;
-								if (minutes !== prefs.courseReminderMinutes)
-									update({ courseReminderMinutes: minutes });
-							}}
-						/>
-					</div>
-				{/if}
+			</SettingRow>
 
+			<SettingRow
+				icon={ClipboardList}
+				color="turquoise"
+				sub={prefs.deadlines ? dueHorizon : undefined}
+			>
 				<Switch
 					label="Devoirs à rendre"
 					description="Un rappel par devoir Moodle quand sa date limite approche."
@@ -140,24 +171,9 @@
 					disabled={settings.saving}
 					onchange={(deadlines: boolean) => update({ deadlines })}
 				/>
-				{#if prefs.deadlines}
-					<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pl-4">
-						<p class="text-[13px] text-muted">
-							Prévenir quand la date limite est à moins de
-						</p>
-						<Segmented
-							label="Horizon des rappels d'échéance"
-							options={HORIZONS}
-							value={`${prefs.dueReminderHours}`}
-							onchange={(value) => {
-								const hours = Number(value) as DueReminderHours;
-								if (hours !== prefs.dueReminderHours)
-									update({ dueReminderHours: hours });
-							}}
-						/>
-					</div>
-				{/if}
+			</SettingRow>
 
+			<SettingRow icon={GraduationCap} color="rose">
 				<Switch
 					label="Nouvelles notes"
 					description="Une note Moodle (vérifié toutes les 10 minutes) ou Hyperplanning (à l'intervalle de synchronisation) apparaît ou change. Désactivé, la page Hyperplanning n'est plus relue en arrière-plan."
@@ -165,7 +181,9 @@
 					disabled={settings.saving}
 					onchange={(grades: boolean) => update({ grades })}
 				/>
+			</SettingRow>
 
+			<SettingRow icon={BookOpen} color="green">
 				<Switch
 					label="Notifications Moodle"
 					description="Les nouvelles notifications de Moodle : devoirs notés, messages des forums… (vérifié toutes les 10 minutes)."
@@ -173,16 +191,16 @@
 					disabled={settings.saving}
 					onchange={(moodle: boolean) => update({ moodle })}
 				/>
-			</div>
+			</SettingRow>
 		{/if}
+	</ul>
 
-		{#if testResult}
-			<p
-				class={['text-[13px]', testResult.ok ? 'text-muted' : 'text-danger']}
-				role={testResult.ok ? 'status' : 'alert'}
-			>
-				{testResult.message}
-			</p>
-		{/if}
-	</div>
+	{#if testResult}
+		<p
+			class={['mt-4 text-caption', testResult.ok ? 'text-muted' : 'text-danger']}
+			role={testResult.ok ? 'status' : 'alert'}
+		>
+			{testResult.message}
+		</p>
+	{/if}
 </Card>
