@@ -55,6 +55,7 @@
 <div class="space-y-6">
 	<StepHeader
 		icon={Palette}
+		color="orange"
 		title="À votre goût"
 		description="Choisissez l'allure de l'application et son comportement. Tout s'applique tout de suite et se change à tout moment dans Paramètres."
 	/>
@@ -106,13 +107,11 @@
 
 		<!-- Aperçu en direct : il suit le thème et l'accent choisis. -->
 		<div
-			class="preview w-full space-y-3 rounded-card border border-border p-4 shadow-card sm:w-52"
+			class="preview w-full space-y-3 rounded-card p-4 shadow-card sm:w-52"
 			aria-hidden="true"
 		>
 			<div class="flex items-center justify-between">
-				<span class="text-label font-semibold tracking-wide text-muted uppercase">
-					Aperçu
-				</span>
+				<span class="eyebrow text-muted"> Aperçu </span>
 				<Badge variant="primary">Nouveau</Badge>
 			</div>
 			<p class="text-sm font-semibold">Devoir à rendre</p>

@@ -38,6 +38,7 @@
 <div class="space-y-6">
 	<StepHeader
 		icon={KeyRound}
+		color="indigo"
 		title="Votre compte YNOV"
 		description="Ynov Desktop s'en sert pour vous connecter tout seul aux sites de l'école, au lieu de vous redemander vos identifiants."
 		optional
@@ -46,7 +47,7 @@
 	<ul class="flex flex-wrap gap-1.5" aria-label="Sites connectés avec ce compte">
 		{#each services as service (service)}
 			<li
-				class="flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1 text-caption font-medium text-primary-soft-foreground"
+				class="flex items-center gap-1 rounded-pill bg-primary-soft px-2.5 py-1 text-caption font-medium text-primary-soft-foreground"
 			>
 				<CircleCheck size={13} aria-hidden="true" />
 				{service}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Bell from '@lucide/svelte/icons/bell';
 	import CheckCheck from '@lucide/svelte/icons/check-check';
 	import type { ClassValue } from 'svelte/elements';
 
@@ -34,7 +35,7 @@
 	</div>
 {/snippet}
 
-<Card title="Notifications" class={className}>
+<Card title="Notifications" icon={Bell} iconColor="green" class={className}>
 	{#snippet actions()}
 		{#if unread.length > 0}
 			<Badge variant="primary">
@@ -74,7 +75,7 @@
 									aria-hidden="true"
 								></span>
 								<span class="min-w-0 flex-1">
-									<span class="line-clamp-2 text-sm font-medium">
+									<span class="line-clamp-2 text-[15px] font-medium">
 										{notification.subject}
 									</span>
 									{#if preview}

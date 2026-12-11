@@ -21,6 +21,9 @@
 	 * Dernières notes de l'accueil : celles d'Hyperplanning dès qu'un relevé contient des notes,
 	 * sinon (Hyperplanning non renseigné, jamais lu ou sans note) celles de Moodle de l'année
 	 * scolaire en cours (les cours servent à dater les notes sans date).
+	 *
+	 * Comme la carte « Dernières notes » de la maquette du site : matière à gauche, note à droite,
+	 * fine barre au dégradé du logo en bas.
 	 */
 	interface Props {
 		grades: Resource<Grade[]>;
@@ -51,9 +54,9 @@
 	);
 
 	const rowClass =
-		'flex items-center gap-3.5 rounded-control px-2 py-2 transition-colors hover:bg-surface-hover';
+		'flex items-center gap-3 rounded-control px-2 py-2 transition-colors hover:bg-surface-hover';
 
-	/** Pastille de note : mêmes couleurs que les badges du kit, en plus grand. */
+	/** Pastille de note (pilule) : mêmes couleurs que les badges du kit, en plus grand. */
 	const chipTones: Record<ReturnType<typeof gradeTone>, string> = {
 		success: 'bg-success-soft text-success-soft-foreground ring-success/20',
 		warning: 'bg-warning-soft text-warning-soft-foreground ring-warning/25',
@@ -66,11 +69,11 @@
 	<div class="space-y-4" aria-busy="true">
 		{#each { length: 3 }, index (index)}
 			<div class="flex items-center gap-3 px-2">
-				<Skeleton class="h-8 w-24 rounded-lg" />
 				<div class="flex-1 space-y-1.5">
 					<Skeleton class="h-3.5 w-3/4" />
 					<Skeleton class="h-3 w-1/2" />
 				</div>
+				<Skeleton class="h-7 w-16 rounded-pill" />
 			</div>
 		{/each}
 	</div>
@@ -82,21 +85,21 @@
 			<li>
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- gradesHref vient de resolve() -->
 				<a href={gradesHref} class={rowClass}>
-					<span
-						class={[
-							'inline-flex h-8 min-w-24 shrink-0 items-center justify-center rounded-lg px-2.5 text-sm font-semibold whitespace-nowrap tabular-nums ring-1 ring-inset',
-							chipTones[gradeTone(grade.on20)]
-						]}
-					>
-						{grade.value}
-					</span>
 					<span class="min-w-0 flex-1">
-						<span class="block truncate text-sm font-medium">{grade.title}</span>
+						<span class="block truncate text-[15px] font-medium">{grade.title}</span>
 						<span class="block truncate text-[13px] text-muted">
 							{grade.subject}{grade.date
 								? ` · ${formatRelative(grade.date, now)}`
 								: ''}
 						</span>
+					</span>
+					<span
+						class={[
+							'inline-flex h-7 min-w-14 shrink-0 items-center justify-center rounded-pill px-3 text-sm font-semibold whitespace-nowrap tabular-nums ring-1 ring-inset',
+							chipTones[gradeTone(grade.on20)]
+						]}
+					>
+						{grade.value}
 					</span>
 				</a>
 			</li>
@@ -104,7 +107,7 @@
 	</ul>
 {/snippet}
 
-<Card title="Dernières notes" class={className}>
+<Card title="Dernières notes" icon={GraduationCap} iconColor="rose" class={className}>
 	{#snippet actions()}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- gradesHref vient de resolve() -->
 		<a href={gradesHref} class="text-[13px] font-medium text-primary hover:underline">
@@ -144,4 +147,5 @@
 			{/if}
 		</ConnectGate>
 	{/if}
+	<div class="mt-4 h-1.5 rounded-pill bg-gradient-brand" aria-hidden="true"></div>
 </Card>

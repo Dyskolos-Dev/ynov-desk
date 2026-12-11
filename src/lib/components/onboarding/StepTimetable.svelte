@@ -23,6 +23,7 @@
 <div class="space-y-6">
 	<StepHeader
 		icon={CalendarDays}
+		color="blue"
 		title="Votre emploi du temps"
 		description="Ajoutez le lien iCal de votre emploi du temps : vos cours apparaissent dans le Calendrier et sur l'accueil, avec un rappel avant chacun."
 		optional

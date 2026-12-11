@@ -1,16 +1,16 @@
 <script lang="ts">
-	import BookOpen from '@lucide/svelte/icons/book-open';
 	import type { Snippet } from 'svelte';
 	import type { ClassValue } from 'svelte/elements';
 
-	import { EmptyState } from '#lib/components/ui/index.js';
 	import { session, type LoginService } from '#lib/stores/session.svelte.js';
 
+	import LogoMark from './LogoMark.svelte';
 	import ServiceConnect from './ServiceConnect.svelte';
 
 	/**
-	 * Affiche `children` si le service est connecté ; sinon une invitation à se connecter.
-	 * Pendant la lecture initiale de l'état de connexion, affiche `loading`.
+	 * Affiche `children` si le service est connecté ; sinon une invitation à se connecter, à la
+	 * DA : le logo, un titre en Outfit et le bouton en pilule. Pendant la lecture initiale de
+	 * l'état de connexion, affiche `loading`.
 	 */
 	interface Props {
 		service: LoginService;
@@ -18,6 +18,7 @@
 		description: string;
 		children: Snippet;
 		loading?: Snippet;
+		/** Dans une carte : plus petit, bouton `sm`. Sinon : invitation de pleine page. */
 		compact?: boolean;
 		class?: ClassValue;
 	}
@@ -39,9 +40,27 @@
 {:else if session.isConnected(service)}
 	{@render children()}
 {:else}
-	<EmptyState icon={BookOpen} {title} {description} class={[compact && 'py-6', className]}>
-		{#snippet action()}
-			<ServiceConnect {service} size={compact ? 'sm' : 'md'} />
-		{/snippet}
-	</EmptyState>
+	<div
+		class={[
+			'flex flex-col items-center justify-center text-center',
+			compact ? 'px-4 py-6' : 'px-6 py-14',
+			className
+		]}
+	>
+		<LogoMark halo={!compact} class={compact ? 'mb-4 size-12' : 'mb-6 size-20'} />
+		<h3
+			class={[
+				'font-display font-semibold tracking-tight',
+				compact ? 'text-lg' : 'text-[1.625rem] leading-tight'
+			]}
+		>
+			{title}
+		</h3>
+		<p class={['mt-1.5 max-w-md text-pretty text-muted', compact ? 'text-sm' : 'text-[15px]']}>
+			{description}
+		</p>
+		<div class={compact ? 'mt-4' : 'mt-6'}>
+			<ServiceConnect {service} size={compact ? 'sm' : 'lg'} />
+		</div>
+	</div>
 {/if}

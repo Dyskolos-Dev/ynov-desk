@@ -1,17 +1,23 @@
 <script lang="ts">
+	import type { LucideIcon } from '@lucide/svelte';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import GraduationCap from '@lucide/svelte/icons/graduation-cap';
 	import MessagesSquare from '@lucide/svelte/icons/messages-square';
 	import type { Attachment } from 'svelte/attachments';
 
-	import logo from '#lib/assets/logo.png';
+	import LogoMark from '#lib/components/auth/LogoMark.svelte';
+	import { IconChip, type ChipColor } from '#lib/components/ui/index.js';
 
-	const highlights = [
-		{ icon: BookOpen, label: 'Cours et devoirs' },
-		{ icon: GraduationCap, label: 'Notes' },
-		{ icon: CalendarDays, label: 'Emploi du temps' },
-		{ icon: MessagesSquare, label: 'Messagerie et Teams' }
+	/**
+	 * Première étape de l'assistant, comme le haut du site : le logo avec son halo, « Ynov
+	 * Desktop » au dégradé du logo, la devise et les rubriques avec leur couleur.
+	 */
+	const highlights: { icon: LucideIcon; label: string; color: ChipColor }[] = [
+		{ icon: BookOpen, label: 'Cours et devoirs', color: 'green' },
+		{ icon: GraduationCap, label: 'Notes', color: 'rose' },
+		{ icon: CalendarDays, label: 'Emploi du temps', color: 'blue' },
+		{ icon: MessagesSquare, label: 'Messagerie et Teams', color: 'blue' }
 	];
 
 	const focusOnShow: Attachment<HTMLElement> = (node) => {
@@ -20,32 +26,33 @@
 </script>
 
 <div class="flex flex-col items-center py-2 text-center">
-	<div class="relative mb-7 size-36" aria-hidden="true">
-		<div class="halo absolute inset-0 rounded-full"></div>
-		<div class="orbit absolute -inset-3 rounded-full"></div>
-		<img src={logo} alt="" class="logo relative size-36" draggable="false" />
+	<div class="logo mb-7">
+		<LogoMark halo class="size-28" />
 	</div>
 
 	<h2
 		tabindex="-1"
-		class="font-display text-[2rem] leading-tight font-semibold tracking-tight outline-none"
+		class="font-display text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.035em] text-balance outline-none"
 		{@attach focusOnShow}
 	>
-		Bienvenue sur <span class="gradient-text">Ynov Desktop</span>
+		Bienvenue sur <span class="text-gradient-brand">Ynov Desktop</span>
 	</h2>
-	<p class="mt-3 max-w-md text-[15px] leading-relaxed text-muted">
+	<p class="mt-3 font-display text-xl font-medium tracking-[-0.01em]">
+		Tout ton campus. Une seule app.
+	</p>
+	<p class="mt-3 max-w-md text-[15px] leading-relaxed text-pretty text-muted">
 		Tout votre quotidien à YNOV dans une seule application. Quelques étapes, deux minutes à
 		peine, et tout sera prêt : chaque étape facultative peut être passée et retrouvée plus tard
 		dans Paramètres.
 	</p>
 
-	<ul class="mt-6 flex flex-wrap justify-center gap-2">
+	<ul class="mt-7 flex flex-wrap justify-center gap-2">
 		{#each highlights as item, index (item.label)}
 			<li
-				class="pill flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-caption font-medium shadow-xs"
+				class="pill flex h-9 items-center gap-2 rounded-pill bg-surface-muted py-1 pr-3.5 pl-1.5 text-caption font-medium"
 				style:--delay="{150 + index * 70}ms"
 			>
-				<item.icon size={14} class="text-primary" aria-hidden="true" />
+				<IconChip icon={item.icon} color={item.color} variant="solid" size="sm" />
 				{item.label}
 			</li>
 		{/each}
@@ -53,74 +60,21 @@
 </div>
 
 <style>
-	.halo {
-		background: radial-gradient(
-			circle,
-			color-mix(in oklch, var(--primary) 38%, transparent) 0%,
-			transparent 68%
-		);
-		filter: blur(18px);
-		animation: breathe 4.5s ease-in-out infinite;
-	}
+	/* Entrée douce du logo et des rubriques ; rien si Windows demande de réduire les animations. */
+	@media (prefers-reduced-motion: no-preference) {
+		.logo {
+			animation: pop 650ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+		}
 
-	.orbit {
-		background: conic-gradient(
-			from 0deg,
-			transparent 0deg,
-			color-mix(in oklch, var(--primary) 55%, transparent) 90deg,
-			transparent 180deg,
-			color-mix(in oklch, var(--ring) 40%, transparent) 270deg,
-			transparent 360deg
-		);
-		mask: radial-gradient(circle, transparent 64%, black 65%, black 67%, transparent 68%);
-		animation: spin 12s linear infinite;
-	}
-
-	.logo {
-		animation:
-			pop 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
-			float 5s ease-in-out 700ms infinite;
-	}
-
-	.gradient-text {
-		background: linear-gradient(
-			100deg,
-			var(--primary) 0%,
-			color-mix(in oklch, var(--primary) 55%, var(--ring)) 55%,
-			var(--primary-soft-foreground) 100%
-		);
-		background-clip: text;
-		-webkit-background-clip: text;
-		color: transparent;
-	}
-
-	.pill {
-		animation: rise 450ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay) both;
+		.pill {
+			animation: rise 450ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay) both;
+		}
 	}
 
 	@keyframes pop {
 		from {
 			opacity: 0;
-			transform: scale(0.7) rotate(-8deg);
-		}
-	}
-
-	@keyframes float {
-		50% {
-			transform: translateY(-6px);
-		}
-	}
-
-	@keyframes breathe {
-		50% {
-			opacity: 0.65;
-			transform: scale(1.08);
-		}
-	}
-
-	@keyframes spin {
-		to {
-			transform: rotate(360deg);
+			transform: scale(0.8);
 		}
 	}
 

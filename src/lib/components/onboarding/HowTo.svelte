@@ -16,11 +16,8 @@
 	const id = $props.id();
 </script>
 
-<section
-	class="rounded-control border border-border bg-surface-muted/70 px-4 py-3.5"
-	aria-labelledby="{id}-title"
->
-	<h3 id="{id}-title" class="text-label font-semibold tracking-wide text-muted uppercase">
+<section class="rounded-card bg-surface-muted px-5 py-4" aria-labelledby="{id}-title">
+	<h3 id="{id}-title" class="eyebrow text-muted">
 		{title}
 	</h3>
 	<ol class="mt-2.5 space-y-2">
@@ -38,7 +35,7 @@
 						{#each item.keys as key, keyIndex (key)}
 							{#if keyIndex > 0}<span class="text-muted"> puis </span>{/if}
 							<kbd
-								class="rounded border border-border-strong/40 bg-surface px-1.5 py-px font-sans text-xs font-medium shadow-xs"
+								class="rounded-chip border border-border-strong/40 bg-surface px-1.5 py-px font-sans text-xs font-medium shadow-xs"
 							>
 								{key}
 							</kbd>

@@ -13,6 +13,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 ### Modifié
 
 - **Nouvelle direction artistique** (fondations) : couleurs, polices Outfit et Inter embarquées, coins arrondis, boutons en pilule avec halo, contrôles segmentés façon iOS, cartes sans bordure ; la couleur d'accent propose les sept couleurs du logo (bleu par défaut) et une couleur retirée devient la plus proche.
+- **Accueil, écran de bienvenue et assistant de configuration** à la nouvelle direction artistique : grande salutation en Outfit avec le prénom au dégradé du logo, carte du prochain cours mise en avant par un halo, cartes de cours avec leur barre de couleur comme sur le site, barre au dégradé sous « Dernières notes » et « À rendre cette semaine » ; logo et signature « Ynov Desktop » sur l'écran de bienvenue et l'assistant, boutons en pilule, grandes cartes arrondies et progression au dégradé du logo.
 
 ## [1.1.1] - 2026-12-09
 
