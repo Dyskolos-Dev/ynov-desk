@@ -5,6 +5,12 @@
 	import type { Course } from '#lib/api/types.js';
 	import { ProgressBar } from '#lib/components/ui/index.js';
 
+	import { COLOR_CLASSES, subjectColor } from './colors.js';
+
+	/**
+	 * Carte de cours de la DA : carte de 18 px, barre verticale de 6 px à la couleur du cours
+	 * (la même dans Notes et Devoirs), vignette du cours ou ses initiales, titre et catégorie.
+	 */
 	interface Props {
 		course: Course;
 	}
@@ -13,8 +19,7 @@
 
 	let imageFailed = $state(false);
 
-	/** Couleur stable dérivée de l'identifiant, pour les cours sans image. */
-	const hue = $derived((course.id * 47) % 360);
+	const color = $derived(COLOR_CLASSES[subjectColor(course.fullName)]);
 	const initials = $derived(
 		(course.shortName || course.fullName)
 			.split(/[\s_-]+/)
@@ -27,48 +32,51 @@
 
 <a
 	href={resolve('/courses/[id]', { id: String(course.id) })}
-	class="group flex card-interactive flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card"
+	class="group flex card-interactive gap-4 rounded-card bg-surface p-4 shadow-card"
 >
-	<div class="relative h-28 shrink-0 overflow-hidden" aria-hidden="true">
-		{#if course.imageUrl && !imageFailed}
-			<img
-				src={course.imageUrl}
-				alt=""
-				loading="lazy"
-				class="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-				onerror={() => (imageFailed = true)}
-			/>
-		{:else}
+	<span class={['w-1.5 shrink-0 self-stretch rounded-pill', color.bar]} aria-hidden="true"></span>
+	<div class="flex min-w-0 flex-1 flex-col">
+		<div class="flex items-start gap-3">
 			<div
-				class="flex size-full items-center justify-center"
-				style:background="radial-gradient(120% 90% at 100% 0%, oklch(1 0 0 / 0.16),
-				transparent 60%), linear-gradient(135deg, oklch(0.64 0.12 {hue}), oklch(0.5 0.14 {(hue +
-					40) %
-					360}))"
+				class={[
+					'flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-control',
+					color.soft
+				]}
+				aria-hidden="true"
 			>
-				<span class="font-display text-3xl font-semibold tracking-tight text-white/90">
-					{initials}
-				</span>
+				{#if course.imageUrl && !imageFailed}
+					<img
+						src={course.imageUrl}
+						alt=""
+						loading="lazy"
+						class="size-full object-cover"
+						onerror={() => (imageFailed = true)}
+					/>
+				{:else}
+					<span class="font-display text-[15px] font-semibold tracking-tight">
+						{initials}
+					</span>
+				{/if}
 			</div>
-		{/if}
-		{#if course.isFavourite}
-			<span
-				class="absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full bg-black/40 text-amber-300 ring-1 ring-white/15 backdrop-blur-sm"
-			>
-				<Star size={14} class="fill-current" />
-			</span>
-		{/if}
-	</div>
-	<div class="flex flex-1 flex-col p-4">
-		{#if course.categoryName}
-			<p class="truncate text-xs font-medium text-muted">{course.categoryName}</p>
-		{/if}
-		<h3
-			class="mt-0.5 line-clamp-2 text-sm leading-snug font-semibold transition-colors group-hover:text-primary"
-		>
-			{course.fullName}
-		</h3>
-		{#if course.isFavourite}<span class="sr-only">(favori)</span>{/if}
+			<div class="min-w-0 flex-1">
+				<h3
+					class="line-clamp-2 text-heading leading-snug font-semibold transition-colors group-hover:text-primary"
+				>
+					{course.fullName}
+				</h3>
+				{#if course.categoryName}
+					<p class="mt-0.5 truncate text-sm text-muted">{course.categoryName}</p>
+				{/if}
+			</div>
+			{#if course.isFavourite}
+				<Star
+					size={16}
+					class="mt-0.5 shrink-0 fill-current text-brand-orange"
+					aria-hidden="true"
+				/>
+				<span class="sr-only">(favori)</span>
+			{/if}
+		</div>
 		{#if course.progress !== null}
 			<div class="mt-auto flex items-center gap-2.5 pt-4">
 				<ProgressBar

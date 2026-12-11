@@ -12,6 +12,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import ConnectGate from '#lib/components/auth/ConnectGate.svelte';
+	import GradeChip from '#lib/components/grades/GradeChip.svelte';
 	import GradeTable from '#lib/components/grades/GradeTable.svelte';
 	import HyperplanningGradeCard from '#lib/components/grades/HyperplanningGradeCard.svelte';
 	import PortalView from '#lib/components/portal/PortalView.svelte';
@@ -161,7 +162,7 @@
 </svelte:head>
 
 {#snippet heading()}
-	<h1 class="font-display text-xl font-semibold tracking-tight">Notes</h1>
+	<h1 class="font-display text-title font-semibold">Notes</h1>
 	<Segmented
 		label="Source des notes"
 		options={views}
@@ -171,16 +172,18 @@
 {/snippet}
 
 {#snippet toolbar(actions?: Snippet)}
-	<div class="mb-3 flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-		<div class="flex min-w-0 items-center gap-3">{@render heading()}</div>
-		{#if actions}<div class="flex shrink-0 items-center gap-1">{@render actions()}</div>{/if}
+	<div class="mb-5 flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-3">
+		<div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">{@render heading()}</div>
+		{#if actions}
+			<div class="flex flex-wrap items-center gap-2">{@render actions()}</div>
+		{/if}
 	</div>
 {/snippet}
 
 {#snippet editAddress()}
 	<a
 		href={resolve('/settings')}
-		class="inline-flex h-8 items-center gap-1.5 rounded-control px-3 text-caption font-medium whitespace-nowrap transition-colors hover:bg-surface-hover"
+		class="inline-flex h-8 items-center gap-1.5 rounded-pill px-3.5 text-caption font-medium whitespace-nowrap transition-colors hover:bg-surface-hover"
 		title="Modifier l'adresse de la page Hyperplanning"
 		aria-label="Modifier l'adresse de la page Hyperplanning"
 	>
@@ -232,7 +235,7 @@
 		</Card>
 	{:else}
 		<Card class="mx-auto max-w-2xl">
-			<Skeleton class="mb-4 h-5 w-1/3" />
+			<Skeleton class="mb-4 h-5 w-1/3 rounded-pill" />
 			<Skeleton lines={3} />
 		</Card>
 	{/if}
@@ -242,7 +245,7 @@
 	<div class="space-y-4" aria-busy="true">
 		{#each { length: 3 }, index (index)}
 			<Card>
-				<Skeleton class="mb-4 h-5 w-1/3" />
+				<Skeleton class="mb-4 h-5 w-1/3 rounded-pill" />
 				<Skeleton lines={3} />
 			</Card>
 		{/each}
@@ -301,7 +304,7 @@
 		{#if !hyperplanningUrl}
 			{@render notConfigured()}
 		{:else}
-			<div class="space-y-3">
+			<div class="space-y-4">
 				{#if problem?.status === 'signedOut'}
 					<Card>
 						<EmptyState
@@ -321,7 +324,7 @@
 					</Card>
 				{:else if problem}
 					<div
-						class="flex flex-wrap items-center gap-3 rounded-card border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground"
+						class="flex flex-wrap items-center gap-3 rounded-card bg-warning-soft px-5 py-3.5 text-sm text-warning-soft-foreground"
 						role="status"
 					>
 						<TriangleAlert size={16} class="shrink-0" aria-hidden="true" />
@@ -338,40 +341,37 @@
 				{/if}
 
 				{#if report}
-					<div
-						class="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-card border border-border bg-surface px-5 py-3 shadow-card"
-					>
-						{#if overall !== null}
-							{@const tone = gradeTone(overall)}
-							<p class="text-sm">
-								Moyenne générale
-								<span
-									class={[
-										'ml-1 text-heading font-semibold tabular-nums',
-										tone === 'danger' && 'text-danger',
-										tone === 'warning' && 'text-warning-soft-foreground',
-										tone === 'success' && 'text-success-soft-foreground'
-									]}
-								>
-									{formatNumber(overall)} / 20
-								</span>
-							</p>
-						{/if}
-						{#if overallClass !== null}
-							<p class="text-sm text-muted tabular-nums">
-								Classe {formatNumber(overallClass)} / 20
-							</p>
-						{/if}
-						{#if report.period}
-							<p class="text-sm text-muted">{report.period}</p>
-						{/if}
-						<p class="ml-auto flex items-center gap-2 text-caption text-muted">
-							{#if hyperplanningGrades.refreshing}
-								<Spinner size="sm" /> Lecture d'Hyperplanning…
-							{:else if fetchedAt}
-								Lu sur Hyperplanning {formatRelative(fetchedAt, new Date())}
+					<div class="rounded-card bg-surface px-5 py-4 shadow-card">
+						<div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+							{#if overall !== null}
+								<p class="flex items-center gap-3 text-sm font-medium">
+									Moyenne générale
+									<GradeChip tone={gradeTone(overall)} size="lg">
+										{formatNumber(overall)}
+										<span class="text-sm font-medium opacity-70">/ 20</span>
+									</GradeChip>
+								</p>
 							{/if}
-						</p>
+							{#if overallClass !== null}
+								<p class="text-sm text-muted tabular-nums">
+									Classe {formatNumber(overallClass)} / 20
+								</p>
+							{/if}
+							{#if report.period}
+								<p class="text-sm text-muted">{report.period}</p>
+							{/if}
+							<p class="ml-auto flex items-center gap-2 text-caption text-muted">
+								{#if hyperplanningGrades.refreshing}
+									<Spinner size="sm" /> Lecture d'Hyperplanning…
+								{:else if fetchedAt}
+									Lu sur Hyperplanning {formatRelative(fetchedAt, new Date())}
+								{/if}
+							</p>
+						</div>
+						<div
+							class="mt-3.5 h-1.5 w-16 rounded-pill bg-gradient-brand"
+							aria-hidden="true"
+						></div>
 					</div>
 
 					{#if report.grades.length === 0}
@@ -393,7 +393,6 @@
 							<HyperplanningGradeCard
 								title={subject.name}
 								grades={subject.grades}
-								color={subject.color}
 								average={subject.average}
 								estimated={subject.estimated}
 								classAverage={subject.classAverage}
@@ -440,7 +439,7 @@
 		<div class="space-y-4" aria-busy="true">
 			{#each { length: 3 }, index (index)}
 				<Card>
-					<Skeleton class="mb-4 h-5 w-1/3" />
+					<Skeleton class="mb-4 h-5 w-1/3 rounded-pill" />
 					<Skeleton lines={3} />
 				</Card>
 			{/each}
@@ -454,7 +453,7 @@
 			loading={skeleton}
 		>
 			{#if moodleGrades.data}
-				<p class="mb-3 text-caption text-muted">
+				<p class="mb-4 text-sm text-muted">
 					Année scolaire {yearLabel} : notes depuis le 1er septembre.
 					{#if schoolYear.hiddenUndated > 0}
 						{plural(
@@ -474,7 +473,7 @@
 						/>
 					</Card>
 				{:else}
-					<div class="space-y-3">
+					<div class="space-y-4">
 						{#each moodleCourses as course (course.name)}
 							<GradeTable group={course} />
 						{/each}

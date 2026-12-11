@@ -25,7 +25,7 @@
 </script>
 
 {#if days.length === 0}
-	<div class="rounded-card border border-border bg-surface shadow-card">
+	<div class="rounded-card bg-surface shadow-card">
 		<EmptyState
 			tone="neutral"
 			icon={CalendarX}
@@ -34,49 +34,45 @@
 		/>
 	</div>
 {:else}
-	<div class="space-y-5">
+	<div class="space-y-6">
 		{#each days as { day, events } (day.getTime())}
 			{@const isToday = isSameDay(day, today)}
 			<section aria-labelledby="agenda-{day.getTime()}">
 				<h3
 					id="agenda-{day.getTime()}"
 					class={[
-						'mb-2 flex items-center gap-2 text-sm font-semibold',
-						isToday ? 'text-primary' : 'text-muted'
+						'mb-2.5 flex items-center gap-2 font-display text-[15px] font-semibold tracking-tight',
+						isToday ? 'text-foreground' : 'text-muted'
 					]}
 				>
-					{#if isToday}<Badge variant="primary">Aujourd'hui</Badge>{/if}
 					<span class="first-letter:uppercase">{formatDay(day)}</span>
+					{#if isToday}<Badge variant="primary">Aujourd'hui</Badge>{/if}
 				</h3>
-				<ul
-					class="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface shadow-card"
-				>
+				<!-- Cartes d'événement de la DA : barre de 6 px à la couleur de la source. -->
+				<ul class="space-y-2.5">
 					{#each events as item (item.key)}
 						<li>
 							<button
 								type="button"
-								class="flex w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-surface-muted/70 focus-visible:-outline-offset-2"
+								class="flex w-full card-interactive items-stretch gap-4 rounded-card bg-surface px-4.5 py-4 text-left shadow-card"
 								onclick={(event) => onselect(item, event.currentTarget)}
 							>
 								<span
-									class="h-9 w-1 shrink-0 rounded-full"
+									class="w-1.5 shrink-0 rounded-pill"
 									style:background={item.color}
 									aria-hidden="true"
 								></span>
-								<span
-									class="w-32 shrink-0 text-caption font-medium text-muted tabular-nums"
-								>
-									{formatTimeRange(item.start, item.end, item.event.allDay)}
-								</span>
-								<span class="min-w-0 flex-1">
-									<span class="block truncate text-sm font-medium">
+								<span class="flex min-w-0 flex-1 flex-col gap-1">
+									<span class="truncate text-heading font-semibold">
 										{item.event.title}
 									</span>
-									{#if item.event.location}
-										<span class="block truncate text-caption text-muted">
-											{item.event.location}
-										</span>
-									{/if}
+									<span class="truncate text-sm text-muted tabular-nums">
+										{formatTimeRange(
+											item.start,
+											item.end,
+											item.event.allDay
+										)}{item.event.location ? ` · ${item.event.location}` : ''}
+									</span>
 								</span>
 							</button>
 						</li>

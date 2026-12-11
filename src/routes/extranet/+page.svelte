@@ -13,6 +13,6 @@
 
 <PortalView site="extranet" name="l'extranet">
 	{#snippet header()}
-		<h1 class="truncate font-display text-xl font-semibold tracking-tight">Extranet YNOV</h1>
+		<h1 class="truncate font-display text-title font-semibold">Extranet YNOV</h1>
 	{/snippet}
 </PortalView>

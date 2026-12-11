@@ -10,6 +10,7 @@
 	import { resolve } from '$app/paths';
 	import { getCourseContents } from '#lib/api/index.js';
 	import ConnectGate from '#lib/components/auth/ConnectGate.svelte';
+	import { COLOR_CLASSES, subjectColor } from '#lib/components/courses/colors.js';
 	import ModuleItem from '#lib/components/courses/ModuleItem.svelte';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import {
@@ -53,6 +54,8 @@
 
 	const course = $derived(courses.data?.find((item) => item.id === courseId) ?? null);
 	const title = $derived(course?.fullName ?? 'Cours');
+	/** Couleur du cours, la même que sur sa carte (liste des cours, Notes, Devoirs). */
+	const color = $derived(COLOR_CLASSES[subjectColor(course?.fullName)]);
 
 	const sections = $derived(
 		(contents.data ?? []).filter(
@@ -90,7 +93,7 @@
 
 <a
 	href={resolve('/courses')}
-	class="group mb-3 inline-flex items-center gap-1.5 rounded-md text-caption font-medium text-muted transition-colors hover:text-foreground"
+	class="group mb-2 -ml-3 inline-flex h-8 items-center gap-1.5 rounded-pill px-3 text-caption font-medium text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
 >
 	<ArrowLeft
 		size={14}
@@ -140,14 +143,14 @@
 	<div class="space-y-4" aria-busy="true">
 		{#each { length: 3 }, index (index)}
 			<Card>
-				<Skeleton class="mb-5 h-5 w-48" />
-				<div class="space-y-3">
+				<Skeleton class="mb-5 h-5 w-48 rounded-pill" />
+				<div class="space-y-4">
 					{#each { length: 3 }, row (row)}
 						<div class="flex items-center gap-3">
-							<Skeleton class="size-8 rounded-lg" />
+							<Skeleton class="size-8 rounded-[0.625rem]" />
 							<div class="flex-1 space-y-1.5">
-								<Skeleton class="h-3.5 w-2/3" />
-								<Skeleton class="h-3 w-1/3" />
+								<Skeleton class="h-3.5 w-2/3 rounded-pill" />
+								<Skeleton class="h-3 w-1/3 rounded-pill" />
 							</div>
 						</div>
 					{/each}
@@ -164,7 +167,7 @@
 >
 	{#if courseSync && (syncing || courseSync.status.state === 'error')}
 		<div
-			class="mb-5 rounded-card border border-border bg-surface p-4 shadow-card"
+			class="mb-5 rounded-card bg-surface px-5 py-4 shadow-card"
 			role="status"
 			aria-live="polite"
 		>
@@ -216,15 +219,15 @@
 			<div class="space-y-4">
 				{#each sections as section (section.id)}
 					{@const summary = htmlToText(section.summary)}
-					<details
-						class="group overflow-hidden rounded-card border border-border bg-surface shadow-card"
-						open
-					>
+					<details class="group overflow-hidden rounded-card bg-surface shadow-card" open>
 						<summary
-							class="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 transition-colors select-none hover:bg-surface-muted/70 [&::-webkit-details-marker]:hidden"
+							class="flex cursor-pointer list-none items-center gap-3 px-5 py-4 transition-colors select-none hover:bg-surface-muted/60 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden"
 						>
 							<span
-								class="flex size-6 shrink-0 items-center justify-center rounded-md bg-surface-muted text-muted"
+								class={[
+									'flex size-6 shrink-0 items-center justify-center rounded-chip',
+									color.soft
+								]}
 								aria-hidden="true"
 							>
 								<ChevronRight
@@ -232,22 +235,20 @@
 									class="transition-transform duration-200 group-open:rotate-90"
 								/>
 							</span>
-							<h2 class="min-w-0 flex-1 text-heading font-semibold">
+							<h2
+								class="min-w-0 flex-1 font-display text-heading font-semibold tracking-tight"
+							>
 								{section.name ||
 									(section.number === 0
 										? 'Généralités'
 										: `Section ${section.number}`)}
 							</h2>
 							{#if !section.visible}<Badge>Masquée</Badge>{/if}
-							<span
-								class="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-medium text-muted tabular-nums"
-							>
-								{plural(section.modules.length, 'activité')}
-							</span>
+							<Badge>{plural(section.modules.length, 'activité')}</Badge>
 						</summary>
 						{#if summary}
 							<p
-								class="border-t border-border bg-surface-muted/40 px-5 py-3 text-caption whitespace-pre-line text-muted"
+								class="mx-5 mb-3 rounded-control bg-surface-muted px-4 py-3 text-sm whitespace-pre-line text-muted"
 								data-selectable
 							>
 								{summary}

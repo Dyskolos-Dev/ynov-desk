@@ -7,6 +7,7 @@
 
 	import type { Assignment } from '#lib/api/types.js';
 	import ConnectGate from '#lib/components/auth/ConnectGate.svelte';
+	import { COLOR_CLASSES, subjectColor } from '#lib/components/courses/colors.js';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import {
 		Badge,
@@ -78,10 +79,10 @@
 	const groupStyles: Record<DueGroup, { text: string; dot: string }> = {
 		overdue: { text: 'text-danger', dot: 'bg-danger' },
 		today: { text: 'text-warning-soft-foreground', dot: 'bg-warning' },
-		week: { text: 'text-primary', dot: 'bg-primary' },
-		later: { text: 'text-foreground', dot: 'bg-border-strong' },
+		week: { text: 'text-primary', dot: 'bg-accent' },
+		later: { text: 'text-foreground', dot: 'bg-brand-turquoise' },
 		noDate: { text: 'text-muted', dot: 'bg-border-strong' },
-		done: { text: 'text-muted', dot: 'bg-border' }
+		done: { text: 'text-muted', dot: 'bg-border-strong' }
 	};
 </script>
 
@@ -105,20 +106,21 @@
 	<div class="space-y-7" aria-busy="true">
 		{#each { length: 2 }, index (index)}
 			<div>
-				<Skeleton class="mb-3 h-3.5 w-28" />
-				<Card padded={false}>
-					<div class="divide-y divide-border">
-						{#each { length: 3 }, row (row)}
-							<div class="flex items-center gap-4 px-5 py-3.5">
-								<div class="flex-1 space-y-2">
-									<Skeleton class="h-4 w-1/2" />
-									<Skeleton class="h-3 w-1/3" />
-								</div>
-								<Skeleton class="h-5 w-16 rounded-full" />
+				<Skeleton class="mb-3 h-4 w-32 rounded-pill" />
+				<div class="space-y-2.5">
+					{#each { length: 3 }, row (row)}
+						<div
+							class="flex items-center gap-4 rounded-card bg-surface p-4 shadow-card"
+						>
+							<Skeleton class="h-10 w-1.5 rounded-pill" />
+							<div class="flex-1 space-y-2">
+								<Skeleton class="h-4 w-1/2 rounded-pill" />
+								<Skeleton class="h-3 w-1/3 rounded-pill" />
 							</div>
-						{/each}
-					</div>
-				</Card>
+							<Skeleton class="h-5 w-16 rounded-pill" />
+						</div>
+					{/each}
+				</div>
 			</div>
 		{/each}
 	</div>
@@ -144,7 +146,7 @@
 				bind:value={query}
 				label="Rechercher un devoir"
 				placeholder="Devoir ou cours…"
-				class="w-full max-w-xs"
+				class="w-full sm:max-w-xs"
 			/>
 		</div>
 
@@ -173,33 +175,45 @@
 						<h2
 							id="group-{group}"
 							class={[
-								'mb-2.5 flex items-center gap-2 text-sm font-semibold',
+								'mb-3 flex items-center gap-2 font-display text-[17px] font-semibold tracking-tight',
 								groupStyles[group].text
 							]}
 						>
 							<span
-								class={['size-2 shrink-0 rounded-full', groupStyles[group].dot]}
+								class={['size-2.5 shrink-0 rounded-full', groupStyles[group].dot]}
 								aria-hidden="true"
 							></span>
 							{DUE_GROUP_LABELS[group]}
-							<span
-								class="rounded-full bg-surface-muted px-1.5 text-xs font-medium text-muted tabular-nums"
-							>
+							<Badge class="font-sans tracking-normal">
 								<span class="sr-only">(</span>{items.length}<span class="sr-only">
 									)
 								</span>
-							</span>
+							</Badge>
 						</h2>
-						<Card padded={false}>
-							<ul class="divide-y divide-border">
-								{#each items as assignment (assignment.id)}
-									{@const due = parseDate(assignment.dueDate)}
-									{@const status = STATUS_LABELS[assignment.submissionStatus]}
-									{@const description = htmlToText(assignment.description)}
-									<li class="flex items-start gap-4 px-5 py-3.5">
-										<div class="min-w-0 flex-1">
-											<p class="text-sm font-medium">{assignment.name}</p>
-											<p class="mt-0.5 text-caption text-muted">
+						<!-- Cartes de la DA : barre de 6 px à la couleur du cours (celle de sa carte). -->
+						<ul class="space-y-2.5">
+							{#each items as assignment (assignment.id)}
+								{@const due = parseDate(assignment.dueDate)}
+								{@const status = STATUS_LABELS[assignment.submissionStatus]}
+								{@const description = htmlToText(assignment.description)}
+								<li
+									class="flex items-stretch gap-4 rounded-card bg-surface px-4.5 py-4 shadow-card"
+								>
+									<span
+										class={[
+											'w-1.5 shrink-0 rounded-pill',
+											COLOR_CLASSES[subjectColor(assignment.courseName)].bar
+										]}
+										aria-hidden="true"
+									></span>
+									<div
+										class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2"
+									>
+										<div class="min-w-0 flex-1 basis-64">
+											<p class="text-heading font-semibold">
+												{assignment.name}
+											</p>
+											<p class="mt-0.5 text-sm text-muted">
 												{assignment.courseName ?? 'Cours inconnu'}
 												{#if due}
 													· <span
@@ -240,21 +254,22 @@
 											</Badge>
 											{#if assignment.url}
 												{@const url = assignment.url}
-												<button
-													type="button"
-													class="rounded-md p-1.5 text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
+												<Button
+													variant="ghost"
+													size="icon"
+													class="text-muted hover:text-foreground"
 													aria-label="Ouvrir « {assignment.name} » dans Moodle"
 													title="Ouvrir dans Moodle"
 													onclick={() => void openExternal(url)}
 												>
 													<ExternalLink size={15} aria-hidden="true" />
-												</button>
+												</Button>
 											{/if}
 										</div>
-									</li>
-								{/each}
-							</ul>
-						</Card>
+									</div>
+								</li>
+							{/each}
+						</ul>
 					</section>
 				{/each}
 			</div>
