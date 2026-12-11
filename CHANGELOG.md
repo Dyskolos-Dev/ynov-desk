@@ -6,6 +6,8 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-11
+
 ### Modifié
 
 - **Nouveau logo** (direction artistique v2) partout : icône de l'application et de l'installeur, barre des tâches, menu Démarrer, zone de notification, barre de titre, favicon et logos de l'interface (versions claire et sombre) ; les petites tailles (16 à 32 px) utilisent une variante sans ombre, plus lisible.
