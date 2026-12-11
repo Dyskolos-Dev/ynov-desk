@@ -89,12 +89,17 @@
 {#snippet skeletonGrid()}
 	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
 		{#each { length: 6 }, index (index)}
-			<div class="overflow-hidden rounded-card border border-border bg-surface shadow-card">
-				<Skeleton class="h-28 w-full rounded-none" />
-				<div class="space-y-2 p-4">
-					<Skeleton class="h-3 w-1/3" />
-					<Skeleton class="h-4 w-4/5" />
-					<Skeleton class="mt-4 h-1.5 w-full rounded-full" />
+			<div class="flex gap-4 rounded-card bg-surface p-4 shadow-card">
+				<Skeleton class="w-1.5 self-stretch rounded-pill" />
+				<div class="flex-1">
+					<div class="flex items-start gap-3">
+						<Skeleton class="size-11 shrink-0 rounded-control" />
+						<div class="flex-1 space-y-2 pt-0.5">
+							<Skeleton class="h-4 w-4/5 rounded-pill" />
+							<Skeleton class="h-3 w-1/2 rounded-pill" />
+						</div>
+					</div>
+					<Skeleton class="mt-5 h-1.5 w-full rounded-pill" />
 				</div>
 			</div>
 		{/each}
@@ -112,7 +117,7 @@
 				bind:value={query}
 				label="Rechercher un cours"
 				placeholder="Rechercher un cours…"
-				class="w-full max-w-xs"
+				class="w-full sm:max-w-xs"
 			/>
 			<Segmented
 				label="Filtrer les cours"

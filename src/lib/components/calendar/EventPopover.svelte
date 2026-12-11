@@ -97,38 +97,45 @@
 	role="dialog"
 	aria-label={event.title}
 	tabindex="-1"
-	class="fixed z-40 overflow-hidden rounded-card border border-border bg-surface shadow-raised outline-none"
+	class="fixed z-40 overflow-hidden rounded-card-lg bg-surface-raised shadow-overlay ring-1 ring-black/5 outline-none dark:ring-white/10"
 	style:top="{position.top}px"
 	style:left="{position.left}px"
 	style:width="{WIDTH}px"
 	transition:scale={{ start: 0.97, duration: motion(120) }}
 >
-	<div class="h-1.5" style:background={item.color}></div>
-	<div class="p-4">
+	<div class="p-5">
 		<div class="flex items-start gap-3">
-			<h3 class="min-w-0 flex-1 text-heading leading-snug font-semibold" data-selectable>
+			<span
+				class="w-1.5 shrink-0 self-stretch rounded-pill"
+				style:background={item.color}
+				aria-hidden="true"
+			></span>
+			<h3
+				class="min-w-0 flex-1 font-display text-heading leading-snug font-semibold tracking-tight"
+				data-selectable
+			>
 				{event.title}
 			</h3>
 			<button
 				type="button"
-				class="-m-1 rounded-md p-1 text-muted hover:bg-surface-hover hover:text-foreground"
+				class="-m-0.5 shrink-0 rounded-full bg-surface-hover p-1.5 text-muted transition-colors hover:bg-border-strong hover:text-foreground"
 				aria-label="Fermer"
 				onclick={close}
 			>
-				<X size={16} aria-hidden="true" />
+				<X size={14} aria-hidden="true" />
 			</button>
 		</div>
 
-		<dl class="mt-3 space-y-2 text-caption">
+		<dl class="mt-4 space-y-2 text-sm">
 			<div class="flex items-start gap-2">
 				<dt class="sr-only">Quand</dt>
-				<Clock size={14} class="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
+				<Clock size={15} class="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
 				<dd>{when}</dd>
 			</div>
 			{#if event.location}
 				<div class="flex items-start gap-2">
 					<dt class="sr-only">Lieu</dt>
-					<MapPin size={14} class="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
+					<MapPin size={15} class="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
 					<dd data-selectable>{event.location}</dd>
 				</div>
 			{/if}
@@ -145,7 +152,7 @@
 
 		{#if description}
 			<p
-				class="mt-3 max-h-40 overflow-y-auto border-t border-border pt-3 text-caption whitespace-pre-line text-muted"
+				class="mt-4 max-h-40 overflow-y-auto rounded-control bg-surface-muted px-3.5 py-3 text-caption whitespace-pre-line text-muted"
 				data-selectable
 			>
 				{description}
@@ -157,7 +164,7 @@
 				{#if event.courseId !== null}
 					<a
 						href={resolve('/courses/[id]', { id: String(event.courseId) })}
-						class="inline-flex h-8 items-center gap-1.5 rounded-control border border-border px-3 text-caption font-medium hover:bg-surface-hover"
+						class="inline-flex h-8 items-center gap-1.5 rounded-pill border border-border-strong bg-surface px-3.5 text-caption font-medium shadow-xs transition-colors hover:bg-surface-hover"
 						onclick={onclose}
 					>
 						<BookOpen size={14} aria-hidden="true" />
@@ -168,7 +175,7 @@
 					{@const url = event.url}
 					<button
 						type="button"
-						class="inline-flex h-8 items-center gap-1.5 rounded-control border border-border px-3 text-caption font-medium hover:bg-surface-hover"
+						class="inline-flex h-8 items-center gap-1.5 rounded-pill border border-border-strong bg-surface px-3.5 text-caption font-medium shadow-xs transition-colors hover:bg-surface-hover"
 						onclick={() => void openExternal(url)}
 					>
 						<ExternalLink size={14} aria-hidden="true" />

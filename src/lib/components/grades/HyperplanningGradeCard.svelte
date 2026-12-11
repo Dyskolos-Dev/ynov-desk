@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { HyperplanningGrade } from '#lib/api/types.js';
+	import { COLOR_CLASSES, subjectColor } from '#lib/components/courses/colors.js';
 	import { Badge } from '#lib/components/ui/index.js';
 	import { formatNumber, formatShortDate } from '#lib/utils/format.js';
 	import {
@@ -9,15 +10,15 @@
 		parseIsoDate
 	} from '#lib/utils/grades.js';
 
+	import GradeChip from './GradeChip.svelte';
+
 	/**
-	 * Notes Hyperplanning d'une matière (en-tête : couleur, moyenne, moyenne de la classe) ou
-	 * liste chronologique (`showSubject` : la matière sous chaque note).
+	 * Notes Hyperplanning d'une matière (en-tête : couleur de la DA de la matière, moyenne,
+	 * moyenne de la classe) ou liste chronologique (`showSubject` : la matière sous chaque note).
 	 */
 	interface Props {
 		title: string;
 		grades: HyperplanningGrade[];
-		/** Couleur de la matière dans Hyperplanning. */
-		color?: string | null;
 		/** Moyenne sur 20 de l'étudiant. */
 		average?: number | null;
 		/** Moyenne calculée par Ynov Desktop (Hyperplanning n'en donne pas). */
@@ -31,7 +32,6 @@
 	let {
 		title,
 		grades,
-		color = null,
 		average = null,
 		estimated = false,
 		classAverage = null,
@@ -49,34 +49,36 @@
 	}
 </script>
 
-<section
-	class="overflow-hidden rounded-card border border-border bg-surface shadow-card"
-	aria-label={title}
->
-	<header
-		class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-border bg-surface-muted/50 px-5 py-3"
-	>
-		<h3 class="flex min-w-0 items-center gap-2 text-sm font-semibold" {title}>
-			{#if color}
+<section class="overflow-hidden rounded-card bg-surface shadow-card" aria-label={title}>
+	<header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-4 pb-3">
+		<h3 class="flex min-w-0 items-center gap-3" {title}>
+			{#if !showSubject}
 				<span
-					class="size-2.5 shrink-0 rounded-full"
-					style:background-color={color}
+					class={[
+						'h-5 w-1.5 shrink-0 rounded-pill',
+						COLOR_CLASSES[subjectColor(title)].bar
+					]}
 					aria-hidden="true"
 				></span>
 			{/if}
-			<span class="truncate">{title}</span>
+			<span class="truncate font-display text-heading font-semibold tracking-tight">
+				{title}
+			</span>
 		</h3>
-		<div class="flex items-center gap-2">
+		<div class="flex items-center gap-2.5">
 			{#if classAverage !== null}
 				<span class="text-caption text-muted tabular-nums">
 					Classe {formatNumber(classAverage)}
 				</span>
 			{/if}
 			{#if average !== null}
-				<Badge variant={tone === 'neutral' ? 'neutral' : tone}>
-					{estimated ? 'Moyenne estimée' : 'Moyenne'}
-					{formatNumber(average)} / 20
-				</Badge>
+				<GradeChip {tone}>
+					<span class="text-xs font-medium">
+						{estimated ? 'Moyenne estimée' : 'Moyenne'}
+					</span>
+					{formatNumber(average)}
+					<span class="text-xs font-medium opacity-70">/ 20</span>
+				</GradeChip>
 			{/if}
 		</div>
 	</header>
@@ -89,15 +91,15 @@
 				<th scope="col">Note</th>
 			</tr>
 		</thead>
-		<tbody class="divide-y divide-border">
+		<tbody class="divide-y divide-border border-t border-border">
 			{#each grades as grade (grade.id)}
 				{@const date = parseIsoDate(grade.date)}
 				{@const itemTone = gradeTone(hyperplanningOn20(grade))}
 				{@const scale = hyperplanningScale(grade)}
 				{@const stats = classStats(grade)}
-				<tr class="transition-colors hover:bg-surface-muted/40">
-					<td class="px-5 py-2.5">
-						<p>
+				<tr class="transition-colors hover:bg-surface-muted/60">
+					<td class="py-3 pr-3 pl-5">
+						<p class="text-[15px] font-medium">
 							{grade.description ?? (showSubject ? 'Note' : 'Évaluation')}
 							{#if grade.isBonus}<Badge variant="neutral" class="ml-1">
 									Bonus
@@ -107,38 +109,45 @@
 							{/if}
 						</p>
 						{#if showSubject || stats}
-							<p class="mt-0.5 text-caption text-muted tabular-nums">
-								{[showSubject ? grade.subject : null, stats]
-									.filter(Boolean)
-									.join(' · ')}
+							<p
+								class="mt-0.5 flex items-center gap-1.5 text-caption text-muted tabular-nums"
+							>
+								{#if showSubject}
+									<span
+										class={[
+											'size-2 shrink-0 rounded-full',
+											COLOR_CLASSES[subjectColor(grade.subject)].dot
+										]}
+										aria-hidden="true"
+									></span>
+								{/if}
+								<span class="min-w-0">
+									{[showSubject ? grade.subject : null, stats]
+										.filter(Boolean)
+										.join(' · ')}
+								</span>
 							</p>
 						{/if}
 					</td>
 					<td
-						class="w-20 px-3 py-2.5 text-caption whitespace-nowrap text-muted tabular-nums"
+						class="hidden w-20 px-3 py-3 text-caption whitespace-nowrap text-muted tabular-nums sm:table-cell"
 					>
 						{grade.coefficient !== null
 							? `coef. ${formatNumber(grade.coefficient)}`
 							: ''}
 					</td>
 					<td
-						class="w-24 px-3 py-2.5 text-caption whitespace-nowrap text-muted tabular-nums"
+						class="w-24 px-3 py-3 text-caption whitespace-nowrap text-muted tabular-nums"
 					>
 						{date ? formatShortDate(date) : ''}
 					</td>
-					<td
-						class={[
-							'w-32 px-5 py-2.5 text-right text-heading font-semibold whitespace-nowrap tabular-nums',
-							itemTone === 'danger' && 'text-danger',
-							itemTone === 'warning' && 'text-warning-soft-foreground',
-							itemTone === 'success' && 'text-success-soft-foreground',
-							itemTone === 'neutral' && 'text-muted'
-						]}
-					>
-						{grade.displayValue}
-						{#if scale}
-							<span class="text-caption font-normal text-muted">{scale}</span>
-						{/if}
+					<td class="w-32 py-3 pr-5 pl-3 text-right">
+						<GradeChip tone={itemTone}>
+							{grade.displayValue}
+							{#if scale}
+								<span class="text-xs font-medium opacity-70">{scale}</span>
+							{/if}
+						</GradeChip>
 					</td>
 				</tr>
 			{/each}

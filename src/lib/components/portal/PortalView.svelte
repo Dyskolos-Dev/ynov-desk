@@ -196,14 +196,15 @@
 </script>
 
 <div class="flex min-h-0 flex-1 flex-col">
-	<div class="mb-3 flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2">
+	<div class="mb-4 flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2">
 		<div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
 			{@render header?.()}
 			{#if loading && visible}
 				<Spinner size="sm" class="text-muted" label="Chargement de la page" />
 			{/if}
 		</div>
-		<div class="flex shrink-0 items-center gap-1">
+		<!-- Barre d'outils en pilule : boutons du site et actions de la page. -->
+		<div class="flex shrink-0 items-center gap-0.5 rounded-pill bg-surface p-1 shadow-card">
 			{@render actions?.()}
 			{#each tools as tool (tool.label)}
 				<!-- Libellés visibles à partir de 1024 px de large, sinon icône + infobulle. -->
@@ -225,7 +226,7 @@
 	<!-- Zone recouverte par la webview du site : ce contenu n'est visible que dessous. -->
 	<div
 		bind:this={host}
-		class="relative min-h-0 flex-1 overflow-hidden border border-border bg-surface"
+		class="relative min-h-0 flex-1 overflow-hidden border border-border bg-surface shadow-card"
 		role="region"
 		aria-label="Site intégré : {name}"
 		aria-busy={loading}
@@ -235,10 +236,8 @@
 				<ErrorState {error} onretry={retry} />
 			</div>
 		{:else}
-			<div
-				class="flex h-full flex-col items-center justify-center gap-3 text-[13px] text-muted"
-			>
-				<Spinner size="md" label="Chargement de {name}" />
+			<div class="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted">
+				<Spinner size="lg" class="text-primary" label="Chargement de {name}" />
 				<p>Chargement de {name}…</p>
 			</div>
 		{/if}

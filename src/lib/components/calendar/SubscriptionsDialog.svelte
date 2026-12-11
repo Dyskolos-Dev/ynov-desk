@@ -9,6 +9,11 @@
 	import { addIcalSubscription, removeIcalSubscription } from '#lib/api/index.js';
 	import type { IcalSubscription } from '#lib/api/types.js';
 	import {
+		COLOR_NAMES,
+		paletteEventColor,
+		SUBSCRIPTION_COLORS
+	} from '#lib/components/courses/colors.js';
+	import {
 		Button,
 		Dialog,
 		EmptyState,
@@ -17,7 +22,6 @@
 		TextField
 	} from '#lib/components/ui/index.js';
 	import { toast } from '#lib/stores/toast.svelte.js';
-	import { PRESET_COLORS } from '#lib/utils/calendar.js';
 	import { describeError } from '#lib/utils/errors.js';
 	import { formatRelative, parseDate } from '#lib/utils/format.js';
 	import type { Resource } from '#lib/utils/resource.svelte.js';
@@ -37,7 +41,8 @@
 
 	let name = $state('');
 	let url = $state('');
-	let color = $state(PRESET_COLORS[0] ?? '#14a37f');
+	/** Couleurs de la DA ; Hyperplanning (bleu) d'abord. */
+	let color = $state(SUBSCRIPTION_COLORS[0] ?? '#0a84ff');
 	let adding = $state(false);
 	let formError = $state<string | null>(null);
 	let confirmingId = $state<string | null>(null);
@@ -115,17 +120,19 @@
 					class="py-6"
 				/>
 			{:else}
-				<ul class="divide-y divide-border rounded-control border border-border">
+				<ul class="divide-y divide-border overflow-hidden rounded-card bg-surface-muted">
 					{#each subscriptions.data as subscription (subscription.id)}
 						{@const synced = parseDate(subscription.lastSyncAt)}
-						<li class="flex items-center gap-3 px-3 py-2.5">
+						<li class="flex items-center gap-3 py-3 pr-3 pl-3.5">
 							<span
-								class="size-3 shrink-0 rounded-full"
-								style:background={subscription.color}
+								class="w-1.5 shrink-0 self-stretch rounded-pill"
+								style:background={paletteEventColor(subscription.color)}
 								aria-hidden="true"
 							></span>
 							<div class="min-w-0 flex-1">
-								<p class="truncate text-sm font-medium">{subscription.name}</p>
+								<p class="truncate text-[15px] font-semibold">
+									{subscription.name}
+								</p>
 								<p class="truncate text-xs text-muted" title={subscription.url}>
 									{subscription.url}
 								</p>
@@ -157,15 +164,16 @@
 									Annuler
 								</Button>
 							{:else}
-								<button
-									type="button"
-									class="rounded-md p-1.5 text-muted hover:bg-danger-soft hover:text-danger-soft-foreground"
+								<Button
+									variant="ghost"
+									size="icon"
+									class="text-muted hover:bg-danger-soft hover:text-danger-soft-foreground"
 									aria-label="Supprimer l'abonnement {subscription.name}"
 									title="Supprimer"
 									onclick={() => (confirmingId = subscription.id)}
 								>
 									<Trash2 size={15} aria-hidden="true" />
-								</button>
+								</Button>
 							{/if}
 						</li>
 					{/each}
@@ -186,14 +194,16 @@
 			/>
 		{:else}
 			<div class="space-y-3" aria-busy="true">
-				<Skeleton class="h-12 w-full" />
-				<Skeleton class="h-12 w-full" />
+				<Skeleton class="h-14 w-full rounded-card" />
+				<Skeleton class="h-14 w-full rounded-card" />
 			</div>
 		{/if}
 	</section>
 
 	<form class="mt-5 space-y-4 border-t border-border pt-5" onsubmit={add}>
-		<h3 class="text-sm font-semibold">Ajouter un abonnement</h3>
+		<h3 class="font-display text-heading font-semibold tracking-tight">
+			Ajouter un abonnement
+		</h3>
 		<TextField
 			label="Nom"
 			bind:value={name}
@@ -216,14 +226,15 @@
 		<fieldset>
 			<legend class="mb-1.5 text-sm font-medium">Couleur</legend>
 			<div class="flex flex-wrap items-center gap-2">
-				{#each PRESET_COLORS as preset (preset)}
+				{#each SUBSCRIPTION_COLORS as preset (preset)}
 					<button
 						type="button"
-						class="flex size-7 items-center justify-center rounded-full ring-offset-2 ring-offset-surface transition-shadow"
+						class="flex size-7 items-center justify-center rounded-full ring-offset-2 ring-offset-surface-raised transition-shadow"
 						class:ring-2={color === preset}
 						style:background={preset}
 						style:--tw-ring-color={preset}
-						aria-label="Couleur {preset}"
+						title={COLOR_NAMES[preset]}
+						aria-label="Couleur {COLOR_NAMES[preset] ?? preset}"
 						aria-pressed={color === preset}
 						onclick={() => (color = preset)}
 					>

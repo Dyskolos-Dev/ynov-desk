@@ -6,8 +6,15 @@
 	import { page } from '$app/state';
 	import PortalView from '#lib/components/portal/PortalView.svelte';
 	import SiteDialog from '#lib/components/portal/SiteDialog.svelte';
-	import { findSite } from '#lib/components/portal/sites.js';
-	import { Button, Card, EmptyState, ErrorState, Skeleton } from '#lib/components/ui/index.js';
+	import { findSite, siteColor } from '#lib/components/portal/sites.js';
+	import {
+		Button,
+		Card,
+		EmptyState,
+		ErrorState,
+		IconChip,
+		Skeleton
+	} from '#lib/components/ui/index.js';
 	import { settings } from '#lib/stores/settings.svelte.js';
 
 	/**
@@ -27,15 +34,15 @@
 
 {#snippet heading()}
 	{#if site}
-		<site.icon size={20} strokeWidth={1.75} class="shrink-0 text-primary" aria-hidden="true" />
-		<h1 class="truncate font-display text-xl font-semibold tracking-tight">{site.label}</h1>
+		<IconChip icon={site.icon} color={siteColor(site.id)} variant="solid" />
+		<h1 class="truncate font-display text-title font-semibold">{site.label}</h1>
 	{:else}
-		<h1 class="truncate font-display text-xl font-semibold tracking-tight">Site</h1>
+		<h1 class="truncate font-display text-title font-semibold">Site</h1>
 	{/if}
 {/snippet}
 
 {#snippet toolbar()}
-	<div class="mb-3 flex min-h-9 items-center gap-3">{@render heading()}</div>
+	<div class="mb-4 flex min-h-10 items-center gap-3">{@render heading()}</div>
 {/snippet}
 
 {#if site?.url}
@@ -68,7 +75,7 @@
 					{#snippet action()}
 						<a
 							href={resolve('/settings')}
-							class="inline-flex h-9 items-center rounded-control border border-border bg-surface px-4 text-sm font-medium shadow-card transition-colors hover:bg-surface-hover"
+							class="inline-flex h-9 items-center rounded-pill border border-border-strong bg-surface px-4.5 text-sm font-medium shadow-xs transition-colors hover:bg-surface-hover"
 						>
 							Ouvrir les paramètres
 						</a>
@@ -85,7 +92,7 @@
 			</Card>
 		{:else}
 			<Card class="mx-auto max-w-2xl">
-				<Skeleton class="mb-4 h-5 w-1/3" />
+				<Skeleton class="mb-4 h-5 w-1/3 rounded-pill" />
 				<Skeleton lines={3} />
 			</Card>
 		{/if}

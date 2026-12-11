@@ -13,6 +13,7 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 ### Modifié
 
 - **Nouvelle direction artistique** (fondations) : couleurs, polices Outfit et Inter embarquées, coins arrondis, boutons en pilule avec halo, contrôles segmentés façon iOS, cartes sans bordure ; la couleur d'accent propose les sept couleurs du logo (bleu par défaut) et une couleur retirée devient la plus proche.
+- **Cours, Calendrier, Notes, Devoirs, Extranet et sites intégrés** dans la nouvelle direction artistique : cartes de cours et d'échéances avec leur barre de couleur, chaque matière et chaque cours gardant la même couleur du logo sur toutes les pages, notes et moyennes en puces, événements et abonnements iCal aux couleurs de la DA (les couleurs déjà choisies passent à la plus proche), barre d'outils des sites en pilule ; la vue semaine défile au lieu de s'écraser dans une fenêtre étroite.
 
 ## [1.1.1] - 2026-12-09
 

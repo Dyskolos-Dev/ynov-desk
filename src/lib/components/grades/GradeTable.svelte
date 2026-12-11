@@ -1,8 +1,11 @@
 <script lang="ts">
-	import { Badge } from '#lib/components/ui/index.js';
+	import { COLOR_CLASSES, subjectColor } from '#lib/components/courses/colors.js';
 	import { formatNumber, formatShortDate, parseDate } from '#lib/utils/format.js';
 	import { displayGrade, gradeOn20, gradeTone, type GradeGroup } from '#lib/utils/grades.js';
 
+	import GradeChip from './GradeChip.svelte';
+
+	/** Notes Moodle d'un cours : barre à la couleur du cours (celle de sa carte), moyenne en puce. */
 	interface Props {
 		group: GradeGroup;
 		/** Afficher la colonne des coefficients. */
@@ -14,18 +17,26 @@
 	const tone = $derived(gradeTone(group.average));
 </script>
 
-<section
-	class="overflow-hidden rounded-card border border-border bg-surface shadow-card"
-	aria-label={group.name}
->
-	<header
-		class="flex items-center justify-between gap-4 border-b border-border bg-surface-muted/50 px-5 py-3"
-	>
-		<h3 class="min-w-0 truncate text-sm font-semibold" title={group.name}>{group.name}</h3>
+<section class="overflow-hidden rounded-card bg-surface shadow-card" aria-label={group.name}>
+	<header class="flex items-center justify-between gap-4 px-5 pt-4 pb-3">
+		<h3 class="flex min-w-0 items-center gap-3" title={group.name}>
+			<span
+				class={[
+					'h-5 w-1.5 shrink-0 rounded-pill',
+					COLOR_CLASSES[subjectColor(group.name)].bar
+				]}
+				aria-hidden="true"
+			></span>
+			<span class="truncate font-display text-heading font-semibold tracking-tight">
+				{group.name}
+			</span>
+		</h3>
 		{#if group.average !== null}
-			<Badge variant={tone === 'neutral' ? 'neutral' : tone}>
-				Moyenne {formatNumber(group.average)} / 20
-			</Badge>
+			<GradeChip {tone}>
+				<span class="text-xs font-medium">Moyenne</span>
+				{formatNumber(group.average)}
+				<span class="text-xs font-medium opacity-70">/ 20</span>
+			</GradeChip>
 		{/if}
 	</header>
 	<table class="w-full text-sm">
@@ -37,14 +48,13 @@
 				<th scope="col">Note</th>
 			</tr>
 		</thead>
-		<tbody class="divide-y divide-border">
+		<tbody class="divide-y divide-border border-t border-border">
 			{#each group.grades as grade, index (`${grade.id}:${index}`)}
 				{@const on20 = gradeOn20(grade)}
 				{@const date = parseDate(grade.gradedAt)}
-				{@const itemTone = gradeTone(on20)}
-				<tr class="transition-colors hover:bg-surface-muted/40">
-					<td class="px-5 py-2.5">
-						<p>{grade.itemName}</p>
+				<tr class="transition-colors hover:bg-surface-muted/60">
+					<td class="py-3 pr-3 pl-5">
+						<p class="text-[15px] font-medium">{grade.itemName}</p>
 						{#if grade.feedback}
 							<p class="mt-0.5 line-clamp-2 text-caption text-muted" data-selectable>
 								{grade.feedback}
@@ -52,26 +62,21 @@
 						{/if}
 					</td>
 					{#if showCoefficient}
-						<td class="w-20 px-3 py-2.5 text-caption text-muted tabular-nums">
+						<td
+							class="hidden w-20 px-3 py-3 text-caption text-muted tabular-nums sm:table-cell"
+						>
 							{grade.coefficient !== null
 								? `coef. ${formatNumber(grade.coefficient)}`
 								: ''}
 						</td>
 					{/if}
 					<td
-						class="w-24 px-3 py-2.5 text-caption whitespace-nowrap text-muted tabular-nums"
+						class="w-24 px-3 py-3 text-caption whitespace-nowrap text-muted tabular-nums"
 					>
 						{date ? formatShortDate(date) : ''}
 					</td>
-					<td
-						class={[
-							'w-28 px-5 py-2.5 text-right text-heading font-semibold whitespace-nowrap tabular-nums',
-							itemTone === 'danger' && 'text-danger',
-							itemTone === 'warning' && 'text-warning-soft-foreground',
-							itemTone === 'success' && 'text-success-soft-foreground'
-						]}
-					>
-						{displayGrade(grade)}
+					<td class="w-28 py-3 pr-5 pl-3 text-right">
+						<GradeChip tone={gradeTone(on20)}>{displayGrade(grade)}</GradeChip>
 					</td>
 				</tr>
 			{/each}

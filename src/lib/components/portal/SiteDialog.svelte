@@ -166,11 +166,11 @@
 		{#if !preset}
 			<fieldset>
 				<legend class="text-sm font-medium">Icône</legend>
-				<div class="mt-1.5 grid grid-cols-10 gap-1">
+				<div class="mt-2 grid grid-cols-10 gap-1.5 rounded-card bg-surface-muted p-2">
 					{#each SITE_ICONS as option (option.name)}
 						<label
 							title={option.label}
-							class="flex aspect-square cursor-pointer items-center justify-center rounded-control border border-transparent text-muted transition-colors hover:bg-surface-hover hover:text-foreground has-checked:border-primary has-checked:bg-primary-soft has-checked:text-primary-soft-foreground has-focus-visible:outline-2 has-focus-visible:outline-ring"
+							class="flex aspect-square cursor-pointer items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-hover hover:text-foreground has-checked:bg-primary has-checked:text-primary-foreground has-checked:shadow-halo-sm has-focus-visible:outline-2 has-focus-visible:outline-ring"
 						>
 							<input
 								type="radio"
@@ -187,7 +187,7 @@
 			</fieldset>
 		{/if}
 		{#if formError}
-			<p class="text-[13px] text-danger" role="alert">{formError}</p>
+			<p class="text-caption text-danger" role="alert">{formError}</p>
 		{/if}
 	</form>
 

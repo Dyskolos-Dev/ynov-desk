@@ -24,12 +24,12 @@
 	import MonthView from '#lib/components/calendar/MonthView.svelte';
 	import SubscriptionsDialog from '#lib/components/calendar/SubscriptionsDialog.svelte';
 	import WeekView from '#lib/components/calendar/WeekView.svelte';
+	import { MOODLE_EVENT_COLOR, paletteEventColor } from '#lib/components/courses/colors.js';
 	import PageHeader from '#lib/components/layout/PageHeader.svelte';
 	import { Button, Segmented, Skeleton, Spinner } from '#lib/components/ui/index.js';
 	import { session } from '#lib/stores/session.svelte.js';
 	import { toast } from '#lib/stores/toast.svelte.js';
 	import {
-		SOURCE_COLORS,
 		SOURCE_LABELS,
 		shiftCursor,
 		toDisplayEvents,
@@ -162,11 +162,11 @@
 	const hidden = new SvelteSet<string>();
 
 	const legend = $derived([
-		{ key: 'moodle', label: SOURCE_LABELS.moodle, color: SOURCE_COLORS.moodle },
+		{ key: 'moodle', label: SOURCE_LABELS.moodle, color: MOODLE_EVENT_COLOR },
 		...(subscriptions.data ?? []).map((sub) => ({
 			key: `ical:${sub.id}`,
 			label: sub.name,
-			color: sub.color
+			color: paletteEventColor(sub.color)
 		}))
 	]);
 
@@ -175,10 +175,11 @@
 		else hidden.add(key);
 	}
 
+	// Couleurs ramenées à la palette de la DA (échéances Moodle en vert, comme les Cours).
 	const items = $derived(
-		toDisplayEvents(events ?? [], subscriptions.data ?? []).filter(
-			(item) => !hidden.has(item.filterKey)
-		)
+		toDisplayEvents(events ?? [], subscriptions.data ?? [])
+			.filter((item) => !hidden.has(item.filterKey))
+			.map((item) => ({ ...item, color: paletteEventColor(item.color) }))
 	);
 
 	// --- Détails d'un événement -------------------------------------------------
@@ -260,30 +261,31 @@
 		>
 			Aujourd'hui
 		</Button>
-		<div
-			class="inline-flex h-8 items-center divide-x divide-border overflow-hidden rounded-control border border-border bg-surface shadow-xs"
-		>
-			<button
-				type="button"
-				class="flex h-full w-8 items-center justify-center text-muted transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:-outline-offset-2"
+		<div class="flex items-center gap-1">
+			<Button
+				variant="secondary"
+				size="icon"
 				aria-label="Période précédente"
 				aria-keyshortcuts="ArrowLeft"
 				onclick={() => go(-1)}
 			>
 				<ChevronLeft size={16} aria-hidden="true" />
-			</button>
-			<button
-				type="button"
-				class="flex h-full w-8 items-center justify-center text-muted transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:-outline-offset-2"
+			</Button>
+			<Button
+				variant="secondary"
+				size="icon"
 				aria-label="Période suivante"
 				aria-keyshortcuts="ArrowRight"
 				onclick={() => go(1)}
 			>
 				<ChevronRight size={16} aria-hidden="true" />
-			</button>
+			</Button>
 		</div>
 	</div>
-	<h2 class="text-heading font-semibold tabular-nums first-letter:uppercase" aria-live="polite">
+	<h2
+		class="font-display text-xl font-semibold tracking-tight tabular-nums first-letter:uppercase"
+		aria-live="polite"
+	>
 		{periodTitle}
 	</h2>
 	{#if loading && events !== null}
@@ -300,14 +302,14 @@
 			aria-pressed={visible}
 			onclick={() => toggle(entry.key)}
 			class={[
-				'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+				'flex h-7 items-center gap-2 rounded-pill px-3 text-caption font-medium transition-colors',
 				visible
-					? 'border-border bg-surface text-foreground shadow-xs hover:bg-surface-hover'
-					: 'border-dashed border-border-strong/60 text-muted line-through hover:text-foreground'
+					? 'bg-surface text-foreground shadow-card hover:bg-surface-hover'
+					: 'bg-transparent text-muted line-through ring-1 ring-border-strong ring-inset hover:text-foreground'
 			]}
 		>
 			<span
-				class="size-2 rounded-full"
+				class="size-2.5 rounded-full"
 				style:background={visible ? entry.color : 'transparent'}
 				style:border="1.5px solid {entry.color}"
 				aria-hidden="true"
@@ -319,7 +321,7 @@
 
 {#if session.ready && !session.moodleConnected}
 	<p
-		class="mb-4 flex items-center gap-2.5 rounded-control border border-info/20 bg-info-soft px-4 py-2.5 text-caption text-info-soft-foreground"
+		class="mb-4 flex items-center gap-2.5 rounded-card bg-info-soft px-4 py-3 text-sm text-info-soft-foreground"
 	>
 		<Info size={16} class="shrink-0" aria-hidden="true" />
 		Connectez-vous à Moodle pour ajouter vos échéances. Vos abonnements iCal s'affichent déjà.
@@ -329,7 +331,7 @@
 {#if eventsError}
 	{@const error = describeError(eventsError)}
 	<div
-		class="mb-4 flex items-center gap-3 rounded-control border border-border bg-surface-muted px-4 py-2.5 text-caption"
+		class="mb-4 flex flex-wrap items-center gap-3 rounded-card bg-surface px-4 py-3 text-sm shadow-card"
 		role={eventsError.kind === 'notImplemented' ? 'status' : 'alert'}
 	>
 		<CircleAlert
@@ -355,13 +357,13 @@
 {/if}
 
 {#if events === null && loading}
-	<div class="rounded-card border border-border bg-surface p-4 shadow-card" aria-busy="true">
+	<div class="rounded-card bg-surface p-4 shadow-card" aria-busy="true">
 		<div class="mb-4 grid grid-cols-7 gap-3">
 			{#each { length: 7 }, index (index)}
-				<Skeleton class="h-10 w-full" />
+				<Skeleton class="h-10 w-full rounded-control" />
 			{/each}
 		</div>
-		<Skeleton class="h-96 w-full" />
+		<Skeleton class="h-96 w-full rounded-control" />
 	</div>
 {:else if view === 'week'}
 	<WeekView start={range.from} {items} onselect={select} />

@@ -15,7 +15,7 @@
 
 	import { downloadFile } from '#lib/api/index.js';
 	import type { CourseModule, MoodleFile } from '#lib/api/types.js';
-	import { Spinner } from '#lib/components/ui/index.js';
+	import { Button, IconChip, Spinner, type ChipColor } from '#lib/components/ui/index.js';
 	import { toast } from '#lib/stores/toast.svelte.js';
 	import { formatShortDate, formatSize, parseDate } from '#lib/utils/format.js';
 	import { htmlToText } from '#lib/utils/html.js';
@@ -28,20 +28,20 @@
 
 	let { courseId, module }: Props = $props();
 
-	/** Icône et teinte de la pastille par type d'activité (repérage d'un coup d'œil). */
-	const kinds: Record<string, { icon: LucideIcon; tone: string }> = {
-		resource: { icon: FileText, tone: 'bg-info-soft text-info-soft-foreground' },
-		folder: { icon: Folder, tone: 'bg-info-soft text-info-soft-foreground' },
-		page: { icon: FileText, tone: 'bg-info-soft text-info-soft-foreground' },
-		url: { icon: Link, tone: 'bg-surface-muted text-muted' },
-		assign: { icon: ClipboardList, tone: 'bg-warning-soft text-warning-soft-foreground' },
-		quiz: { icon: SquareCheckBig, tone: 'bg-success-soft text-success-soft-foreground' },
-		forum: { icon: MessagesSquare, tone: 'bg-primary-soft text-primary-soft-foreground' }
+	/**
+	 * Icône et couleur de la DA par type d'activité (repérage d'un coup d'œil) : contenus en bleu,
+	 * devoirs en turquoise (rubrique Devoirs), tests en vert, forums en indigo.
+	 */
+	const kinds: Record<string, { icon: LucideIcon; color: ChipColor }> = {
+		resource: { icon: FileText, color: 'blue' },
+		folder: { icon: Folder, color: 'blue' },
+		page: { icon: FileText, color: 'blue' },
+		url: { icon: Link, color: 'gray' },
+		assign: { icon: ClipboardList, color: 'turquoise' },
+		quiz: { icon: SquareCheckBig, color: 'green' },
+		forum: { icon: MessagesSquare, color: 'indigo' }
 	};
-	const kind = $derived(
-		kinds[module.modName] ?? { icon: Puzzle, tone: 'bg-surface-muted text-muted' }
-	);
-	const Icon = $derived(kind.icon);
+	const kind = $derived(kinds[module.modName] ?? { icon: Puzzle, color: 'gray' as const });
 	const description = $derived(htmlToText(module.description));
 
 	/** Téléchargements en cours et chemins obtenus pendant cette visite (clé : filePath+fileName). */
@@ -70,23 +70,15 @@
 
 <li class="px-5 py-3.5">
 	<div class="flex items-start gap-3">
-		<div
-			class={[
-				'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg',
-				kind.tone
-			]}
-			aria-hidden="true"
-		>
-			<Icon size={16} />
-		</div>
+		<IconChip icon={kind.icon} color={kind.color} class="mt-0.5" />
 		<div class="min-w-0 flex-1">
-			<div class="flex items-center gap-2">
-				<p class={['text-sm font-medium', !module.visible && 'text-muted']}>
+			<div class="flex min-h-8 items-center gap-2">
+				<p class={['text-[15px] font-medium', !module.visible && 'text-muted']}>
 					{module.name}
 				</p>
 				{#if module.completed}
 					<span
-						class="flex size-4.5 items-center justify-center rounded-full bg-success-soft text-success-soft-foreground"
+						class="flex size-5 shrink-0 items-center justify-center rounded-full bg-success-soft text-success-soft-foreground"
 						title="Terminé"
 					>
 						<Check size={12} strokeWidth={2.5} aria-hidden="true" /><span
@@ -98,7 +90,7 @@
 				{/if}
 			</div>
 			{#if description}
-				<p class="mt-0.5 line-clamp-2 text-caption whitespace-pre-line text-muted">
+				<p class="line-clamp-2 text-sm whitespace-pre-line text-muted">
 					{description}
 				</p>
 			{/if}
@@ -110,11 +102,11 @@
 						{@const localPath = downloaded[key] ?? file.localPath}
 						{@const modified = parseDate(file.timeModified)}
 						<li
-							class="group flex items-center gap-3 rounded-control border border-border bg-surface-muted/60 px-3 py-2 transition-colors hover:border-border-strong/40 hover:bg-surface-muted"
+							class="flex items-center gap-3 rounded-control bg-surface-muted px-3 py-2 transition-colors hover:bg-surface-hover"
 						>
-							<File size={15} class="shrink-0 text-muted" aria-hidden="true" />
+							<File size={16} class="shrink-0 text-muted" aria-hidden="true" />
 							<div class="min-w-0 flex-1">
-								<p class="truncate text-caption font-medium" title={file.fileName}>
+								<p class="truncate text-sm font-medium" title={file.fileName}>
 									{file.filePath !== '/'
 										? file.filePath.replace(/^\//, '')
 										: ''}{file.fileName}
@@ -132,37 +124,38 @@
 							{#if downloading[key]}
 								<Spinner
 									size="sm"
-									class="text-muted"
+									class="mx-2 text-muted"
 									label="Téléchargement de {file.fileName}"
 								/>
 							{:else if localPath}
 								{@const path = localPath}
-								<button
-									type="button"
-									class="rounded-md px-2 py-1 text-caption font-medium text-primary transition-colors hover:bg-primary-soft hover:text-primary-soft-foreground"
+								<Button
+									variant="secondary"
+									size="sm"
 									onclick={() => void openLocalFile(path)}
 								>
 									Ouvrir
-								</button>
-								<button
-									type="button"
-									class="rounded-md p-1.5 text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
+								</Button>
+								<Button
+									variant="ghost"
+									size="icon"
+									class="text-muted hover:text-foreground"
 									aria-label="Afficher {file.fileName} dans l'Explorateur"
 									title="Afficher dans l'Explorateur"
 									onclick={() => void revealLocalFile(path)}
 								>
 									<FolderOpen size={15} aria-hidden="true" />
-								</button>
+								</Button>
 							{:else}
-								<button
-									type="button"
-									class="flex items-center gap-1.5 rounded-md px-2 py-1 text-caption font-medium text-primary transition-colors hover:bg-primary-soft hover:text-primary-soft-foreground"
+								<Button
+									variant="secondary"
+									size="sm"
 									aria-label="Télécharger {file.fileName}"
 									onclick={() => void download(file)}
 								>
 									<Download size={14} aria-hidden="true" />
-									Télécharger
-								</button>
+									<span class="hidden sm:inline">Télécharger</span>
+								</Button>
 							{/if}
 						</li>
 					{/each}
@@ -171,16 +164,17 @@
 		</div>
 		{#if module.url && (module.modName !== 'resource' || module.files.length === 0)}
 			{@const url = module.url}
-			<button
-				type="button"
-				class="flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-caption font-medium text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
+			<Button
+				variant="ghost"
+				size="sm"
+				class="text-muted hover:text-foreground"
 				aria-label="Ouvrir {module.name} dans le navigateur"
 				title="Ouvrir dans le navigateur"
 				onclick={() => void openExternal(url)}
 			>
 				<ExternalLink size={14} aria-hidden="true" />
 				<span class="hidden sm:inline">Ouvrir</span>
-			</button>
+			</Button>
 		{/if}
 	</div>
 </li>

@@ -30,6 +30,8 @@ import Users from '@lucide/svelte/icons/users';
 import Video from '@lucide/svelte/icons/video';
 
 import type { CustomSite, PresetSiteId, Settings, SiteIcon, SiteId } from '#lib/api/types.js';
+import { subjectColor } from '#lib/components/courses/colors.js';
+import type { ChipColor } from '#lib/components/ui/index.js';
 
 /** Préfixe des rubriques des sites sans page à eux (miroir de `models::SITE_ROUTE_PREFIX`). */
 export const SITE_ROUTE_PREFIX = '/site/';
@@ -162,6 +164,25 @@ export interface Site {
 	preset: PresetSite | null;
 	/** Site ajouté, sinon `null`. */
 	custom: CustomSite | null;
+}
+
+/**
+ * Couleur de la DA de la rubrique d'un site (branding/da-v2/TOKENS.md) : Hyperplanning et les
+ * outils Microsoft en bleu, l'extranet en indigo ; un site ajouté prend une couleur de la palette
+ * d'après son identifiant (stable même s'il est renommé).
+ */
+export function siteColor(id: SiteId): ChipColor {
+	switch (id) {
+		case 'extranet':
+			return 'indigo';
+		case 'hyperplanning':
+		case 'mail':
+		case 'teams':
+		case 'onedrive':
+			return 'blue';
+		default:
+			return subjectColor(id);
+	}
 }
 
 /** Rubrique d'un site : `/extranet`, `/grades` ou `/site/<id>`. */
