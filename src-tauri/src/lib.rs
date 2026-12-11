@@ -35,10 +35,10 @@ pub const MAIN_WINDOW: &str = "main";
 /// zone de notification.
 pub const MINIMIZED_ARG: &str = "--minimized";
 
-/// Icône de la zone de notification et de la barre de titre : la petite tuile « ynov »,
-/// lisible en 16 et 32 px. `default_window_icon()` est l'entrée la plus grande de `icon.ico`
-/// (le logo complet, illisible une fois réduit). Décodée à la compilation : ne peut pas
-/// échouer au lancement.
+/// Icône de la zone de notification et de la barre de titre : la variante petite taille du
+/// logo (« Y » agrandi, traits épaissis, sans ombre floue), nette en 16 et 32 px.
+/// `default_window_icon()` est l'entrée la plus grande de `icon.ico` (le logo complet avec son
+/// ombre, flou une fois réduit). Décodée à la compilation : ne peut pas échouer au lancement.
 const SMALL_ICON: Image<'static> = tauri::include_image!("./icons/32x32.png");
 
 /// Identifiant de l'icône de la zone de notification (son infobulle donne aussi le nombre de
