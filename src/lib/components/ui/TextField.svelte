@@ -32,10 +32,10 @@
 		aria-invalid={error ? true : undefined}
 		aria-describedby={error || hint ? `${id}-help` : undefined}
 		class={[
-			'h-9 w-full rounded-control border bg-surface px-3 text-sm shadow-xs transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-muted focus-visible:ring-3 focus-visible:outline-none',
+			'h-10 w-full rounded-control border bg-surface px-3.5 text-sm transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-muted focus-visible:ring-4 focus-visible:outline-none',
 			error
-				? 'border-danger focus-visible:ring-danger/20'
-				: 'border-border-strong/70 hover:border-border-strong focus-visible:border-ring focus-visible:ring-ring/25'
+				? 'border-danger focus-visible:ring-danger/15'
+				: 'border-border-strong hover:border-muted/60 focus-visible:border-ring focus-visible:ring-ring/20'
 		]}
 		{...rest}
 	/>

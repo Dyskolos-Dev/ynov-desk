@@ -13,20 +13,27 @@ import type { Accent, Density, Settings, TextSize } from '#lib/api/types.js';
 /** Clé localStorage lue par le script de `src/app.html` avant le premier rendu. */
 export const APPEARANCE_STORAGE_KEY = 'ynov-desk:appearance';
 
+/**
+ * Palette d'accents de l'apparence mémorisée : `src/app.html` n'applique avant le premier rendu
+ * qu'un accent mémorisé avec la palette actuelle (sept couleurs de la DA v2, depuis la 2.0) ;
+ * un accent de la 1.x attend les réglages, que le backend a convertis.
+ */
+export const ACCENT_PALETTE = 2;
+
 export type AppearancePrefs = Pick<
 	Settings,
 	'accent' | 'textSize' | 'density' | 'sidebarOrder' | 'hiddenNavItems' | 'startPage'
 >;
 
+/** Couleurs d'accent proposées : la palette de la DA v2, dans l'ordre du dégradé du logo. */
 export const ACCENTS: readonly { value: Accent; label: string }[] = [
-	{ value: 'violet', label: 'Violet' },
-	{ value: 'blue', label: 'Bleu' },
-	{ value: 'cyan', label: 'Cyan' },
 	{ value: 'green', label: 'Vert' },
-	{ value: 'orange', label: 'Orange' },
+	{ value: 'turquoise', label: 'Turquoise' },
+	{ value: 'blue', label: 'Bleu' },
+	{ value: 'indigo', label: 'Indigo' },
+	{ value: 'violet', label: 'Violet' },
 	{ value: 'rose', label: 'Rose' },
-	{ value: 'red', label: 'Rouge' },
-	{ value: 'slate', label: 'Ardoise' }
+	{ value: 'orange', label: 'Orange' }
 ];
 
 export const TEXT_SIZES: readonly { value: TextSize; label: string }[] = [
@@ -47,8 +54,9 @@ export function applyAppearance(prefs: AppearancePrefs): void {
 	root.dataset.textSize = prefs.textSize;
 	root.dataset.density = prefs.density;
 
-	const cached: AppearancePrefs = {
+	const cached: AppearancePrefs & { accentPalette: number } = {
 		accent: prefs.accent,
+		accentPalette: ACCENT_PALETTE,
 		textSize: prefs.textSize,
 		density: prefs.density,
 		sidebarOrder: prefs.sidebarOrder,

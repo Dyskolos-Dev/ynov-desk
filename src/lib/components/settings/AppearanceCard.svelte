@@ -80,7 +80,10 @@
 			<div class="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="{labelId}-accent">
 				{#each ACCENTS as accent, index (accent.value)}
 					{@const selected = current.accent === accent.value}
-					<!-- data-accent : la pastille prend les couleurs de son accent (voir app.css). -->
+					<!--
+						Pastille carrée arrondie de la DA, de la couleur de la palette avec son halo :
+						data-accent lui donne les couleurs de son accent (voir app.css).
+					-->
 					<button
 						bind:this={swatches[index]}
 						type="button"
@@ -93,12 +96,14 @@
 						onclick={() => chooseAccent(accent.value)}
 						onkeydown={(event) => onAccentKeydown(event, index)}
 						class={[
-							'flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-card ring-offset-2 ring-offset-surface transition-shadow',
-							selected ? 'ring-2 ring-primary' : 'hover:ring-2 hover:ring-border'
+							'flex size-8 items-center justify-center rounded-[0.625rem] bg-accent text-white ring-1 ring-black/6 transition-[box-shadow,scale] duration-150 ring-inset hover:scale-105 active:scale-95',
+							selected
+								? 'shadow-halo-sm outline-2 outline-offset-2 outline-accent'
+								: 'shadow-xs hover:shadow-halo-sm'
 						]}
 					>
 						{#if selected}
-							<Check size={16} strokeWidth={2.5} aria-hidden="true" />
+							<Check size={16} strokeWidth={3} aria-hidden="true" />
 						{/if}
 					</button>
 				{/each}

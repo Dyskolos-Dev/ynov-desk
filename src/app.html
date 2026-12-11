@@ -18,13 +18,15 @@
 					document.documentElement.classList.toggle('dark', dark);
 				} catch (e) {}
 				// Accent, taille du texte et densité (voir src/lib/appearance.ts) : sans attribut,
-				// app.css garde les valeurs par défaut.
+				// app.css garde les valeurs par défaut. L'accent n'est repris que s'il a été
+				// mémorisé avec la palette actuelle (ACCENT_PALETTE) : celui d'une version 1.x
+				// attend les réglages convertis.
 				try {
 					var appearance = JSON.parse(
 						localStorage.getItem('ynov-desk:appearance') || '{}'
 					);
 					var root = document.documentElement;
-					if (typeof appearance.accent === 'string')
+					if (typeof appearance.accent === 'string' && appearance.accentPalette === 2)
 						root.dataset.accent = appearance.accent;
 					if (typeof appearance.textSize === 'string')
 						root.dataset.textSize = appearance.textSize;

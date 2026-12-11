@@ -6,6 +6,10 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le pr
 
 ## [Unreleased]
 
+### Modifié
+
+- **Nouvelle direction artistique** (fondations) : couleurs, polices Outfit et Inter embarquées, coins arrondis, boutons en pilule avec halo, contrôles segmentés façon iOS, cartes sans bordure ; la couleur d'accent propose les sept couleurs du logo (bleu par défaut) et une couleur retirée devient la plus proche.
+
 ## [1.1.1] - 2026-12-09
 
 ### Ajouté
