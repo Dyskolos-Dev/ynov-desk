@@ -184,7 +184,7 @@
 				const created = await addIcalSubscription(
 					ICAL_NAME,
 					url,
-					PRESET_COLORS[0] ?? '#14a37f'
+					PRESET_COLORS[0] ?? '#0a84ff'
 				);
 				subscriptions = [...subscriptions, created];
 			} catch (error) {

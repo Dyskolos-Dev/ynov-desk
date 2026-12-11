@@ -1,6 +1,11 @@
 import { addDays, addMonths, startOfDay, startOfMonth } from 'date-fns';
 
 import type { CalendarEvent, EventSource, IcalSubscription } from '#lib/api/types.js';
+import {
+	MOODLE_EVENT_COLOR,
+	PALETTE_HEX,
+	SUBSCRIPTION_COLORS
+} from '#lib/components/courses/colors.js';
 
 import { parseDate, weekStart } from './format.js';
 
@@ -13,21 +18,12 @@ export const SOURCE_LABELS: Record<EventSource, string> = {
 
 /** Couleurs par défaut des sources (lisibles en clair comme en sombre). */
 export const SOURCE_COLORS: Record<EventSource, string> = {
-	moodle: '#e07a2e',
-	ical: '#14a37f'
+	moodle: MOODLE_EVENT_COLOR,
+	ical: PALETTE_HEX.blue
 };
 
-/** Couleurs proposées pour un abonnement iCal. */
-export const PRESET_COLORS = [
-	'#14a37f',
-	'#0ea5e9',
-	'#6366f1',
-	'#a855f7',
-	'#ec4899',
-	'#ef4444',
-	'#f59e0b',
-	'#64748b'
-];
+/** Couleurs proposées pour un abonnement iCal (palette de la DA). */
+export const PRESET_COLORS = SUBSCRIPTION_COLORS;
 
 /** Événement avec ses dates converties, prêt à afficher. */
 export interface DisplayEvent {
